@@ -3,73 +3,76 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح | MDM1</title>
-<meta name="description" content="أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.">
+<title>مخطط سوق متعدد البائعين | MDM1</title>
+<meta name="description" content="أداة محلية داخل المتصفح لتخطيط سوق متعدد البائعين: إضافة بائعين ومنتجات، ضبط العمولة، محاكاة الطلبات، وتصدير الإعدادات والنتائج.">
 <link rel="canonical" href="https://mdm1.org/apps/multi-vendor-planner.html">
-<meta property="og:title" content="أداة لإنشاء وإدارة سوق متعدد البائعين داخل المتصفح">
-<meta property="og:description" content="أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.">
+<meta property="og:title" content="مخطط سوق متعدد البائعين">
+<meta property="og:description" content="أداة محلية داخل المتصفح لتخطيط سوق متعدد البائعين: إضافة بائعين ومنتجات، ضبط العمولة، محاكاة الطلبات، وتصدير الإعدادات والنتائج.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mdm1.org/apps/multi-vendor-planner.html">
 <link rel="stylesheet" href="../css/global.css">
 <link rel="stylesheet" href="../css/pages.css">
-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
-.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
-.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
-.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
-.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 1rem;
-  direction: rtl;
+<style>
+.app{max-width:980px;margin:0 auto;padding:1rem;direction:rtl}
+.card{background:rgba(20,20,20,.75);border:1px solid var(--gold-dim,#6b5a2a);border-radius:12px;padding:1rem;margin-bottom:1rem}
+.card h2{margin:0 0 .75rem;color:var(--gold-bright,#e6c86a);font-size:1.1rem}
+.lead{line-height:1.8;margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.field label{display:block;margin:.1rem 0 .35rem;color:var(--gold,#c9a84c);font-size:.95rem}
+.field .hint{display:block;margin-top:.25rem;font-size:.8rem;opacity:.8}
+.input,.select,button{width:100%;padding:.72rem;border-radius:10px;border:1px solid var(--gold-dim,#6b5a2a);background:rgba(0,0,0,.45);color:var(--light,#f4f1e8);font:inherit;box-sizing:border-box}
+.input:focus,.select:focus,button:focus{outline:2px solid var(--gold,#c9a84c);outline-offset:1px}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.8rem}
+.actions button{flex:1 1 180px;margin:0}
+button{cursor:pointer;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#111;font-weight:700;border:0}
+button.sec{background:transparent;border:1px solid var(--gold-dim,#6b5a2a);color:var(--light,#f4f1e8)}
+button.danger{background:transparent;border:1px solid #8a4a4a;color:#ffd7d7}
+button.small{width:auto;padding:.35rem .7rem;font-size:.85rem;border-radius:8px;flex:0 0 auto}
+.status{margin-top:.75rem;padding:.7rem .85rem;border-radius:10px;border:1px solid transparent;min-height:1.2rem;line-height:1.7}
+.status.ok{background:rgba(70,140,90,.15);border-color:rgba(70,140,90,.45)}
+.status.err{background:rgba(160,70,70,.15);border-color:rgba(160,70,70,.45)}
+.status.info{background:rgba(201,168,76,.08);border-color:rgba(201,168,76,.25)}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:.75rem}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th,td{padding:.65rem .5rem;border-bottom:1px solid rgba(201,168,76,.18);text-align:right;vertical-align:middle}
+th{color:var(--gold-bright,#e6c86a);font-weight:700}
+.empty{padding:.9rem;border:1px dashed rgba(201,168,76,.25);border-radius:10px;opacity:.85;margin-top:.75rem}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem}
+.metric{padding:.85rem;border:1px solid rgba(201,168,76,.2);border-radius:10px;background:rgba(201,168,76,.05)}
+.metric .label{font-size:.85rem;opacity:.85;margin-bottom:.35rem}
+.metric .value{font-size:1.35rem;color:var(--gold-bright,#e6c86a);font-weight:700;word-break:break-word}
+.result{margin-top:.85rem;padding:1rem;border:1px solid rgba(201,168,76,.25);border-radius:10px;background:rgba(201,168,76,.06);line-height:1.9}
+.result strong{color:var(--gold-bright,#e6c86a)}
+.muted{opacity:.82;font-size:.92rem}
+.list{list-style:none;padding:0;margin:.75rem 0 0}
+.list li{display:flex;justify-content:space-between;gap:.75rem;align-items:center;padding:.65rem 0;border-bottom:1px solid rgba(201,168,76,.14)}
+.list .meta{opacity:.85;font-size:.9rem}
+.badge{display:inline-block;padding:.15rem .5rem;border-radius:999px;background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.2);font-size:.8rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin-top:.75rem}
+.toolbar > *{flex:1 1 180px}
+pre.out{white-space:pre-wrap;word-break:break-word;background:rgba(0,0,0,.35);padding:.75rem;border-radius:10px;border:1px solid rgba(201,168,76,.15);margin:.75rem 0 0;max-height:220px;overflow:auto}
+@media (max-width:800px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){
+  .grid{grid-template-columns:1fr}
+  .summary{grid-template-columns:1fr}
+  .actions button,.toolbar > *{flex-basis:100%}
+  .list li{flex-direction:column;align-items:flex-start}
+  table{min-width:460px}
 }
-.app .card {
-  background: var(--dark);
-  border: 1px solid var(--gold-dim);
-  border-radius: 0.5rem;
-  padding: 1rem;
-  margin-bottom: 1rem;
+@media print{
+  body{background:#fff;color:#000}
+  .navbar,.mdm1-contact-bar,#particles,.no-print{display:none !important}
+  .card,.result,.metric{border:1px solid #999;background:#fff;color:#000}
+  .metric .value,strong,th{color:#000}
+  a{color:#000}
 }
-.app .row {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-.app .row label {
-  flex: 0 0 120px;
-  margin-left: 0.5rem;
-}
-.app .row .input,
-.app .row .select {
-  flex: 1;
-}
-.app .out {
-  background: var(--dark);
-  color: var(--light);
-  padding: 0.5rem;
-  border-radius: 0.3rem;
-}
-.app .out.big {
-  font-size: 1.5rem;
-  text-align: center;
-}
-.app .badge {
-  background: var(--gold);
-  color: var(--dark);
-}
-.app button {
-  margin-top: 0.5rem;
-}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MarketSim", "url": "https://mdm1.org/apps/multi-vendor-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني حفظ البيانات بين الجلسات؟", "acceptedAnswer": {"@type": "Answer", "text": "لا تحتاج إلى تخزين محلي؛ يمكنك تصدير الإعدادات كملف JSON وإعادة استيراده عند الحاجة."}}, {"@type": "Question", "name": "هل تدعم العملات الأخرى غير الدولار؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تتعامل مع القيم الرقمية فقط؛ يمكنك كتابة أي رمز عملة في اسم المنتج أو السعر حسب رغبتك."}}, {"@type": "Question", "name": "هل يمكن تعديل المنتج أو البائع بعد إضافته؟", "acceptedAnswer": {"@type": "Answer", "text": "في الإصدار الحالي لا يتوفر تعديل مباشر؛ يمكنك حذف وإعادة إضافة العنصر مع القيم الجديدة."}}]}]}</script>
-  <meta property="og:image" content="https://mdm1.org/images/apps/apps-multi-vendor-planner-card.png">
-  <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-multi-vendor-planner-card.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-multi-vendor-planner-logo.svg">
-  <link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-multi-vendor-planner-logo.svg">
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"مخطط سوق متعدد البائعين","url":"https://mdm1.org/apps/multi-vendor-planner.html","applicationCategory":"BusinessApplication","operatingSystem":"Any","inLanguage":"ar","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل يمكنني حفظ البيانات بين الجلسات؟","acceptedAnswer":{"@type":"Answer","text":"يمكنك تصدير الإعدادات كملف JSON ثم استيراده لاحقاً. الأداة تعمل محلياً داخل المتصفح."}},{"@type":"Question","name":"هل تدعم العملات الأخرى؟","acceptedAnswer":{"@type":"Answer","text":"تتعامل الأداة مع قيم رقمية. يمكنك استخدام خانة رمز العملة لعرض العملة في الملخص والتصدير."}},{"@type":"Question","name":"هل يمكن تعديل أو حذف عنصر بعد إضافته؟","acceptedAnswer":{"@type":"Answer","text":"نعم. يمكن حذف منتج أو بائع، ويمكن تحديث نسبة العمولة للبائع. قبل حذف بائع يجب إزالة منتجاته أو نقلها يدوياً."}}]}]}</script>
+<meta property="og:image" content="https://mdm1.org/images/apps/apps-multi-vendor-planner-card.png">
+<meta name="twitter:image" content="https://mdm1.org/images/apps/apps-multi-vendor-planner-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-multi-vendor-planner-logo.svg">
+<link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-multi-vendor-planner-logo.svg">
 <link rel="stylesheet" href="/css/contact-bar.css">
 </head>
 <body>
@@ -80,238 +83,698 @@
 </nav>
 <header class="page-hero reveal">
   <div class="page-label">MDM1 · تطبيقات مجانية</div>
-  <h1 class="page-title">MarketSim</h1>
-  <p class="page-sub">أداة متكاملة داخل المتصفح تسمح لك بإنشاء سوق متعدد البائعين افتراضياً، إضافة منتجات، تعيين بائعين، ضبط نسب العمولة، محاكاة الطلبات والدفع، وتصدير الإعدادات كملف JSON لاستخدامها لاحقاً.</p>
+  <h1 class="page-title">مخطط سوق متعدد البائعين</h1>
+  <p class="page-sub">خطّط لبائعين ومنتجات وعمولات، وحاكي طلبًا محليًا داخل المتصفح، ثم صدّر الإعدادات والنتائج. / Plan vendors, products, commissions, and a sample order locally.</p>
 </header>
 <main class="page-content">
-<div class="tool app"><div class="card"><div class="app" dir="rtl">
-  <p>
-    هذه الأداة تتيح لك إنشاء وإدارة سوق متعدد البائعين افتراضياً بالكامل داخل المتصفح دون الحاجة إلى أي خادم أو قاعدة بيانات خارجية. يمكنك بسهولة إضافة البائعين والمنتجات، تحديد نسب العمولة لكل بائع، محاكاة طلبات الشراء والدفع لتقييم الأداء، ثم تصدير كل الإعدادات إلى ملف JSON لتطبيقها لاحقاً على منصة حقيقية. كل ما تحتاجه هو متصفح يدعم الجافاسكريبت، وستحصل على تجربة سريعة وآمنة تماماً.
-  </p>
-
+<div class="app" id="app">
   <div class="card">
-    <h2>إضافة بائع</h2>
-    <div class="row">
-      <label for="sellerName">اسم البائع</label>
-      <input id="sellerName" class="input" type="text" placeholder="مثال: متجر أ">
+    <p class="lead">تعمل هذه الأداة محليًا في متصفحك. يمكنك إضافة بائعين ومنتجات، تحديد نسبة عمولة المنصة لكل بائع، محاكاة طلب لمعرفة المبلغ المستحق للبائع وعمولة المنصة، ثم تصدير الإعدادات (JSON) أو تصدير ملخص النتائج (CSV/JSON). لا يتم إرسال بياناتك إلى خادم.</p>
+    <div class="toolbar no-print" style="margin-top:1rem">
+      <div class="field">
+        <label for="currency">رمز العملة للعرض / Display currency</label>
+        <input id="currency" class="input" type="text" value="USD" maxlength="8" placeholder="USD / SAR / EGP">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button id="saveCurrencyBtn" class="sec" type="button">تطبيق رمز العملة</button>
+      </div>
     </div>
-    <button id="addSellerBtn" class="button">إضافة البائع</button>
-    <ul id="sellerList" class="out"></ul>
+    <div id="globalStatus" class="status info" role="status" aria-live="polite">جاهز. ابدأ بإضافة بائع. / Ready.</div>
+  </div>
+
+  <div class="summary" aria-label="ملخص">
+    <div class="metric"><div class="label">البائعون / Vendors</div><div class="value" id="mVendors">0</div></div>
+    <div class="metric"><div class="label">المنتجات / Products</div><div class="value" id="mProducts">0</div></div>
+    <div class="metric"><div class="label">متوسط العمولة / Avg commission</div><div class="value" id="mAvg">0%</div></div>
+    <div class="metric"><div class="label">آخر إجمالي طلب / Last order</div><div class="value" id="mLast">—</div></div>
+  </div>
+
+  <div class="card" style="margin-top:1rem">
+    <h2>1) البائعون / Vendors</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="sellerName">اسم البائع</label>
+        <input id="sellerName" class="input" type="text" maxlength="60" placeholder="مثال: متجر النخبة">
+      </div>
+      <div class="field">
+        <label for="sellerCommission">عمولة المنصة % (اختياري)</label>
+        <input id="sellerCommission" class="input" type="number" min="0" max="100" step="0.1" placeholder="0">
+        <span class="hint">النسبة التي تحتفظ بها المنصة من قيمة الطلب.</span>
+      </div>
+    </div>
+    <div class="actions no-print">
+      <button id="addSellerBtn" type="button">إضافة بائع</button>
+    </div>
+    <div id="sellerStatus" class="status info" role="status" aria-live="polite"></div>
+    <div id="sellerListWrap"></div>
   </div>
 
   <div class="card">
-    <h2>إضافة منتج</h2>
-    <div class="row">
-      <label for="productName">اسم المنتج</label>
-      <input id="productName" class="input" type="text" placeholder="مثال: هاتف ذكي">
+    <h2>2) المنتجات / Products</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="productName">اسم المنتج</label>
+        <input id="productName" class="input" type="text" maxlength="80" placeholder="مثال: سماعة لاسلكية">
+      </div>
+      <div class="field">
+        <label for="productPrice">السعر</label>
+        <input id="productPrice" class="input" type="number" min="0" step="0.01" placeholder="0.00">
+      </div>
+      <div class="field">
+        <label for="productSellerSelect">البائع</label>
+        <select id="productSellerSelect" class="select"></select>
+      </div>
+      <div class="field">
+        <label for="productSku">رمز/ملاحظة (اختياري)</label>
+        <input id="productSku" class="input" type="text" maxlength="40" placeholder="SKU-001">
+      </div>
     </div>
-    <div class="row">
-      <label for="productPrice">السعر</label>
-      <input id="productPrice" class="input" type="number" min="0" step="0.01" placeholder="مثال: 199.99">
+    <div class="actions no-print">
+      <button id="addProductBtn" type="button">إضافة المنتج</button>
     </div>
-    <div class="row">
-      <label for="productSellerSelect">البائع</label>
-      <select id="productSellerSelect" class="select"></select>
-    </div>
-    <button id="addProductBtn" class="button">إضافة المنتج</button>
-
-    <table class="out">
-      <thead>
-        <tr><th>المنتج</th><th>السعر</th><th>البائع</th></tr>
-      </thead>
-      <tbody id="productTableBody"></tbody>
-    </table>
+    <div id="productStatus" class="status info" role="status" aria-live="polite"></div>
+    <div class="table-wrap" id="productTableWrap"></div>
   </div>
 
   <div class="card">
-    <h2>تحديد نسبة العمولة</h2>
-    <div class="row">
-      <label for="commissionSellerSelect">البائع</label>
-      <select id="commissionSellerSelect" class="select"></select>
+    <h2>3) العمولة / Commission</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="commissionSellerSelect">البائع</label>
+        <select id="commissionSellerSelect" class="select"></select>
+      </div>
+      <div class="field">
+        <label for="commissionRate">نسبة عمولة المنصة (%)</label>
+        <input id="commissionRate" class="input" type="number" min="0" max="100" step="0.1" placeholder="0">
+      </div>
     </div>
-    <div class="row">
-      <label for="commissionRate">النسبة (%)</label>
-      <input id="commissionRate" class="input" type="number" min="0" max="100" step="0.1">
+    <div class="actions no-print">
+      <button id="setCommissionBtn" type="button">حفظ العمولة</button>
     </div>
-    <button id="setCommissionBtn" class="button">حفظ العمولة</button>
+    <div id="commissionStatus" class="status info" role="status" aria-live="polite"></div>
   </div>
 
   <div class="card">
-    <h2>محاكاة طلب</h2>
-    <div class="row">
-      <label for="orderProductSelect">المنتج</label>
-      <select id="orderProductSelect" class="select"></select>
+    <h2>4) محاكاة طلب / Order simulation</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="orderProductSelect">المنتج</label>
+        <select id="orderProductSelect" class="select"></select>
+      </div>
+      <div class="field">
+        <label for="orderQuantity">الكمية</label>
+        <input id="orderQuantity" class="input" type="number" min="1" step="1" value="1">
+      </div>
     </div>
-    <div class="row">
-      <label for="orderQuantity">الكمية</label>
-      <input id="orderQuantity" class="input" type="number" min="1" value="1">
+    <div class="actions no-print">
+      <button id="simulateBtn" type="button">احسب المحاكاة</button>
+      <button id="copyResultBtn" class="sec" type="button">نسخ الملخص</button>
+      <button id="printBtn" class="sec" type="button">طباعة الملخص</button>
     </div>
-    <button id="simulateBtn" class="button">محاكاة الطلب</button>
-    <div id="orderResult" class="out big badge"></div>
+    <div id="orderStatus" class="status info" role="status" aria-live="polite"></div>
+    <div id="orderResult" class="result">
+      <div class="muted">لم يتم إجراء محاكاة بعد. / No simulation yet.</div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h2>5) التصدير والاستيراد / Export & import</h2>
+    <p class="muted">تصدير الإعدادات يحفظ البائعين والمنتجات بنفس صيغة JSON (<code>{sellers, products}</code>) لتوافق الاستيراد لاحقًا.</p>
+    <div class="actions">
+      <button id="exportBtn" type="button">تصدير الإعدادات JSON</button>
+      <button id="exportCsvBtn" class="sec" type="button">تصدير ملخص CSV</button>
+      <button id="exportResultBtn" class="sec" type="button">تصدير نتيجة المحاكاة JSON</button>
+      <button id="resetBtn" class="danger" type="button">مسح كل البيانات</button>
+    </div>
+    <div class="toolbar">
+      <div class="field">
+        <label for="importFile">استيراد ملف إعدادات JSON</label>
+        <input id="importFile" class="input" type="file" accept=".json,application/json">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button id="importBtn" class="sec" type="button">استيراد</button>
+      </div>
+    </div>
+    <div id="ioStatus" class="status info" role="status" aria-live="polite"></div>
+    <pre id="jsonOutput" class="out" aria-label="معاينة JSON"></pre>
   </div>
 
   <div class="card">
-    <h2>تصدير / استيراد الإعدادات</h2>
-    <button id="exportBtn" class="button">تصدير JSON</button>
-    <input id="importFile" class="input" type="file" accept=".json">
-    <button id="importBtn" class="button sec">استيراد JSON</button>
-    <pre id="jsonOutput" class="out"></pre>
+    <h2>ملاحظات الاستخدام</h2>
+    <ul class="muted" style="line-height:1.9;margin:0;padding-right:1.2rem">
+      <li>الحسابات محاكاة تخطيطية: يدفع العميل إجمالي سعر المنتجات، وتُحسب عمولة المنصة كنسبة من هذا الإجمالي، والباقي هو صافي البائع.</li>
+      <li>قبل حذف بائع، احذف منتجاته أولاً حتى لا تبقى منتجات بلا مرجع.</li>
+      <li>لا تستخدم الأداة لحفظ بيانات حساسة؛ التصدير ملف محلي على جهازك.</li>
+    </ul>
   </div>
-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني حفظ البيانات بين الجلسات؟</h3><p>لا تحتاج إلى تخزين محلي؛ يمكنك تصدير الإعدادات كملف JSON وإعادة استيراده عند الحاجة.</p><h3>هل تدعم العملات الأخرى غير الدولار؟</h3><p>الأداة تتعامل مع القيم الرقمية فقط؛ يمكنك كتابة أي رمز عملة في اسم المنتج أو السعر حسب رغبتك.</p><h3>هل يمكن تعديل المنتج أو البائع بعد إضافته؟</h3><p>في الإصدار الحالي لا يتوفر تعديل مباشر؛ يمكنك حذف وإعادة إضافة العنصر مع القيم الجديدة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+
+  <div class="divider"></div>
+  <section class="faq">
+    <h2 style="color:var(--gold-bright)">أسئلة شائعة</h2>
+    <h3>هل يمكنني حفظ البيانات بين الجلسات؟</h3>
+    <p>يمكنك تصدير الإعدادات كملف JSON ثم استيراده لاحقاً. الأداة تعمل محلياً داخل المتصفح.</p>
+    <h3>هل تدعم العملات الأخرى؟</h3>
+    <p>تتعامل الأداة مع قيم رقمية. يمكنك استخدام خانة رمز العملة لعرض العملة في الملخص والتصدير.</p>
+    <h3>هل يمكن تعديل أو حذف عنصر بعد إضافته؟</h3>
+    <p>نعم. يمكن حذف منتج أو بائع، ويمكن تحديث نسبة العمولة للبائع. قبل حذف بائع يجب إزالة منتجاته أو نقلها يدوياً.</p>
+  </section>
+  <p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p>
+</div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="offline-map-style-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم خرائط مخصصة من GeoJSON وOSM داخل المتصفح</a><span style="opacity:.75"> — صمم خرائط مخصصة داخل متصفحك من ملفات GeoJSON وOSM XML المحلية، مع سحب وتكبير وتخصيص ألوان الطرق والمياه…</span></li><li style="margin:.5rem 0"><a href="storefront-basket-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة متجر إلكتروني متعدد البائعين مع سلة تسوق وإدارة مخزون</a><span style="opacity:.75"> — تطبيق ويب كامل يعمل في المتصفح لتجربة إنشاء كتالوج منتجات متعددة البائعين، ضبط أسعار الجملة والخصومات…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="noise-focus-mixer.html" style="color:var(--gold-bright);font-weight:700">أصوات مهدئة للتركيز ومؤقت بومودورو وقائمة مهام داخل المتصفح</a><span style="opacity:.75"> — أنشئ أصواتاً مهدئة للتركيز مثل المطر والأمواج والرعد دون إنترنت، مع مؤقت بومودورو وخلاط أصوات وقائمة مهام…</span></li><li style="margin:.5rem 0"><a href="offline-courseware-quiz-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو بناء المقررات والاختبارات: تطبيق ويب داخل المتصفح</a><span style="opacity:.75"> — تطبيق في المتصفح لبناء مقررات واختبارات: محتوى بسيط، أسئلة اختيار وبرمجية بتنفيذ معزول وتصحيح آلي، درجات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-11-29 ✦</footer>
 <script src="../js/global.js"></script>
 <script>
 (() => {
+  'use strict';
   const sellers = [];
   const products = [];
+  let lastSimulation = null;
 
-  // Utility to refresh selects and lists
+  const $ = (id) => document.getElementById(id);
+  const sellerName = $('sellerName');
+  const sellerCommission = $('sellerCommission');
+  const productName = $('productName');
+  const productPrice = $('productPrice');
+  const productSku = $('productSku');
+  const productSellerSelect = $('productSellerSelect');
+  const commissionSellerSelect = $('commissionSellerSelect');
+  const commissionRate = $('commissionRate');
+  const orderProductSelect = $('orderProductSelect');
+  const orderQuantity = $('orderQuantity');
+  const importFile = $('importFile');
+  const jsonOutput = $('jsonOutput');
+  const currencyInput = $('currency');
+
+  function currencyCode() {
+    const v = String(currencyInput.value || '').trim().toUpperCase();
+    return v || 'USD';
+  }
+  function money(n) {
+    const num = Number(n);
+    const safe = Number.isFinite(num) ? num : 0;
+    return safe.toFixed(2) + ' ' + currencyCode();
+  }
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+  function setStatus(id, msg, type) {
+    const el = $(id);
+    el.textContent = msg || '';
+    el.className = 'status ' + (type || 'info');
+  }
+  function setGlobal(msg, type) { setStatus('globalStatus', msg, type); }
+
+  function normalizeCommission(value) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 0;
+    return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
+  }
+  function validName(v) {
+    return typeof v === 'string' && v.trim().length > 0;
+  }
+  function getSellerName(idx) {
+    return sellers[idx] && typeof sellers[idx].name === 'string' ? sellers[idx].name : 'بائع غير معروف';
+  }
+
   function refreshSellerSelects() {
-    const sellerSelects = document.querySelectorAll('#productSellerSelect, #commissionSellerSelect');
-    sellerSelects.forEach(sel => {
+    const selects = [productSellerSelect, commissionSellerSelect];
+    selects.forEach((sel) => {
+      const prev = sel.value;
       sel.innerHTML = '';
+      if (!sellers.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'أضف بائعًا أولاً';
+        sel.appendChild(opt);
+        sel.disabled = true;
+        return;
+      }
+      sel.disabled = false;
       sellers.forEach((s, idx) => {
         const opt = document.createElement('option');
-        opt.value = idx;
-        opt.textContent = s.name;
+        opt.value = String(idx);
+        opt.textContent = s.name + ' (' + normalizeCommission(s.commission) + '%)';
         sel.appendChild(opt);
       });
-    });
-    // also update seller list display
-    const list = document.getElementById('sellerList');
-    list.innerHTML = '';
-    sellers.forEach(s => {
-      const li = document.createElement('li');
-      li.textContent = `${s.name} (عمولة: ${s.commission ?? 0}%)`;
-      list.appendChild(li);
+      if (prev !== '' && sellers[Number(prev)]) sel.value = prev;
     });
   }
 
   function refreshProductSelect() {
-    const sel = document.getElementById('orderProductSelect');
-    sel.innerHTML = '';
-    products.forEach((p, idx) => {
+    const prev = orderProductSelect.value;
+    orderProductSelect.innerHTML = '';
+    if (!products.length) {
       const opt = document.createElement('option');
-      opt.value = idx;
-      opt.textContent = `${p.name} - ${p.price} (${sellers[p.sellerIdx].name})`;
-      sel.appendChild(opt);
+      opt.value = '';
+      opt.textContent = 'أضف منتجًا أولاً';
+      orderProductSelect.appendChild(opt);
+      orderProductSelect.disabled = true;
+      return;
+    }
+    orderProductSelect.disabled = false;
+    products.forEach((p, idx) => {
+      const seller = sellers[p.sellerIdx];
+      const sellerLabel = seller ? seller.name : 'بائع غير معروف';
+      const opt = document.createElement('option');
+      opt.value = String(idx);
+      opt.textContent = p.name + ' — ' + money(p.price) + ' — ' + sellerLabel;
+      orderProductSelect.appendChild(opt);
     });
+    if (prev !== '' && products[Number(prev)]) orderProductSelect.value = prev;
   }
 
-  function refreshProductTable() {
-    const tbody = document.getElementById('productTableBody');
-    tbody.innerHTML = '';
-    products.forEach(p => {
+  function renderSellers() {
+    const wrap = $('sellerListWrap');
+    if (!sellers.length) {
+      wrap.innerHTML = '<div class="empty">لا يوجد بائعون بعد.</div>';
+      return;
+    }
+    const ul = document.createElement('ul');
+    ul.className = 'list';
+    sellers.forEach((s, idx) => {
+      const li = document.createElement('li');
+      const left = document.createElement('div');
+      left.innerHTML = '<div><strong>' + esc(s.name) + '</strong> <span class="badge">' + normalizeCommission(s.commission) + '% عمولة</span></div>' +
+        '<div class="meta">عدد المنتجات: ' + products.filter(p => p.sellerIdx === idx).length + '</div>';
+      const actions = document.createElement('div');
+      actions.className = 'no-print';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger small';
+      del.textContent = 'حذف';
+      del.addEventListener('click', () => deleteSeller(idx));
+      actions.appendChild(del);
+      li.appendChild(left);
+      li.appendChild(actions);
+      ul.appendChild(li);
+    });
+    wrap.innerHTML = '';
+    wrap.appendChild(ul);
+  }
+
+  function renderProducts() {
+    const wrap = $('productTableWrap');
+    if (!products.length) {
+      wrap.innerHTML = '<div class="empty">لا توجد منتجات بعد.</div>';
+      return;
+    }
+    const table = document.createElement('table');
+    table.innerHTML = '<thead><tr><th>المنتج</th><th>السعر</th><th>البائع</th><th>رمز/ملاحظة</th><th class="no-print">إجراء</th></tr></thead>';
+    const tbody = document.createElement('tbody');
+    products.forEach((p, idx) => {
       const tr = document.createElement('tr');
-      const nameCell = document.createElement('td');
-      nameCell.textContent = p.name;
-      const priceCell = document.createElement('td');
-      priceCell.textContent = p.price;
-      const sellerCell = document.createElement('td');
-      sellerCell.textContent = sellers[p.sellerIdx].name;
-      tr.appendChild(nameCell);
-      tr.appendChild(priceCell);
-      tr.appendChild(sellerCell);
+      const seller = sellers[p.sellerIdx];
+      const sellerLabel = seller ? seller.name : 'مرجع بائع غير صالح';
+      tr.innerHTML = '<td>' + esc(p.name) + '</td>' +
+        '<td>' + esc(money(p.price)) + '</td>' +
+        '<td>' + esc(sellerLabel) + '</td>' +
+        '<td>' + esc(p.sku || '—') + '</td>';
+      const td = document.createElement('td');
+      td.className = 'no-print';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger small';
+      del.textContent = 'حذف';
+      del.addEventListener('click', () => deleteProduct(idx));
+      td.appendChild(del);
+      tr.appendChild(td);
       tbody.appendChild(tr);
     });
+    table.appendChild(tbody);
+    wrap.innerHTML = '';
+    wrap.appendChild(table);
   }
 
-  // Add seller
-  document.getElementById('addSellerBtn').addEventListener('click', () => {
-    const name = document.getElementById('sellerName').value.trim();
-    if (name) {
-      sellers.push({ name, commission: 0 });
-      document.getElementById('sellerName').value = '';
-      refreshSellerSelects();
-    }
-  });
+  function updateMetrics() {
+    $('mVendors').textContent = String(sellers.length);
+    $('mProducts').textContent = String(products.length);
+    const avg = sellers.length ? (sellers.reduce((sum, s) => sum + normalizeCommission(s.commission), 0) / sellers.length) : 0;
+    $('mAvg').textContent = avg.toFixed(2).replace(/\.00$/, '') + '%';
+    $('mLast').textContent = lastSimulation ? money(lastSimulation.subtotal) : '—';
+  }
 
-  // Add product
-  document.getElementById('addProductBtn').addEventListener('click', () => {
-    const name = document.getElementById('productName').value.trim();
-    const price = parseFloat(document.getElementById('productPrice').value);
-    const sellerIdx = parseInt(document.getElementById('productSellerSelect').value);
-    if (name && !isNaN(price) && !isNaN(sellerIdx)) {
-      products.push({ name, price, sellerIdx });
-      document.getElementById('productName').value = '';
-      document.getElementById('productPrice').value = '';
-      refreshProductTable();
-      refreshProductSelect();
-    }
-  });
+  function refreshAll() {
+    refreshSellerSelects();
+    refreshProductSelect();
+    renderSellers();
+    renderProducts();
+    updateMetrics();
+  }
 
-  // Set commission
-  document.getElementById('setCommissionBtn').addEventListener('click', () => {
-    const sellerIdx = parseInt(document.getElementById('commissionSellerSelect').value);
-    const rate = parseFloat(document.getElementById('commissionRate').value);
-    if (!isNaN(sellerIdx) && !isNaN(rate)) {
-      sellers[sellerIdx].commission = rate;
-      document.getElementById('commissionRate').value = '';
-      refreshSellerSelects();
+  function deleteSeller(idx) {
+    const hasProducts = products.some(p => p.sellerIdx === idx);
+    if (hasProducts) {
+      setStatus('sellerStatus', 'لا يمكن حذف البائع لأن لديه منتجات. احذف منتجاته أولاً.', 'err');
+      return;
     }
-  });
+    sellers.splice(idx, 1);
+    products.forEach((p) => { if (p.sellerIdx > idx) p.sellerIdx -= 1; });
+    if (lastSimulation && lastSimulation.sellerIdx === idx) lastSimulation = null;
+    refreshAll();
+    setStatus('sellerStatus', 'تم حذف البائع.', 'ok');
+  }
 
-  // Simulate order
-  document.getElementById('simulateBtn').addEventListener('click', () => {
-    const prodIdx = parseInt(document.getElementById('orderProductSelect').value);
-    const qty = parseInt(document.getElementById('orderQuantity').value);
-    if (!isNaN(prodIdx) && !isNaN(qty) && qty > 0) {
-      const product = products[prodIdx];
-      const seller = sellers[product.sellerIdx];
-      const subtotal = product.price * qty;
-      const commission = (seller.commission / 100) * subtotal;
-      const total = subtotal + commission;
-      const resultDiv = document.getElementById('orderResult');
-      resultDiv.textContent = `الإجمالي: ${total.toFixed(2)} (العمولة: ${commission.toFixed(2)})`;
+  function deleteProduct(idx) {
+    products.splice(idx, 1);
+    if (lastSimulation && lastSimulation.productIdx === idx) lastSimulation = null;
+    refreshAll();
+    setStatus('productStatus', 'تم حذف المنتج.', 'ok');
+  }
+
+  function addSeller() {
+    const name = sellerName.value.trim();
+    const commissionRaw = sellerCommission.value.trim();
+    if (!name) {
+      setStatus('sellerStatus', 'أدخل اسم البائع.', 'err');
+      sellerName.focus();
+      return;
     }
-  });
+    if (sellers.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+      setStatus('sellerStatus', 'اسم البائع موجود بالفعل. استخدم اسمًا مختلفًا.', 'err');
+      return;
+    }
+    if (commissionRaw !== '') {
+      const c = Number(commissionRaw);
+      if (!Number.isFinite(c) || c < 0 || c > 100) {
+        setStatus('sellerStatus', 'نسبة العمولة يجب أن تكون بين 0 و100.', 'err');
+        sellerCommission.focus();
+        return;
+      }
+    }
+    const commission = commissionRaw === '' ? 0 : normalizeCommission(commissionRaw);
+    sellers.push({ name, commission });
+    sellerName.value = '';
+    sellerCommission.value = '';
+    refreshAll();
+    setStatus('sellerStatus', 'تمت إضافة البائع.', 'ok');
+    setGlobal('تمت إضافة البائع. يمكنك الآن إضافة منتجات.', 'ok');
+  }
 
-  // Export JSON
-  document.getElementById('exportBtn').addEventListener('click', () => {
-    const data = { sellers, products };
-    const json = JSON.stringify(data, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
+  function addProduct() {
+    const name = productName.value.trim();
+    const priceRaw = productPrice.value.trim();
+    const sellerIdx = Number(productSellerSelect.value);
+    const sku = productSku.value.trim();
+    if (!sellers.length) {
+      setStatus('productStatus', 'أضف بائعًا أولاً قبل إضافة المنتجات.', 'err');
+      return;
+    }
+    if (!name) {
+      setStatus('productStatus', 'أدخل اسم المنتج.', 'err');
+      productName.focus();
+      return;
+    }
+    if (priceRaw === '' || !Number.isFinite(Number(priceRaw)) || Number(priceRaw) < 0) {
+      setStatus('productStatus', 'أدخل سعرًا صالحًا (0 أو أكثر).', 'err');
+      productPrice.focus();
+      return;
+    }
+    if (!Number.isInteger(sellerIdx) || !sellers[sellerIdx]) {
+      setStatus('productStatus', 'اختر بائعًا صالحًا.', 'err');
+      return;
+    }
+    const price = Math.round(Number(priceRaw) * 100) / 100;
+    const product = { name, price, sellerIdx };
+    if (sku) product.sku = sku;
+    products.push(product);
+    productName.value = '';
+    productPrice.value = '';
+    productSku.value = '';
+    refreshAll();
+    setStatus('productStatus', 'تمت إضافة المنتج.', 'ok');
+  }
+
+  function setCommission() {
+    const sellerIdx = Number(commissionSellerSelect.value);
+    const rateRaw = commissionRate.value.trim();
+    if (!Number.isInteger(sellerIdx) || !sellers[sellerIdx]) {
+      setStatus('commissionStatus', 'اختر بائعًا صالحًا.', 'err');
+      return;
+    }
+    if (rateRaw === '' || !Number.isFinite(Number(rateRaw)) || Number(rateRaw) < 0 || Number(rateRaw) > 100) {
+      setStatus('commissionStatus', 'أدخل نسبة عمولة بين 0 و100.', 'err');
+      commissionRate.focus();
+      return;
+    }
+    sellers[sellerIdx].commission = normalizeCommission(rateRaw);
+    commissionRate.value = '';
+    refreshAll();
+    setStatus('commissionStatus', 'تم حفظ العمولة للبائع: ' + sellers[sellerIdx].name + '.', 'ok');
+  }
+
+  function simulateOrder() {
+    const prodIdx = Number(orderProductSelect.value);
+    const qtyRaw = orderQuantity.value.trim();
+    const qty = Number(qtyRaw);
+    if (!Number.isInteger(prodIdx) || !products[prodIdx]) {
+      setStatus('orderStatus', 'اختر منتجًا صالحًا.', 'err');
+      return;
+    }
+    if (!Number.isInteger(qty) || qty < 1 || qty > 1000000) {
+      setStatus('orderStatus', 'أدخل كمية صحيحة (1 أو أكثر).', 'err');
+      orderQuantity.focus();
+      return;
+    }
+    const product = products[prodIdx];
+    const seller = sellers[product.sellerIdx];
+    if (!seller) {
+      setStatus('orderStatus', 'المنتج مرتبط ببائع غير موجود. احذف المنتج وأضفه من جديد.', 'err');
+      return;
+    }
+    const subtotal = Math.round(product.price * qty * 100) / 100;
+    const commissionRateValue = normalizeCommission(seller.commission);
+    const commissionAmount = Math.round(subtotal * commissionRateValue) / 100;
+    const sellerNet = Math.round((subtotal - commissionAmount) * 100) / 100;
+    lastSimulation = {
+      createdAt: new Date().toISOString(),
+      currency: currencyCode(),
+      productIdx: prodIdx,
+      sellerIdx: product.sellerIdx,
+      productName: product.name,
+      sellerName: seller.name,
+      unitPrice: product.price,
+      quantity: qty,
+      commissionRate: commissionRateValue,
+      subtotal,
+      commissionAmount,
+      sellerNet
+    };
+    $('orderResult').innerHTML =
+      '<div><strong>المنتج:</strong> ' + esc(product.name) + ' <span class="muted">(' + esc(seller.name) + ')</span></div>' +
+      '<div><strong>الكمية:</strong> ' + qty + ' × ' + esc(money(product.price)) + '</div>' +
+      '<div><strong>إجمالي يدفعه العميل (محاكاة):</strong> ' + esc(money(subtotal)) + '</div>' +
+      '<div><strong>عمولة المنصة (' + commissionRateValue + '%):</strong> ' + esc(money(commissionAmount)) + '</div>' +
+      '<div><strong>صافي البائع بعد العمولة:</strong> ' + esc(money(sellerNet)) + '</div>' +
+      '<div class="muted" style="margin-top:.5rem">هذه محاكاة تخطيطية محلية وليست عملية دفع حقيقية.</div>';
+    updateMetrics();
+    setStatus('orderStatus', 'تم حساب المحاكاة.', 'ok');
+  }
+
+  function downloadBlob(filename, content, type) {
+    const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'market-config.json';
+    a.download = filename;
+    document.body.appendChild(a);
     a.click();
+    a.remove();
     URL.revokeObjectURL(url);
-    document.getElementById('jsonOutput').textContent = json;
-  });
+  }
 
-  // Import JSON
-  document.getElementById('importBtn').addEventListener('click', () => {
-    const fileInput = document.getElementById('importFile');
-    const file = fileInput.files[0];
-    if (!file) return;
+  function exportConfig() {
+    const data = { sellers: sellers.map(s => ({ name: s.name, commission: normalizeCommission(s.commission) })), products: products.map(p => {
+      const out = { name: p.name, price: Number(p.price), sellerIdx: p.sellerIdx };
+      if (p.sku) out.sku = p.sku;
+      return out;
+    }) };
+    const json = JSON.stringify(data, null, 2);
+    jsonOutput.textContent = json;
+    downloadBlob('market-config.json', json, 'application/json');
+    setStatus('ioStatus', 'تم تصدير الإعدادات بصيغة JSON.', 'ok');
+  }
+
+  function exportResultJson() {
+    if (!lastSimulation) {
+      setStatus('ioStatus', 'لا توجد نتيجة محاكاة لتصديرها. نفّذ محاكاة أولاً.', 'err');
+      return;
+    }
+    const json = JSON.stringify(lastSimulation, null, 2);
+    jsonOutput.textContent = json;
+    downloadBlob('market-order-simulation.json', json, 'application/json');
+    setStatus('ioStatus', 'تم تصدير نتيجة المحاكاة.', 'ok');
+  }
+
+  function csvCell(value) {
+    const s = String(value == null ? '' : value);
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+
+  function exportCsv() {
+    const rows = [['type','name','seller','price','commission_percent','sku','currency']];
+    sellers.forEach((s) => {
+      rows.push(['seller', s.name, '', '', normalizeCommission(s.commission), '', currencyCode()]);
+    });
+    products.forEach((p) => {
+      rows.push(['product', p.name, getSellerName(p.sellerIdx), Number(p.price), normalizeCommission((sellers[p.sellerIdx] || {}).commission), p.sku || '', currencyCode()]);
+    });
+    if (lastSimulation) {
+      rows.push([]);
+      rows.push(['simulation_field','value','','','','','']);
+      Object.keys(lastSimulation).forEach((k) => rows.push(['simulation', k, String(lastSimulation[k]), '', '', '', '']));
+    }
+    const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
+    downloadBlob('market-planner-summary.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8;');
+    setStatus('ioStatus', 'تم تصدير ملخص CSV.', 'ok');
+  }
+
+  function sanitizeImported(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return { error: 'بنية JSON غير صالحة.' };
+    if (!Array.isArray(data.sellers) || !Array.isArray(data.products)) return { error: 'يجب أن يحتوي الملف على sellers و products كمصفوفتين.' };
+    const cleanSellers = [];
+    for (const s of data.sellers) {
+      if (!s || typeof s !== 'object' || !validName(s.name)) return { error: 'يوجد بائع بدون اسم صالح.' };
+      cleanSellers.push({ name: String(s.name).trim().slice(0, 60), commission: normalizeCommission(s.commission) });
+    }
+    const cleanProducts = [];
+    for (const p of data.products) {
+      if (!p || typeof p !== 'object' || !validName(p.name)) return { error: 'يوجد منتج بدون اسم صالح.' };
+      const price = Number(p.price);
+      const sellerIdx = Number(p.sellerIdx);
+      if (!Number.isFinite(price) || price < 0) return { error: 'يوجد منتج بسعر غير صالح.' };
+      if (!Number.isInteger(sellerIdx) || sellerIdx < 0 || sellerIdx >= cleanSellers.length) return { error: 'يوجد منتج مرتبط ببائع غير موجود.' };
+      const item = { name: String(p.name).trim().slice(0, 80), price: Math.round(price * 100) / 100, sellerIdx };
+      if (typeof p.sku === 'string' && p.sku.trim()) item.sku = p.sku.trim().slice(0, 40);
+      cleanProducts.push(item);
+    }
+    return { sellers: cleanSellers, products: cleanProducts };
+  }
+
+  function importConfig() {
+    const file = importFile.files && importFile.files[0];
+    if (!file) {
+      setStatus('ioStatus', 'اختر ملف JSON أولاً.', 'err');
+      return;
+    }
+    if (!/\.json$/i.test(file.name) && file.type && file.type !== 'application/json') {
+      setStatus('ioStatus', 'الملف يجب أن يكون JSON.', 'err');
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = e => {
+    reader.onerror = () => setStatus('ioStatus', 'تعذر قراءة الملف.', 'err');
+    reader.onload = (e) => {
       try {
-        const data = JSON.parse(e.target.result);
-        if (Array.isArray(data.sellers) && Array.isArray(data.products)) {
-          sellers.length = 0;
-          products.length = 0;
-          data.sellers.forEach(s => sellers.push(s));
-          data.products.forEach(p => products.push(p));
-          refreshSellerSelects();
-          refreshProductTable();
-          refreshProductSelect();
-          document.getElementById('jsonOutput').textContent = e.target.result;
+        const raw = JSON.parse(String(e.target.result || ''));
+        const cleaned = sanitizeImported(raw);
+        if (cleaned.error) {
+          setStatus('ioStatus', 'فشل الاستيراد: ' + cleaned.error, 'err');
+          return;
         }
+        sellers.length = 0;
+        products.length = 0;
+        cleaned.sellers.forEach(s => sellers.push(s));
+        cleaned.products.forEach(p => products.push(p));
+        lastSimulation = null;
+        $('orderResult').innerHTML = '<div class="muted">تم استيراد بيانات جديدة. نفّذ محاكاة جديدة إذا لزم.</div>';
+        jsonOutput.textContent = JSON.stringify({ sellers, products }, null, 2);
+        refreshAll();
+        setStatus('ioStatus', 'تم الاستيراد بنجاح (' + sellers.length + ' بائع، ' + products.length + ' منتج).', 'ok');
+        setGlobal('تم استيراد الإعدادات بنجاح.', 'ok');
       } catch (err) {
-        alert('ملف JSON غير صالح');
+        setStatus('ioStatus', 'ملف JSON غير صالح.', 'err');
       }
     };
     reader.readAsText(file);
-  });
+  }
 
-  // Initial render (empty state)
-  refreshSellerSelects();
-  refreshProductSelect();
-  refreshProductTable();
+  function resetAll() {
+    const ok = window.confirm('سيتم مسح البائعين والمنتجات ونتيجة المحاكاة من الصفحة الحالية. هل تريد المتابعة؟');
+    if (!ok) return;
+    sellers.length = 0;
+    products.length = 0;
+    lastSimulation = null;
+    importFile.value = '';
+    jsonOutput.textContent = '';
+    $('orderResult').innerHTML = '<div class="muted">لم يتم إجراء محاكاة بعد. / No simulation yet.</div>';
+    refreshAll();
+    setStatus('ioStatus', 'تم مسح البيانات.', 'ok');
+    setStatus('sellerStatus', '', 'info');
+    setStatus('productStatus', '', 'info');
+    setStatus('commissionStatus', '', 'info');
+    setStatus('orderStatus', '', 'info');
+    setGlobal('تم المسح. جاهز للبدء من جديد.', 'ok');
+  }
+
+  async function copyResult() {
+    if (!lastSimulation) {
+      setStatus('orderStatus', 'لا توجد نتيجة لنسخها. نفّذ محاكاة أولاً.', 'err');
+      return;
+    }
+    const s = lastSimulation;
+    const text = [
+      'محاكاة طلب - مخطط سوق متعدد البائعين',
+      'المنتج: ' + s.productName,
+      'البائع: ' + s.sellerName,
+      'الكمية: ' + s.quantity,
+      'سعر الوحدة: ' + money(s.unitPrice),
+      'إجمالي العميل: ' + money(s.subtotal),
+      'عمولة المنصة (' + s.commissionRate + '%): ' + money(s.commissionAmount),
+      'صافي البائع: ' + money(s.sellerNet),
+      'العملة: ' + s.currency,
+      'التاريخ: ' + s.createdAt
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus('orderStatus', 'تم نسخ الملخص.', 'ok');
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        setStatus('orderStatus', 'تم نسخ الملخص.', 'ok');
+      } catch (err) {
+        setStatus('orderStatus', 'تعذر النسخ تلقائيًا. يمكنك تحديد النص يدويًا.', 'err');
+      }
+      ta.remove();
+    }
+  }
+
+  function bind() {
+    $('addSellerBtn').addEventListener('click', addSeller);
+    $('addProductBtn').addEventListener('click', addProduct);
+    $('setCommissionBtn').addEventListener('click', setCommission);
+    $('simulateBtn').addEventListener('click', simulateOrder);
+    $('exportBtn').addEventListener('click', exportConfig);
+    $('exportCsvBtn').addEventListener('click', exportCsv);
+    $('exportResultBtn').addEventListener('click', exportResultJson);
+    $('importBtn').addEventListener('click', importConfig);
+    $('resetBtn').addEventListener('click', resetAll);
+    $('copyResultBtn').addEventListener('click', copyResult);
+    $('printBtn').addEventListener('click', () => window.print());
+    $('saveCurrencyBtn').addEventListener('click', () => {
+      currencyInput.value = currencyCode();
+      refreshAll();
+      if (lastSimulation) { lastSimulation.currency = currencyCode(); simulateOrder(); setStatus('orderStatus', 'تم تحديث العملة وإعادة حساب آخر محاكاة.', 'ok'); }
+      else setGlobal('تم تحديث رمز العملة للعرض.', 'ok');
+    });
+    sellerName.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addSeller(); } });
+    productName.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addProduct(); } });
+  }
+
+  bind();
+  refreshAll();
 })();
 </script>
 <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
