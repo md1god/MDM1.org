@@ -4,8 +4,9 @@
    Google-only sign-in through Supabase Auth; linked identity is read through
    the office-relay. Sign-in sessions come from Supabase Auth REST; identity
    calls go to OFFICE_CONFIG.messaging.relayUrl with the access token.
-   This is an EXTRA layer: the private office passphrase is still required to
-   open the page. Supabase publishable key and function URL are public by
+   Google identity is used for cloud sync and protected relay calls; local
+   research data remains usable without signing in. Supabase publishable key
+   and function URL are public by
    design; no service-role key, Google client secret, bot token or model key
    belongs here (model keys stay on the user's device only).
    ========================================================================== */
@@ -154,16 +155,30 @@
     var payload = jwtPayload(state.session && state.session.access_token) || {};
     return String(payload.sub || (state.user && state.user.id) || '');
   }
-  function loadUser() {
+  function loadUser(retried) {
     if (!state.session || !state.session.access_token) return Promise.resolve(null);
-    return api('/user', { token: state.session.access_token }).then(function (user) {
+    var session = state.session;
+    return api('/user', { token: session.access_token }).then(function (user) {
       state.user = user || null;
       state.error = null;
       emit();
       return user;
     }).catch(function (e) {
+      if (e.status === 401 && !retried && state.session === session && session.refresh_token) {
+        return refreshSession().then(function () {
+          return loadUser(true);
+        }).catch(function (refreshError) {
+          if (state.session === session) {
+            state.error = refreshError && refreshError.status
+              ? 'انتهت جلسة الحساب — سجّل الدخول مجدداً.'
+              : 'تعذّر الاتصال لتجديد جلسة الحساب؛ ستُحاول مجدداً عند عودة الاتصال.';
+            emit();
+          }
+          return null;
+        });
+      }
       if (e.status === 401 || e.status === 403) {
-        clearSession();
+        if (state.session === session) clearSession();
         state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
       } else {
         state.error = e.message;
@@ -195,25 +210,48 @@
     storeSession(null);
   }
   var refreshPromise = null;
+  function refreshSession() {
+    if (!state.session || !state.session.refresh_token) return Promise.reject(new Error('لا يوجد رمز صالح لتجديد الجلسة.'));
+    if (refreshPromise) return refreshPromise;
+    var session = state.session;
+    var refreshToken = session.refresh_token;
+    refreshPromise = api('/token?grant_type=refresh_token', {
+      method: 'POST', body: { refresh_token: refreshToken }
+    }).then(function (next) {
+      if (state.session !== session) {
+        if (state.session && state.session.access_token) return state.session.access_token;
+        throw new Error('تغيرت جلسة الحساب أثناء التجديد.');
+      }
+      return adoptSession(next, true).then(function () { return state.session.access_token; });
+    }).catch(function (error) {
+      if (state.session === session) {
+        if (error && (error.status === 400 || error.status === 401 || error.status === 403)) {
+          clearSession();
+          state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
+        } else {
+          state.error = 'تعذّر الاتصال لتجديد جلسة الحساب؛ ستُحاول مجدداً عند عودة الاتصال.';
+        }
+        emit();
+      }
+      throw error;
+    }).then(function (token) { refreshPromise = null; return token; }, function (error) { refreshPromise = null; throw error; });
+    return refreshPromise;
+  }
   function ensureToken() {
     if (!enabled) return Promise.reject(new Error('تسجيل الدخول غير مفعّل في هذا النشر.'));
     if (!state.session) return Promise.reject(new Error('سجّل الدخول من زر «الحساب» أولاً.'));
     var until = Number(state.session.expires_at) * 1000 - Date.now();
     if (until > 60000 && state.session.access_token) return Promise.resolve(state.session.access_token);
-    if (!state.session.refresh_token) return Promise.resolve(state.session.access_token);
-    if (refreshPromise) return refreshPromise;
-    var refreshToken = state.session.refresh_token;
-    refreshPromise = api('/token?grant_type=refresh_token', {
-      method: 'POST', body: { refresh_token: refreshToken }
-    }).then(function (s) {
-      return adoptSession(s, true).then(function () { return state.session.access_token; });
-    }).catch(function (error) {
-      if (state.session && state.session.refresh_token === refreshToken) {
-        clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; emit();
+    if (!state.session.refresh_token) {
+      if (until <= 0) {
+        clearSession();
+        state.error = 'انتهت جلسة الحساب — سجّل الدخول مجدداً.';
+        emit();
+        return Promise.reject(new Error(state.error));
       }
-      throw error;
-    }).then(function (token) { refreshPromise = null; return token; }, function (error) { refreshPromise = null; throw error; });
-    return refreshPromise;
+      return Promise.resolve(state.session.access_token);
+    }
+    return refreshSession();
   }
 
   function cleanupUrl() {
@@ -293,7 +331,15 @@
     if (until <= 60000 && saved.refresh_token) {
       return ensureToken().then(function () { return loadUser(); })
         .then(function (user) { state.loading = false; emit(); return Boolean(user && state.session); })
-        .catch(function () { clearSession(); state.error = 'تعذّر تجديد جلسة الحساب.'; state.loading = false; emit(); return false; });
+        .catch(function (error) {
+          if (error && (error.status === 400 || error.status === 401 || error.status === 403)) clearSession();
+          state.error = error && error.status
+            ? 'انتهت جلسة الحساب — سجّل الدخول مجدداً.'
+            : 'تعذّر الاتصال لتجديد جلسة الحساب؛ ستُحاول مجدداً عند عودة الاتصال.';
+          state.loading = false;
+          emit();
+          return false;
+        });
     }
     if (until <= 0) { clearSession(); state.loading = false; emit(); return Promise.resolve(false); }
     return loadUser().then(function () { state.loading = false; emit(); return true; });
@@ -373,8 +419,8 @@
     if (!s.configured) return '⚠️ تسجيل الدخول غير مهيّأ في هذا النشر.';
     if (s.loading) return '⏳ جارٍ استعادة جلسة الحساب...';
     if (s.error) return '⚠️ ' + s.error;
-    if (!s.signedIn) return '🔒 المكتب مقفل — تسجيل الدخول بحساب Google إلزامي لقراءة بياناتك من Supabase.';
-    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مسموح به داخل المكتب. سجّل الدخول بحساب Google.';
+    if (!s.signedIn) return '🔒 لم يتم ربط حساب Google بعد؛ يمكنك استخدام بياناتك المحلية، والربط مطلوب للمزامنة السحابية.';
+    if (!s.googleReady) return '⚠️ الحساب الحالي (' + s.provider + ') غير مرتبط بهوية Google المطلوبة للمزامنة السحابية.';
     return '✅ هوية Google مؤكدة' + (s.email ? ' — ' + s.email : '');
   }
   function updatePanelStatus() {
@@ -424,8 +470,8 @@
     modal.innerHTML =
       '<div class="office-modal-card auth-card">' +
       '<h2>👤 الحساب والهوية</h2>' +
-      '<div class="auth-note">تسجيل الدخول بحساب Google إلزامي: الخادم يتحقق من JWT قبل السماح بقراءة بيانات المكتب من Supabase. ' +
-      'مفاتيح النماذج تبقى على جهازك فقط؛ لا تُستخدم مفاتيح مشتركة. كلمة سر المكتب ما زالت مطلوبة لفتح الصفحة.</div>' +
+      '<div class="auth-note">اربط حساب Google لتفعيل المزامنة السحابية بين أجهزتك. يمكنك متابعة استخدام بياناتك المحلية دون تسجيل دخول. ' +
+      'مفاتيح النماذج تبقى على جهازك فقط؛ لا تُستخدم مفاتيح مشتركة.</div>' +
       '<div id="mdm1AuthStatus" class="office-status"></div>' +
       '<label style="margin-top:14px;">🔵 الحساب المسموح</label>' +
       '<button class="office-btn primary auth-provider" id="mdm1AuthGoogle" type="button"></button>' +
@@ -537,6 +583,16 @@
       resolveReady();
     });
   }
+
+  function refreshIfNeeded() {
+    if (!state.session || !state.session.refresh_token) return;
+    var until = Number(state.session.expires_at) * 1000 - Date.now();
+    if (until <= 120000) ensureToken().catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refreshIfNeeded();
+  });
+  window.addEventListener('online', refreshIfNeeded);
 
   window.MDM1Auth = {
     ready: readyPromise,
