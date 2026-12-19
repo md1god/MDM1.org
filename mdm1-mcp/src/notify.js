@@ -87,7 +87,8 @@ export async function handleNotify(request, env) {
     const readId = Number(body.id) || 0;
     if (!text && !readId) return json({ ok: false, error: 'body must be 1-4000 characters' }, 400);
     if (text.length > 4000) return json({ ok: false, error: 'body must be 1-4000 characters' }, 400);
-    const base = String(env.SUPABASE_URL || 'https://fksjltytevcmpjxzamhp.supabase.co').replace(/\/+$/, '');
+    let base = String(env.SUPABASE_URL || 'https://fksjltytevcmpjxzamhp.supabase.co');
+    while (base.endsWith('/')) base = base.slice(0, -1); /* linear trim (no backtracking regex) */
     const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
     if (!key) return json({ ok: false, error: 'supabase service key not configured' }, 503);
     if (readId && !text) {
