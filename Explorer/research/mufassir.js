@@ -266,6 +266,12 @@
 
   window.MufassirRefreshAfterSync = async function () {
     if (!state.projects) return;
+    try {
+      var syncedProviders = await state.store.get('kv', 'mufassir.providers');
+      var syncedPrimary = await state.store.get('kv', 'mufassir.provider');
+      state.providers = syncedProviders && Array.isArray(syncedProviders.value) ? syncedProviders.value : [];
+      state.provider = syncedPrimary && syncedPrimary.value ? syncedPrimary.value : null;
+    } catch (e) {}
     var id = await state.projects.current();
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
@@ -1598,7 +1604,7 @@
 
     renderProviderHub();
     var pf = document.getElementById('providerForm');
-    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(t('providerSaved'), 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
+    pf.addEventListener('submit', async function (e) { e.preventDefault(); try { var saved = await saveProvider(); renderConnected(); renderProviderHub(); await refreshProviderHealth(state.provider); toast(saved && saved.warning ? ('تم حفظ المزوّد، لكن إعدادات المشروع لم تتحدث: ' + saved.warning) : t('providerSaved'), saved && saved.warning ? 'warn' : 'ok'); } catch (err) { toast(err.message || String(err), 'err'); } });
     var presetSelect = document.getElementById('provPreset');
     function fillModelChoices(models, selected, keepMissing) { var model = document.getElementById('provModel'); if (!model) return; var all = (models || []).slice(); if (selected && all.indexOf(selected) < 0 && keepMissing) all.unshift(selected); model.innerHTML = '<option value="">' + esc(t('providerModelLabel')) + '</option>' + all.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join(''); model.value = selected && all.indexOf(selected) >= 0 ? selected : (all[0] || ''); }
     function applyPreset(id) { var preset = Providers.getPreset(id); if (!preset) return; document.getElementById('provType').value = preset.type; document.getElementById('provBase').value = preset.baseUrl || ''; var keepSavedModel = p.presetId === id && !!p.model; fillModelChoices(preset.models, keepSavedModel ? p.model : (preset.models[0] || ''), keepSavedModel); refreshProviderHealth(readProviderForm()); }
@@ -1608,7 +1614,22 @@
     ['provType', 'provBase', 'provPreset'].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener('change', updateKeyLink); el.addEventListener('input', updateKeyLink); } });
     setTimeout(updateKeyLink, 0);
     if (presetSelect) presetSelect.addEventListener('change', function () { applyPreset(presetSelect.value); updateKeyLink(); });
-    on('testConn', 'click', async function () { var button = document.getElementById('testConn'); var prov = readProviderForm(); var key = document.getElementById('provKey').value.trim(); document.getElementById('provResult').textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection'); try { var res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>'; await refreshProviderHealth(prov, res); } catch (e) { document.getElementById('provResult').innerHTML = '<pre>' + esc(JSON.stringify({ ok: false, error: e.message || String(e) }, null, 2)) + '</pre>'; } finally { button.disabled = false; button.textContent = t('testConnection'); } });
+    on('testConn', 'click', async function () {
+      var button = document.getElementById('testConn'), prov = readProviderForm(), key = document.getElementById('provKey').value.trim();
+      var resultEl = document.getElementById('provResult');
+      resultEl.textContent = t('testingConnection'); button.disabled = true; button.textContent = t('testingConnection');
+      var res;
+      try { res = await Providers.testConnection(Object.assign({}, prov, { apiKey: key || undefined })); }
+      catch (e) { res = { ok: false, error: e.message || String(e) }; }
+      resultEl.innerHTML = '<pre>' + esc(JSON.stringify(res, null, 2)) + '</pre>';
+      var savedProvider = (state.providers || []).filter(function (item) { return item.id === prov.id; })[0];
+      if (savedProvider) {
+        savedProvider.lastStatus = { ok: !!res.ok, at: Date.now(), error: res.error || null };
+        try { await persistProviders(); renderConnected(); } catch (e) {}
+      }
+      await refreshProviderHealth(prov, res);
+      button.disabled = false; button.textContent = t('testConnection');
+    });
     ['provType', 'provBase', 'provModel', 'provConsent'].forEach(function (id) { var input = document.getElementById(id); if (input) input.addEventListener('input', function () { refreshProviderHealth(readProviderForm()); }); });
     var currentPreset = Providers.PROVIDER_PRESETS.filter(function (x) { return p.presetId === x.id || (p.type === x.type && p.baseUrl === x.baseUrl); })[0]; if (currentPreset) { presetSelect.value = currentPreset.id; applyPreset(currentPreset.id); } else { fillModelChoices(p.model ? [p.model] : [], p.model || ''); refreshProviderHealth(p); }
     renderConnected();
@@ -1645,8 +1666,9 @@
   }
   function usable(p) { return !!(p && (p.baseUrl || p.type === 'local-webllm') && (Providers.isLocal(p) || p.consentSendData)); }
   async function persistProviders() {
-    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [] });
-    if (state.provider) await state.store.put('kv', { id: 'mufassir.provider', value: state.provider });
+    var updatedAt = typeof state.store.nextSyncTimestamp === 'function' ? await state.store.nextSyncTimestamp() : Date.now();
+    await state.store.put('kv', { id: 'mufassir.providers', value: state.providers || [], updatedAt: updatedAt });
+    await state.store.put('kv', { id: 'mufassir.provider', value: state.provider || null, updatedAt: updatedAt });
   }
   function providerName(p) { var pr = Providers.PROVIDER_PRESETS.filter(function (x) { return x.id === p.presetId; })[0]; return pr ? pr.label.split(' — ')[0] : (p.type || 'custom'); }
   async function runWithProviders(list, req) {
@@ -1663,7 +1685,8 @@
         if (p.model && p.models.length && p.models.indexOf(p.model) < 0) { out.note = 'النموذج المحفوظ لم يعد في قائمة المزوّد'; }
       } catch (e) { out.error = e.message || String(e); }
       if (withPing) { var t2 = await Providers.testConnection(p); out.ping = t2; out.ok = out.ok && (t2.ok || t2.status === 429); if (!t2.ok && t2.status !== 429) out.error = t2.error; }
-      p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
+      /* Catalog refresh is not a live connection test; only an explicit ping may update health. */
+      if (withPing) p.lastStatus = { ok: out.ok, at: Date.now(), error: out.error || null };
       return out;
     }));
     await persistProviders();
@@ -1675,11 +1698,22 @@
     if (!list.length) { box.innerHTML = '<p class="mf-muted">لا يوجد مزوّد محفوظ. احفظ مزوّداً أولاً من النموذج أعلاه.</p>'; return; }
     box.innerHTML = list.map(function (p, i) {
       var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
-      var st = p.lastStatus ? (p.lastStatus.ok ? '🟢 متصل' : '🔴 ' + (p.lastStatus.error || 'فشل').slice(0, 90)) : '⚪ لم يُختبر';
-      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small>' +
+      var age = p.lastStatus && p.lastStatus.at ? Date.now() - Number(p.lastStatus.at) : Infinity;
+      var recent = age >= 0 && age <= 5 * 60 * 1000;
+      var st = !p.lastStatus ? '⚪ لم يُختبر' : (recent ? (p.lastStatus.ok ? '🟢 اجتاز الاختبار مؤخراً' : '🔴 فشل آخر اختبار: ' + (p.lastStatus.error || 'سبب غير محدد').slice(0, 90)) : (p.lastStatus.ok ? '⚪ آخر اختبار ناجح — أعد الاختبار للتحقق' : '⚪ آخر اختبار فشل — أعد الاختبار للتحقق'));
+      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small><small data-provider-key-state="' + esc(p.id) + '">جارٍ التحقق من المفتاح على هذا الجهاز…</small>' +
         '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
         '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
     }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-provider-key-state]'), function (node) {
+      var provider = list.filter(function (item) { return item.id === node.getAttribute('data-provider-key-state'); })[0];
+      if (!provider) return;
+      if (provider.type === 'local-webllm') { node.textContent = 'لا يحتاج مفتاح API — يعمل محلياً'; return; }
+      Providers.hasKey(provider.id).then(function (has) {
+        if (!node.isConnected) return;
+        node.textContent = has ? '🔐 المفتاح محفوظ محلياً على هذا الجهاز' : '⚠️ الإعدادات متزامنة؛ أدخل مفتاح API على هذا الجهاز';
+      }).catch(function () { if (node.isConnected) node.textContent = 'تعذر التحقق من المفتاح المحلي'; });
+    });
     function find(id) { return (state.providers || []).filter(function (x) { return x.id === id; })[0]; }
     Array.prototype.forEach.call(box.querySelectorAll('[data-conn-model]'), function (el) { el.addEventListener('change', async function () { var p = find(el.getAttribute('data-conn-model')); if (!p) return; p.model = el.value; if (state.provider && sameProvider(state.provider, p)) state.provider = p; await persistProviders(); toast('تم حفظ النموذج', 'ok'); }); });
     Array.prototype.forEach.call(box.querySelectorAll('[data-conn-primary]'), function (el) { el.addEventListener('click', async function () { var p = find(el.getAttribute('data-conn-primary')); if (!p) return; state.provider = p; await persistProviders(); renderConnected(); }); });
@@ -1698,8 +1732,13 @@
     try { prov.models = await Providers.listModels(Object.assign({}, prov, key ? { apiKey: key } : {})); prov.modelsAt = Date.now(); } catch (e) {}
     prov.lastStatus = { ok: true, at: Date.now(), error: null };
     await persistProviders();
-    if (state.project) await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } });
+    var warning = null;
+    if (state.project) {
+      try { await state.projects.update(state.project.id, { settings: { provider: prov.type, model: prov.model, externalConsent: prov.consentSendData } }); }
+      catch (projectError) { warning = projectError && projectError.message || String(projectError); }
+    }
     document.getElementById('provKey').value = '';
+    return { ok: true, warning: warning };
   }
 
   /* Build generate() callback; ONLY for configured provider + consent. No silent external calls. */

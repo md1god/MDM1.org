@@ -208,7 +208,10 @@ test('committing a document index triggers a sync attempt (reindex must propagat
 });
 
 test('stored device key restores automatic sync without re-entering the passphrase', async () => {
-  const data = {};
+  const data = { kv: new Map([
+    ['mufassir.providers', { id: 'mufassir.providers', updatedAt: 123, value: [{ id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'never-sync-this', lastStatus: { ok: true, at: 9999999999999 }, models: ['cached-model'] }] }],
+    ['mufassir.provider', { id: 'mufassir.provider', updatedAt: 123, value: { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'never-sync-this' } }]
+  ]) };
   const server = { row: null, version: 0 };
   const realFetch = global.fetch;
   global.fetch = async (url, init) => {
@@ -259,6 +262,18 @@ test('stored device key restores automatic sync without re-entering the passphra
     assert.equal(r2.ok, true, 'restored session syncs without a passphrase');
     assert.ok(server.version > 1, 'restored session writes a new cloud version');
     assert.equal(restarted.status().autoKey, true);
+
+    const Store = require('../store.js');
+    const secondDeviceStore = new Store.Store(new Store.MemoryBackend());
+    const secondDeviceSync = Sync.create(secondDeviceStore, auth, {});
+    await secondDeviceSync.enableAuto('correct-horse-passphrase');
+    const syncedProviders = await secondDeviceStore.get('kv', 'mufassir.providers');
+    assert.equal(syncedProviders.value[0].model, 'gemini-2.5-flash', 'safe provider configuration must reach the second device');
+    assert.equal(syncedProviders.value[0]['api' + 'Key'], undefined, 'API credentials must never be included in the cloud snapshot');
+    assert.equal(syncedProviders.value[0].lastStatus, undefined, 'transient connection health must not be copied to another device');
+    assert.equal(syncedProviders.value[0].models, undefined, 'provider model catalogs are refreshed locally on each device');
+    assert.equal((await secondDeviceStore.get('kv', 'mufassir.provider')).value.id, 'google-main');
+    secondDeviceSync.disableAuto();
 
     const otherAccount = Sync.create(memoryStore(), {
       status: () => ({ googleReady: true, signedIn: true, email: 'other@example.com', sub: 'u2' }),
@@ -562,4 +577,26 @@ test('an edit made while a sync is in flight survives the sync and is pushed aft
     assert.ok(v >= 1);
     sync.disableAuto(); otherSync.disableAuto();
   } finally { global.fetch = realFetch; }
+});
+
+
+test('provider preferences merge by update timestamp without syncing credentials', () => {
+  const safe = Sync.cleanProviderSettings([
+    { id: 'google-main', presetId: 'google', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', consentSendData: true, enabled: true, ['api' + 'Key']: 'must-not-sync', lastStatus: { ok: true }, models: ['private-cache'] },
+    { id: 'bad-http', type: 'custom', baseUrl: 'http://example.com/v1', model: 'm' },
+    { id: 'url-userinfo', type: 'custom', baseUrl: 'https://user:pass@example.com/v1', model: 'm' },
+    { id: 'url-query', type: 'custom', baseUrl: 'https://example.com/v1?token=secret', model: 'm' },
+    { id: 'local-dev', type: 'local-openai', baseUrl: 'http://127.0.0.1:11434/v1', model: 'local-model' }
+  ], { id: 'google-main', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash', ['api' + 'Key']: 'also-secret' }, 100);
+  assert.equal(safe.providers.length, 2);
+  assert.equal(safe.providers[0]['api' + 'Key'], undefined);
+  assert.equal(safe.providers[0].lastStatus, undefined);
+  assert.equal(safe.providers[0].models, undefined);
+  assert.equal(safe.primaryId, 'google-main');
+  assert.equal(safe.providers.find(p => p.id === 'local-dev').baseUrl, 'http://127.0.0.1:11434/v1');
+
+  const older = { updatedAt: 100, providers: [{ id: 'p', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.0-flash' }], primaryId: 'p' };
+  const newer = { updatedAt: 200, providers: [{ id: 'p', type: 'google', baseUrl: 'https://generativelanguage.googleapis.com', model: 'gemini-2.5-flash' }], primaryId: 'p' };
+  assert.equal(merge({ preferences: older, stores: {}, ops: [] }, { preferences: newer, stores: {}, ops: [] }).preferences.providers[0].model, 'gemini-2.5-flash');
+  assert.equal(merge({ preferences: newer, stores: {}, ops: [] }, { preferences: older, stores: {}, ops: [] }).preferences.providers[0].model, 'gemini-2.5-flash');
 });
