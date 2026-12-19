@@ -266,6 +266,12 @@
 
   window.MufassirRefreshAfterSync = async function () {
     if (!state.projects) return;
+    try {
+      var syncedProviders = await state.store.get('kv', 'mufassir.providers');
+      var syncedPrimary = await state.store.get('kv', 'mufassir.provider');
+      state.providers = syncedProviders && Array.isArray(syncedProviders.value) ? syncedProviders.value : [];
+      state.provider = syncedPrimary && syncedPrimary.value ? syncedPrimary.value : null;
+    } catch (e) {}
     var id = await state.projects.current();
     state.project = id ? await state.projects.get(id) : null;
     /* A background sync must never yank the page: sections that show no synced project data stay untouched,
@@ -1679,10 +1685,19 @@
       var models = (p.models && p.models.length ? p.models : [p.model]).slice(); if (p.model && models.indexOf(p.model) < 0) models.unshift(p.model);
       var age = p.lastStatus && p.lastStatus.at ? Date.now() - Number(p.lastStatus.at) : Infinity;
       var st = !p.lastStatus ? '⚪ لم يُختبر' : (age <= 5 * 60 * 1000 ? (p.lastStatus.ok ? '🟢 اجتاز الاختبار مؤخراً' : '🔴 فشل آخر اختبار: ' + (p.lastStatus.error || 'سبب غير محدد').slice(0, 90)) : (p.lastStatus.ok ? '⚪ آخر اختبار ناجح — أعد الاختبار للتحقق' : '⚪ آخر اختبار فشل — أعد الاختبار للتحقق'));
-      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small>' +
+      return '<div class="mf-list-item" data-conn="' + esc(p.id) + '"><strong>' + esc(providerName(p)) + (i === 0 ? ' ⭐ الأساسي' : '') + '</strong><small>' + esc(st) + ' · ' + models.length + ' نموذج</small><small data-provider-key-state="' + esc(p.id) + '">جارٍ التحقق من المفتاح على هذا الجهاز…</small>' +
         '<select data-conn-model="' + esc(p.id) + '">' + models.map(function (m) { return '<option value="' + esc(m) + '"' + (m === p.model ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('') + '</select>' +
         '<div class="mf-row-actions">' + (i === 0 ? '' : '<button class="mf-btn" type="button" data-conn-primary="' + esc(p.id) + '">اجعله الأساسي</button>') + '<button class="mf-btn" type="button" data-conn-del="' + esc(p.id) + '">حذف</button></div></div>';
     }).join('');
+    Array.prototype.forEach.call(box.querySelectorAll('[data-provider-key-state]'), function (node) {
+      var provider = list.filter(function (item) { return item.id === node.getAttribute('data-provider-key-state'); })[0];
+      if (!provider) return;
+      if (provider.type === 'local-webllm') { node.textContent = 'لا يحتاج مفتاح API — يعمل محلياً'; return; }
+      Providers.hasKey(provider.id).then(function (has) {
+        if (!node.isConnected) return;
+        node.textContent = has ? '🔐 المفتاح محفوظ محلياً على هذا الجهاز' : '⚠️ الإعدادات متزامنة؛ أدخل مفتاح API على هذا الجهاز';
+      }).catch(function () { if (node.isConnected) node.textContent = 'تعذر التحقق من المفتاح المحلي'; });
+    });
     function find(id) { return (state.providers || []).filter(function (x) { return x.id === id; })[0]; }
     Array.prototype.forEach.call(box.querySelectorAll('[data-conn-model]'), function (el) { el.addEventListener('change', async function () { var p = find(el.getAttribute('data-conn-model')); if (!p) return; p.model = el.value; if (state.provider && sameProvider(state.provider, p)) state.provider = p; await persistProviders(); toast('تم حفظ النموذج', 'ok'); }); });
     Array.prototype.forEach.call(box.querySelectorAll('[data-conn-primary]'), function (el) { el.addEventListener('click', async function () { var p = find(el.getAttribute('data-conn-primary')); if (!p) return; state.provider = p; await persistProviders(); renderConnected(); }); });
