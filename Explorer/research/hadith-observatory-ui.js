@@ -41,7 +41,7 @@ async function render(content, context) {
         heading.textContent = (r.collectionNameAr || r.collectionNameEn || r.collectionId) + ' · ' + r.reference;
         card.appendChild(heading);
         var grade = document.createElement('p');
-        grade.textContent = 'الراوي: ' + (r.narrator || 'غير مذكور') + ' · حكم المصدر النصي: ' + (r.gradeAr || 'غير مذكور') + ' · التصنيف المنظم: ' + (r.sourceGrade || 'غير متاح') + ' · مرجع الحكم: ' + (r.sourceReference || 'غير مذكور');
+        grade.textContent = 'الراوي: ' + (r.narrator || 'غير مذكور') + ' · حكم المصدر النصي: ' + (r.gradeAr || 'غير مذكور') + ' · التصنيف المنظم: ' + (r.sourceGrade || 'غير متاح') + ' · مرجع الإحالة: ' + (r.sourceReference || 'غير مذكور');
         card.appendChild(grade);
         var text = document.createElement('p');
         text.textContent = r.matnAr || r.textAr;
