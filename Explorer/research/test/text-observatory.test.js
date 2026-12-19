@@ -54,6 +54,24 @@ test('word and phrase search return exact normalized-token references, not subst
   assert.ok(phrases.some(x => x.phrase === 'الله الرحمن الرحيم' && x.ayahCount === 3 && x.surahCount === 2));
 });
 
+test('ranked table filters are deterministic, searchable, sortable and bounded', () => {
+  const items = [
+    { term: 'الله', occurrences: 12, ayahCount: 9, surahCount: 4 },
+    { term: 'الرحمن', occurrences: 8, ayahCount: 8, surahCount: 6 },
+    { term: 'الرحيم', occurrences: 5, ayahCount: 3, surahCount: 2 },
+    { term: 'نور', occurrences: 20, ayahCount: 2, surahCount: 1 }
+  ];
+  const filtered = O.filterRanked(items, { query: 'الرح', minAyahs: 3, minSurahs: 2, sortBy: 'surahs', limit: 1 });
+  assert.equal(filtered.total, 2);
+  assert.equal(filtered.rows[0].term, 'الرحمن');
+  assert.equal(filtered.truncated, true);
+  assert.deepEqual(O.filterRanked(items, { sortBy: 'alphabetical', limit: 10 }).rows.map(x => x.term),
+    ['الله', 'الرحيم', 'الرحمن', 'نور']);
+  assert.equal(O.filterRanked(items, { minAyahs: 100 }).total, 0);
+  assert.equal(items.length, 4, 'filtering must not mutate the source rows');
+  assert.ok(O.filterRanked(items, { limit: 10000 }).rows.length <= 100);
+});
+
 test('surah profiles and invalid corpus states remain descriptive and bounded', () => {
   const profiles = O.surahProfiles(corpus);
   assert.equal(profiles.length, 2);
