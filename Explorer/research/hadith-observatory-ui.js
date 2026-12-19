@@ -6,7 +6,8 @@
   else root.MufassirHadithUI = api;
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-async function renderHadithObservatory(content) {
+async function render(content, context) {
+    var state = context.state, loadResearchModule = context.loadResearchModule, on = context.on;
     var H = window.MufassirHadithObservatory;
     if (!H) {
       content.innerHTML = '<h2>📜 مرصد الحديث</h2><p class="mf-note">يحمّل المحرك المحلي…</p>';
