@@ -234,6 +234,8 @@
 
   function renderIntervalMs(coarsePointer) { return coarsePointer ? 1000 / 24 : 1000 / 30; }
   function grainCountFor(coarsePointer) { return coarsePointer ? 360 : 620; }
+  /* Advance particle phase by elapsed time, not by the number of rendered frames. */
+  function grainPhaseAt(basePhase, elapsedMs) { return basePhase + Math.max(0, Number(elapsedMs) || 0) * 0.0033; }
   function sampleGrid(grid, columns, rows, x, y) {
     if (!grid || columns < 1 || rows < 1) return 0;
     var gx = Math.max(0, Math.min(columns, Number(x) * columns));
@@ -272,7 +274,7 @@
     var canvas = $('rsCanvas'), g = canvas.getContext('2d'), audio = $('rsAudio');
     var W = canvas.width, H = canvas.height, closed = false, frameId = 0;
     var coarsePointer = !!((root.matchMedia && root.matchMedia('(pointer: coarse)').matches) || (root.innerWidth && root.innerWidth < 700));
-    var frameInterval = renderIntervalMs(coarsePointer), lastFrameAt = 0;
+    var frameInterval = renderIntervalMs(coarsePointer), lastFrameAt = 0, animationStartedAt = 0;
     var usingPlayer = false, ctx = null, analyser = null, node = null, stream = null, fileUrl = null, fileNode = null;
     var playerEl = null, observedPlayerSrc = '';
     var frames = [], label = '', started = 0, tick = 0, last = null, fluxHist = [], lastOnset = -1, peak = 0.05, prevSpec = null, lastSummary = null, loopErrorShown = false;
@@ -285,7 +287,7 @@
     }
     function detach() { if (node) { try { if (node.__elementSource) node.disconnect(analyser); else node.disconnect(); } catch (e) {} node = null; } if (stream && stream.__ownTracks) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     function begin(text) {
-      frames = []; started = 0; last = null; tick = 0; lastFrameAt = 0;
+      frames = []; started = 0; last = null; tick = 0; lastFrameAt = 0; animationStartedAt = 0;
       fluxHist = []; lastOnset = -1; prevSpec = null; label = text || ''; lastSummary = null;
       $('rsAgentOut').textContent = '';
       if (typeof grains !== 'undefined') grains.forEach(function (grain) { grain.x = grain.x0; grain.y = grain.y0; });
@@ -405,22 +407,22 @@
       }
     }
     function grainHue(rec, g1) { var h = rec.letter ? letterHue(rec.letter) : -1; if (h < 0) return (Math.min(300, rec.cent / 8) + g1.o * 3 + 720) % 360; return (h + g1.o + 360) % 360; }
-    function drawCym(rec, dtScale) {
+    function drawCym(rec, dtScale, elapsedMs) {
       g.fillStyle = 'rgba(3,3,3,0.22)'; g.fillRect(0, 0, W, H);
       if (tick % 4 === 0) { bandEnergies(); buildFieldGrid(); }
-      var lv = Math.min(1, level * 1.5), n = grains.length, start = tick % n;
+      var lv = Math.min(1, level * 1.5), n = grains.length;
       var currentHue = rec.letter ? letterHue(rec.letter) : -1;
       for (var q = 0; q < n; q++) {
         var gr = grains[q];
-        if ((q + start) % 3 === 0) {
-          var a0 = fieldAt(gr.x, gr.y), step = (0.0025 + a0 * lv * 0.045) * dtScale;
-          /* Deterministic, time-based drift avoids frame-to-frame random jitter. */
-          var phase = gr.phase + tick * 0.055;
-          var nx = gr.x + Math.sin(phase) * step, ny = gr.y + Math.cos(phase * 0.83) * step * 1.25;
-          if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 &&
-              (fieldAt(nx, ny) <= a0 || Math.sin(phase + 1.7) > 0.88 - 0.08 * lv)) {
-            gr.x = nx; gr.y = ny;
-          }
+        /* Update every grain on every drawn frame. The former 1-in-3 cadence made
+           each grain jump, especially at the 24 fps touch-device budget. Divide
+           the per-frame displacement by three to preserve the old average speed. */
+        var a0 = fieldAt(gr.x, gr.y), step = (0.0025 + a0 * lv * 0.045) * dtScale / 3;
+        var phase = grainPhaseAt(gr.phase, elapsedMs);
+        var nx = gr.x + Math.sin(phase) * step, ny = gr.y + Math.cos(phase * 0.83) * step * 1.25;
+        if (nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 &&
+            (fieldAt(nx, ny) <= a0 || Math.sin(phase + 1.7) > 0.88 - 0.08 * lv)) {
+          gr.x = nx; gr.y = ny;
         }
         if (currentHue >= 0) drawMark(g, rec.letter, gr.x * W, gr.y * H, 2.6 + lv * 1.2, 0.95);
         else { g.fillStyle = 'hsla(' + grainHue(rec, gr) + ',90%,' + (55 + lv * 15) + '%,0.9)'; g.fillRect(gr.x * W, gr.y * H, 2.2, 2.2); }
@@ -467,11 +469,13 @@
       if (lastFrameAt && stamp - lastFrameAt < frameInterval - 1) { requestLoop(); return; }
       var dtScale = lastFrameAt ? Math.max(0.5, Math.min(3, (stamp - lastFrameAt) / 16.667)) : 1;
       lastFrameAt = stamp;
+      if (!animationStartedAt) animationStartedAt = stamp;
+      var elapsedMs = Math.max(0, stamp - animationStartedAt);
       try {
         if (analyser && node) {
           if (!started) started = ctx.currentTime; tick++;
           var rec = measureFrame(ctx.currentTime - started);
-          if (cym) drawCym(rec, dtScale); else drawSono(rec, dtScale);
+          if (cym) drawCym(rec, dtScale, elapsedMs); else drawSono(rec, dtScale);
           last = rec;
           if (tick % 6 === 0) $('rsLive').textContent = 'نغمة ' + (f0 ? Math.round(f0) + ' هرتز' : '—') + (fm ? ' · F1 ' + fm.f1 + ' · F2 ' + fm.f2 : '') + ' · شدة ' + Math.round(level * 100) + '٪' + (frames.length > 40 && frames.every(function (f) { return f.level === 0; }) ? ' — لا صوت يصل للتحليل (قد يمنع الخادم التقاط البث).' : '');
         }
@@ -602,7 +606,7 @@
     resumePlayerOnNextMount = false;
   }
 
-  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM, renderIntervalMs: renderIntervalMs, grainCountFor: grainCountFor, sampleGrid: sampleGrid,
+  return { alignLetter: alignLetter, LETTERS: LETTERS, buildLetterTimeline: buildLetterTimeline, letterAtFraction: letterAtFraction, letterHue: letterHue, letterColor: letterColor, letterSymbol: letterSymbol, normalizeLetters: normalizeLetters, mount: mount, stop: stop, modeFor: modeFor, plate: plate, pitch: pitch, formants: formants, analyzeRun: analyzeRun, describe: describe, buildPrompt: buildPrompt, AGENT_SYSTEM: AGENT_SYSTEM, renderIntervalMs: renderIntervalMs, grainCountFor: grainCountFor, grainPhaseAt: grainPhaseAt, sampleGrid: sampleGrid,
     /* back-compat for older callers/tests */
     summarize: function (samples, flashes) { var v = (samples || []).filter(function (s) { return s.level > 0.02 && s.hz > 0; }); if (v.length < 10) return null; var hz = v.map(function (s) { return s.hz; }).sort(function (a, b) { return a - b; }); return { samples: v.length, median: Math.round(hz[Math.floor(hz.length / 2)]), low: Math.round(hz[Math.floor(hz.length * 0.1)]), high: Math.round(hz[Math.floor(hz.length * 0.9)]), level: Math.round(v.reduce(function (t, s) { return t + s.level; }, 0) / v.length * 100), silence: Math.round((samples.length - v.length) / samples.length * 100), flashes: flashes || 0 }; },
     report: function (kind, now) { if (!now) return describe(null); return 'وسيط التردد الغالب ' + now.median + ' هرتز، ومعظمه بين ' + now.low + ' و' + now.high + '.\nهذه قياسات للأداء الصوتي والمسجل، وليست معنى للآيات ولا تفسيراً.'; } };

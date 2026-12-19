@@ -131,3 +131,12 @@ test('resonance cached field grid samples corners and interpolates smoothly', ()
   assert.equal(R.sampleGrid(grid, 1, 1, 0.5, 0.5), 15);
   assert.equal(R.sampleGrid(grid, 1, 1, -2, 3), 20);
 });
+
+
+test('resonance grain motion phase follows elapsed time, independent of rendered frame count', () => {
+  const phase = R.grainPhaseAt(0.7, 1000);
+  assert.ok(Math.abs(phase - 4.0) < 1e-9, String(phase));
+  assert.equal(R.grainPhaseAt(0.7, 0), 0.7);
+  assert.equal(R.grainPhaseAt(0.7, -100), 0.7);
+  assert.equal(R.grainPhaseAt(0.7, 500), R.grainPhaseAt(0.7, 500));
+});
