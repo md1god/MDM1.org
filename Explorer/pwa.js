@@ -43,7 +43,7 @@
     versionCheckAt = now;
     versionCheckPromise = fetch('./VERSION?t=' + now, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (txt) {
       var remote = String(txt || '').trim();
-      if (!/^20\\d{6}pwa\\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
+      if (!/^20\d{6}pwa\d+[a-z0-9]*$/.test(remote) || remote === VERSION) return false;
       updatePending = true;
       return navigator.serviceWorker.register('./sw.js?v=' + remote, { scope: './' }).then(function (reg) {
         var updated = reg && reg.update ? reg.update() : Promise.resolve();
