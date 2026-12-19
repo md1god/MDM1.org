@@ -946,3 +946,48 @@ test('Explorer UI: hadith corpus imports locally, preserves grades, and exposes 
     server.kill();
   }
 });
+
+
+test('Explorer sound visualizers switch cleanly and stay idle without an audio source', { timeout: 90000 }, async (t) => {
+  if (!canResolve('playwright')) { t.skip('playwright is not installed; run npm install and npx playwright install chromium'); return; }
+  let chromium;
+  try { chromium = require('playwright').chromium; } catch (error) { t.skip('Playwright could not be loaded: ' + error.message); return; }
+  let browser;
+  try { browser = await chromium.launch({ headless: process.env.PW_HEADED !== '1' }); }
+  catch (error) { t.skip('Chromium is not installed: ' + error.message); return; }
+  const { server, base } = await startServer();
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: base + '/research/resonance.js' });
+    const result = await page.evaluate(() => {
+      const originalRaf = window.requestAnimationFrame;
+      const originalCancel = window.cancelAnimationFrame;
+      let scheduled = 0;
+      window.requestAnimationFrame = () => { scheduled++; return scheduled; };
+      window.cancelAnimationFrame = () => {};
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      window.MufassirResonance.mount(host, 'cymatics', {});
+      const cymaticsMounted = !!host.querySelector('#rsCanvas');
+      window.MufassirResonance.stop();
+      window.MufassirResonance.mount(host, 'sono', {});
+      const sonoMounted = !!host.querySelector('#rsCanvas');
+      window.MufassirResonance.stop();
+      host.remove();
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+      return { cymaticsMounted, sonoMounted, scheduled };
+    });
+    assert.equal(result.cymaticsMounted, true);
+    assert.equal(result.sonoMounted, true);
+    assert.equal(result.scheduled, 0, 'visualizer must not run an animation loop before an audio source is attached');
+    assert.deepEqual(errors, []);
+    await browser.close();
+  } finally {
+    try { await browser.close(); } catch (error) {}
+    server.kill();
+  }
+});
