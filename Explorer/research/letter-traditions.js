@@ -17,7 +17,7 @@
   }
   function compareWord(value) {
     var source=String(value==null?'':value), normalized=fold(source);
-    var chars=Array.from(normalized).filter(function(ch){return /\\p{L}/u.test(ch);});
+    var chars=Array.from(normalized).filter(function(ch){return ch.toLowerCase() !== ch.toUpperCase();});
     var unrecognized=chars.filter(function(ch){return !Object.prototype.hasOwnProperty.call(MASHRIQI,ch);});
     var recognized=chars.filter(function(ch){return Object.prototype.hasOwnProperty.call(MASHRIQI,ch);});
     function sum(table){return recognized.reduce(function(total,ch){return total+table[ch];},0);}
