@@ -1,0 +1,82 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const P = require('../text-observatory-permutation.js');
+
+const corpus = { ayah_count: 8, surahs: [
+  { number: 1, name: 'الفاتحة', ayahs: [
+    { number: 1, text: 'الله الرحمن الرحيم نور بسم' },
+    { number: 2, text: 'الله الرحمن الرحيم نور' },
+    { number: 3, text: 'الله الرحمن بسم' },
+    { number: 4, text: 'الله الرحيم نور' }
+  ] },
+  { number: 2, name: 'البقرة', ayahs: [
+    { number: 1, text: 'الله الرحمن نور' },
+    { number: 2, text: 'الله الرحيم بسم' },
+    { number: 3, text: 'الرحمن الرحيم نور' },
+    { number: 4, text: 'الله الرحمن الرحيم بسم' }
+  ] }
+] };
+
+const options = { minLength: 2, maxTerms: 10, permutations: 99, seed: 20261219,
+  burnInAttempts: 1000, attemptsPerDraw: 200 };
+
+test('fixed-margin permutation is deterministic for the same seed and parameters', () => {
+  const first = P.run(corpus, options);
+  const second = P.run(corpus, options);
+  assert.deepEqual(first, second);
+  assert.equal(first.algorithm, 'text-observatory-fixed-margin-switch-v1');
+  assert.equal(first.nullModel, 'fixed-margins-bipartite-switch-chain');
+});
+
+test('switch chain preserves every ayah row margin and every term column margin', () => {
+  const result = P.run(corpus, options);
+  assert.equal(result.ok, true);
+  assert.equal(result.diagnostics.rowMarginsPreserved, true);
+  assert.equal(result.diagnostics.columnMarginsPreserved, true);
+  assert.ok(result.diagnostics.acceptedSwaps > 0);
+});
+
+test('all selected pairs receive empirical p-values and family-wide BH q-values', () => {
+  const result = P.run(corpus, options);
+  const n = result.candidateTermCount;
+  assert.equal(result.testedPairCount, n * (n - 1) / 2);
+  assert.equal(result.results.length, result.testedPairCount);
+  result.results.forEach(pair => {
+    assert.ok(pair.empiricalPValue >= 1 / 100 && pair.empiricalPValue <= 1);
+    assert.ok(pair.qValue >= pair.empiricalPValue && pair.qValue <= 1);
+    assert.equal(pair.nullInterval95.length, 2);
+    assert.equal(pair.effectInterval95.length, 2);
+    assert.ok(pair.nullInterval95[0] <= pair.nullInterval95[1]);
+    assert.ok(pair.effectInterval95[0] <= pair.effectInterval95[1]);
+  });
+});
+
+test('seed changes the reproducible permutation stream without changing observed margins', () => {
+  const first = P.run(corpus, options);
+  const second = P.run(corpus, { ...options, seed: 17 });
+  assert.equal(first.diagnostics.rowMarginsPreserved, true);
+  assert.equal(second.diagnostics.rowMarginsPreserved, true);
+  assert.notDeepEqual(first.results.map(x => x.nullMean), second.results.map(x => x.nullMean));
+});
+
+test('invalid or undersized corpus returns a structured non-result', () => {
+  const result = P.run({ surahs: [{ ayahs: [{ text: 'الله' }] }] }, options);
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'insufficient_data');
+});
+
+test('explicit vocabulary and hypothesis are captured before the test run', () => {
+  const result = P.run(corpus, { ...options, selectedTerms: ['الله', 'الرحمن', 'الرحيم'], hypothesis: 'اختبار اقتران محدد مسبقاً' });
+  assert.deepEqual(result.preRegisteredTerms, ['الرحمن', 'الرحيم', 'الله']);
+  assert.equal(result.hypothesis, 'اختبار اقتران محدد مسبقاً');
+  assert.equal(result.parameters.selectedTermsExplicit, true);
+  assert.equal(result.testedPairCount, 3);
+});
+
+test('explicit vocabulary rejects terms absent from the corpus instead of silently substituting', () => {
+  const result = P.run(corpus, { ...options, selectedTerms: ['الله', 'غيرموجود'] });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, 'selected_terms_not_found');
+  assert.deepEqual(result.missingTerms, ['غيرموجود']);
+});
