@@ -12,8 +12,10 @@ test('chunked never loops forever on a bad size', () => {
   assert.deepEqual(util.chunked(null, 2), []);
 });
 
-test('Persian keheh normalizes to Arabic kaf for search', () => {
-  assert.equal(util.normalizeForSearch('کتاب'), util.normalizeForSearch('كتاب'));
+test('search normalization preserves letters outside the declared Arabic folding rules', () => {
+  const outsideKaf = String.fromCodePoint(0x06A9);
+  assert.equal(util.normalizeForSearch(outsideKaf + 'تاب'), outsideKaf + 'تاب');
+  assert.notEqual(util.normalizeForSearch(outsideKaf + 'تاب'), 'كتاب');
 });
 
 test('sha256Hex handles large inputs', async () => {
