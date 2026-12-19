@@ -293,10 +293,37 @@
       minAyahs: minAyahs, minSurahs: minSurahs, candidateCount: candidates.length, candidates: candidates,
       note: 'التصنيف افتتاح/وسط/ختام وصفي مبني على موضع الآية النسبي داخل السورة وبحدود edgeRatio المعلنة. تكرار العبارة أو توزعها لا يثبت بنية حلقية أو تناظراً أو وحدة موضوعية؛ يلزم تعريف تقسيم مستقل واختبار شواهد مخالفة.' };
   }
+  // Stable, bounded filtering for the interactive word and phrase tables.
+  function filterRanked(items, options) {
+    options = options || {};
+    var query = normalize(options.query || '');
+    var minAyahs = Math.max(0, Math.min(6236, Number(options.minAyahs) || 0));
+    var minSurahs = Math.max(0, Math.min(114, Number(options.minSurahs) || 0));
+    var sortBy = ['occurrences', 'ayahs', 'surahs', 'alphabetical'].indexOf(options.sortBy) >= 0 ? options.sortBy : 'occurrences';
+    var limit = Math.max(1, Math.min(100, Number(options.limit) || 25));
+    var filtered = (Array.isArray(items) ? items : []).filter(function (item) {
+      var label = String(item.term != null ? item.term : item.phrase != null ? item.phrase : '');
+      return (!query || normalize(label).indexOf(query) >= 0) &&
+        Number(item.ayahCount || 0) >= minAyahs && Number(item.surahCount || 0) >= minSurahs;
+    }).slice();
+    filtered.sort(function (a, b) {
+      var key = sortBy === 'ayahs' ? 'ayahCount' : sortBy === 'surahs' ? 'surahCount' : 'occurrences';
+      if (sortBy === 'alphabetical') {
+        var al = String(a.term != null ? a.term : a.phrase || '');
+        var bl = String(b.term != null ? b.term : b.phrase || '');
+        return al < bl ? -1 : al > bl ? 1 : 0;
+      }
+      return Number(b[key] || 0) - Number(a[key] || 0) ||
+        Number(b.occurrences || 0) - Number(a.occurrences || 0) ||
+        (String(a.term != null ? a.term : a.phrase || '') < String(b.term != null ? b.term : b.phrase || '') ? -1 : String(a.term != null ? a.term : a.phrase || '') > String(b.term != null ? b.term : b.phrase || '') ? 1 : 0);
+    });
+    return { total: filtered.length, rows: filtered.slice(0, limit), truncated: filtered.length > limit,
+      filters: { query: query, minAyahs: minAyahs, minSurahs: minSurahs, sortBy: sortBy, limit: limit } };
+  }
   function analyze(corpus, options) {
     var check = validate(corpus);
     if (!check.ok) return { ok: false, validation: check, note: 'استورد مصحفاً صالحاً أولاً.' };
     return { ok: true, algorithm: ALGORITHM, summary: summary(corpus), topWords: topWords(corpus, options), repeatedPhrases: repeatedPhrases(corpus, options), surahProfiles: surahProfiles(corpus) };
   }
-  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, termRelations: termRelations, structuralPatterns: structuralPatterns, analyze: analyze };
+  return { ALGORITHM: ALGORITHM, NORMALIZATION: NORMALIZATION, normalize: normalize, tokenize: tokenize, validate: validate, summary: summary, topWords: topWords, searchTerm: searchTerm, distribution: distribution, repeatedPhrases: repeatedPhrases, surahProfiles: surahProfiles, termRelations: termRelations, structuralPatterns: structuralPatterns, filterRanked: filterRanked, analyze: analyze };
 }));

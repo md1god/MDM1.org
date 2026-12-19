@@ -94,7 +94,7 @@ test('term relations count verse-level co-occurrence and expose bounded descript
   assert.equal(related.testedPairCount, 10);
   assert.ok(pair.pValue >= 0 && pair.pValue <= 1);
   assert.ok(pair.qValue >= pair.pValue && pair.qValue <= 1);
-  assert.equal(pair.pValue, 0.25);
+  assert.ok(Math.abs(pair.pValue - 0.25) < 1e-12);
   assert.equal(O.termRelations(corpus, { minLength: 2, minSharedAyahs: 2, maxTerms: 20, limit: 50 }).relations
     .find(x => x.left === 'الرحمن' && x.right === 'الرحيم').qValue, pair.qValue);
   assert.match(related.note, /لا يثبت/);

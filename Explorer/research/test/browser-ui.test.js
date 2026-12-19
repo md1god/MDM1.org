@@ -799,6 +799,7 @@ test('Explorer text observatory: filters, direct verse search, relations and pos
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(base + '/', { waitUntil: 'networkidle' });
+    await page.addScriptTag({ url: base + '/research/text-observatory.js' });
     await page.addScriptTag({ url: base + '/research/text-observatory-ui.js' });
     await page.evaluate(() => {
       const corpus = { ayah_count: 4, surahs: [
