@@ -113,6 +113,17 @@ test('Explorer UI: navigation, research controls, Quran entry, and mobile layout
     await page.click('#createForm button[type="submit"]');
     await page.waitForSelector('#askForm');
 
+    // NOVA lab is available per project; raw observations save without requiring the local runtime.
+    await page.click('[data-section="nova"]');
+    await page.waitForSelector('#novaGraph');
+    assert.match(await page.inputValue('#novaEndpoint'), /127\.0\.0\.1:8765/);
+    await page.fill('#novaObservation', JSON.stringify({ signal: [0.12, 0.18, 0.09], unit: 'V', sampleRate: 1000 }));
+    await page.click('#novaSaveObservation');
+    await page.waitForFunction(() => (document.querySelector('#novaRecords')?.textContent || '').includes('ملاحظة إشارة خام'));
+    assert.match(await page.textContent('#novaRecords'), /observation/);
+    await page.click('[data-section="research"]');
+    await page.waitForSelector('#askForm');
+
     // Starter researcher team and MDM1 dark-and-gold design tokens.
     await page.click('[data-section="team"]');
     await page.waitForSelector('.mf-team-count');
