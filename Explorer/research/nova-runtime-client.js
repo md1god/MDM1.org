@@ -17,7 +17,7 @@
     var url;
     try { url = new URL(endpoint); } catch (_) { throw new Error('عنوان خدمة NOVA غير صالح'); }
     if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
-      throw new Error('لأسباب أمنية، يجب أن تعمل خدمة NOVA على localhost فقط');
+      throw new Error('لأسباب أمنية، يجب أن تعمل خدمة NOVA على localhost (127.0.0.1) فقط');
     }
     if (url.username || url.password || url.search || url.hash) throw new Error('عنوان الخدمة يجب ألا يحتوي بيانات دخول أو معاملات');
     return { endpoint: endpoint, token: token };
