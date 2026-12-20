@@ -101,7 +101,7 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261220pwa293` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
+- `VERSION=20261220pwa301` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
 - ملفات `standalone-*.part.js` أجزاء لغوية من مصدر Office؛ مصدر الحقيقة هو `office/` ومجمّع `../scripts/build-office-standalone.js`. النسخة المجمعة وملف التحميل في Explorer نسخ متزامنة؛ `npm run check` يتحقق من تطابقها، ولا ينبغي تعديل bundle مباشرة.
 
 
@@ -894,4 +894,55 @@ npm.cmd run test:ui:headed
 ### تشخيص فشل إعادة التشغيل في اختبار المتصفح — 2026-12-20
 
 - عُدّل اختبار المتصفح لانتظار نتيجة إعادة التشغيل أو رسالة الخطأ صراحة، وإظهار نص الخطأ الفعلي عند الفشل بدلاً من انتهاء المهلة دون تشخيص.
-- الإصدار: `20261220pwa293`.
+- الإصدار: `20261220pwa294`.
+
+
+## تكامل NOVA — سجل التجارب البحثية
+
+- يوفّر `research/nova-bridge.js` طبقة ربط تحفظ سجلات تجارب NOVA داخل مخزن تقارير مشروع Explorer الحالي (`reports`) مع عزل كامل حسب `projectId`.
+- أنواع السجلات: `observation`, `nova-run`, `hypothesis`, `comparison`.
+- تُحفظ الحمولة كبيانات JSON خام مع المصدر والوقت والحالة ومستوى الدليل `raw-or-unverified`. لا يحوّل الجسر الإشارات إلى معانٍ ولا يدّعي فك لغة كائنات.
+- حدود حماية: JSON فقط، قيم رقمية محدودة، عمق متداخل أقصى 24، وحجم أقصى 2 MiB لكل سجل. حذف السجل يتطلب تأكيداً صريحاً.
+- الاستخدام من الواجهة بعد فتح مخزن Explorer واختيار المشروع:
+  `const store = await MufassirStore.open(); const bridge = ExplorerNovaBridge.create({ store, projectId });`
+  ثم `await bridge.save({ kind: 'observation', title: 'Raw signal', source: 'resonance', payload: { samples: [0.1, 0.2] } });`.
+- **حدّ التكامل الحالي:** هذا إصدار حفظ/استرجاع فقط. لا يشغّل مفسّر Python الخاص بـNOVA داخل المتصفح، ولا يضيف عمليات جديدة إلى NOVA IR. تشغيل NOVA الفعلي يحتاج خدمة محلية/جسر تشغيل منفصل موثّق واختبارات تكامل قبل تفعيله.
+- الاختبارات: `npm test` (يتضمن `research/test/nova-bridge.test.js`).
+
+
+### تشغيل NOVA فعلياً من Explorer — جسر محلي تجريبي
+
+- أضيف `research/nova-runtime-client.js` كعميل للاتصال بخدمة NOVA المحلية. يرفض العميل أي عنوان غير loopback (`127.0.0.1` أو `localhost`) ولا يخزّن رمز الوصول.
+- بعد تشغيل خدمة `nova-serve` في مستودع NOVA وضبط `NOVA_ALLOWED_ORIGINS` على أصل Explorer الفعلي، يمكن استدعاء `ExplorerNovaRuntime.runAndSave(...)` من كود الواجهة.
+- مثال بعد فتح مخزن Explorer وتحديد معرّف المشروع:
+  ```js
+  const store = await MufassirStore.open();
+  const bridge = ExplorerNovaBridge.create({ store, projectId });
+  const saved = await ExplorerNovaRuntime.runAndSave({
+    endpoint: 'http://127.0.0.1:8765',
+    token: novaToken,
+    module: novaGraph,
+    graph: 'main',
+    bridge
+  });
+  ```
+- `novaToken` يجب أن يقدمه المستخدم في الجلسة؛ لا تحفظه في IndexedDB أو ملفات المشروع. يرسل العميل الرسم إلى المفسّر المحلي ثم يحفظ الرسم والناتج في سجل `nova-run`.
+- التكامل البرمجي أصبح متاحاً، لكن لم تُضف شاشة إعدادات/إدخال رمز في الواجهة بعد. كما أن NOVA v0.1 لا تزال تنفذ العمليات المحدودة الموثقة فقط؛ لا تفسّر الإشارات الحسية ولا تستنتج لغة الكائنات.
+
+### تثبيت أصل Explorer وجسر NOVA المحلي — 2026-12-20
+
+- أصل Explorer المنشور هو `https://mdm1.org` (الرابط الكامل `https://mdm1.org/explorer/`؛ المسار لا يدخل في قيمة CORS).
+- يجب ضبط `NOVA_ALLOWED_ORIGINS=https://mdm1.org` في بيئة تشغيل `nova-serve`.
+- يتضمن جسر NOVA الآن ترويسات CORS للاستجابات المسموح بها، ويسمح طلب preflight بطريقة `GET` اللازمة لفحص `/health` المصادق عليه.
+- أضيفت اختبارات لترويسات CORS وطلب preflight. لم يُعلن نجاحها قبل اكتمال CI.
+- تمت محاذاة `index.html` و`sw.js` و`pwa.js` مع `Explorer/VERSION` على الإصدار `20261220pwa301`.
+- ما زال الاتصال من واجهة Explorer برمجياً فقط؛ لم تُضف بعد شاشة إعداد endpoint أو إدخال الرمز السري، ولم يجر اختبار end-to-end من المتصفح إلى NOVA.
+
+
+### واجهة مختبر NOVA — 2026-12-20
+
+- أضيف قسم «مختبر NOVA» داخل Explorer للمشروع النشط: فحص اتصال الخدمة المحلية، تنفيذ رسم JSON وحفظ الناتج، وحفظ ملاحظات خام وعرض سجلات التجارب.
+- رمز الوصول يُقرأ من حقل كلمة مرور ويظل في ذاكرة الصفحة فقط؛ لا يُكتب إلى التخزين المحلي أو سجل المشروع.
+- أضيف عميل التشغيل إلى قائمة CORE في Service Worker لدعم تحميله دون اتصال بعد التثبيت.
+- إصدار التطبيق: `20261220pwa301`.
+- يلزم دمج PRs وتشغيل `nova-serve` محلياً قبل إمكان التنفيذ الفعلي. لا يوجد فك لمعاني الإشارات أو ادعاء باكتشاف لغة الكائنات.
