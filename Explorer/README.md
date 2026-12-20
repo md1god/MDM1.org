@@ -895,3 +895,16 @@ npm.cmd run test:ui:headed
 
 - عُدّل اختبار المتصفح لانتظار نتيجة إعادة التشغيل أو رسالة الخطأ صراحة، وإظهار نص الخطأ الفعلي عند الفشل بدلاً من انتهاء المهلة دون تشخيص.
 - الإصدار: `20261220pwa293`.
+
+
+## تكامل NOVA — سجل التجارب البحثية
+
+- يوفّر `research/nova-bridge.js` طبقة ربط تحفظ سجلات تجارب NOVA داخل مخزن تقارير مشروع Explorer الحالي (`reports`) مع عزل كامل حسب `projectId`.
+- أنواع السجلات: `observation`, `nova-run`, `hypothesis`, `comparison`.
+- تُحفظ الحمولة كبيانات JSON خام مع المصدر والوقت والحالة ومستوى الدليل `raw-or-unverified`. لا يحوّل الجسر الإشارات إلى معانٍ ولا يدّعي فك لغة كائنات.
+- حدود حماية: JSON فقط، قيم رقمية محدودة، عمق متداخل أقصى 24، وحجم أقصى 2 MiB لكل سجل. حذف السجل يتطلب تأكيداً صريحاً.
+- الاستخدام من الواجهة بعد فتح مخزن Explorer واختيار المشروع:
+  `const store = await MufassirStore.open(); const bridge = ExplorerNovaBridge.create({ store, projectId });`
+  ثم `await bridge.save({ kind: 'observation', title: 'Raw signal', source: 'resonance', payload: { samples: [0.1, 0.2] } });`.
+- **حدّ التكامل الحالي:** هذا إصدار حفظ/استرجاع فقط. لا يشغّل مفسّر Python الخاص بـNOVA داخل المتصفح، ولا يضيف عمليات جديدة إلى NOVA IR. تشغيل NOVA الفعلي يحتاج خدمة محلية/جسر تشغيل منفصل موثّق واختبارات تكامل قبل تفعيله.
+- الاختبارات: `npm test` (يتضمن `research/test/nova-bridge.test.js`).
