@@ -908,3 +908,23 @@ npm.cmd run test:ui:headed
   ثم `await bridge.save({ kind: 'observation', title: 'Raw signal', source: 'resonance', payload: { samples: [0.1, 0.2] } });`.
 - **حدّ التكامل الحالي:** هذا إصدار حفظ/استرجاع فقط. لا يشغّل مفسّر Python الخاص بـNOVA داخل المتصفح، ولا يضيف عمليات جديدة إلى NOVA IR. تشغيل NOVA الفعلي يحتاج خدمة محلية/جسر تشغيل منفصل موثّق واختبارات تكامل قبل تفعيله.
 - الاختبارات: `npm test` (يتضمن `research/test/nova-bridge.test.js`).
+
+
+### تشغيل NOVA فعلياً من Explorer — جسر محلي تجريبي
+
+- أضيف `research/nova-runtime-client.js` كعميل للاتصال بخدمة NOVA المحلية. يرفض العميل أي عنوان غير loopback (`127.0.0.1` أو `localhost`) ولا يخزّن رمز الوصول.
+- بعد تشغيل خدمة `nova-serve` في مستودع NOVA وضبط `NOVA_ALLOWED_ORIGINS` على أصل Explorer الفعلي، يمكن استدعاء `ExplorerNovaRuntime.runAndSave(...)` من كود الواجهة.
+- مثال بعد فتح مخزن Explorer وتحديد معرّف المشروع:
+  ```js
+  const store = await MufassirStore.open();
+  const bridge = ExplorerNovaBridge.create({ store, projectId });
+  const saved = await ExplorerNovaRuntime.runAndSave({
+    endpoint: 'http://127.0.0.1:8765',
+    token: novaToken,
+    module: novaGraph,
+    graph: 'main',
+    bridge
+  });
+  ```
+- `novaToken` يجب أن يقدمه المستخدم في الجلسة؛ لا تحفظه في IndexedDB أو ملفات المشروع. يرسل العميل الرسم إلى المفسّر المحلي ثم يحفظ الرسم والناتج في سجل `nova-run`.
+- التكامل البرمجي أصبح متاحاً، لكن لم تُضف شاشة إعدادات/إدخال رمز في الواجهة بعد. كما أن NOVA v0.1 لا تزال تنفذ العمليات المحدودة الموثقة فقط؛ لا تفسّر الإشارات الحسية ولا تستنتج لغة الكائنات.
