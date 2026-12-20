@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-20T17:02:46Z",
+  "generated_at": "2026-12-20T21:18:01Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 2,
-      "pushed_at": "2026-12-20T15:36:01Z",
+      "pushed_at": "2026-12-20T20:29:26Z",
       "runs": [
         {
-          "name": "Auto merge ready pull requests",
+          "name": "🔄 Generate Pages Automatically",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-20T15:36:10Z"
+          "created_at": "2026-12-20T21:15:58Z"
         },
         {
-          "name": "Push on main",
+          "name": "Smoke test all apps",
           "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-20T15:36:03Z"
+          "conclusion": "action_required",
+          "created_at": "2026-12-20T20:29:27Z"
         },
         {
-          "name": "🚀 Deploy to GitHub Pages",
+          "name": "PR #694",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-20T15:35:39Z"
+          "created_at": "2026-12-20T20:29:25Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-20T14:06:54Z",
+      "pushed_at": "2026-12-20T19:11:13Z",
       "runs": [
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-20T16:24:17Z"
+          "created_at": "2026-12-20T20:49:44Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-20T16:23:41Z"
+          "created_at": "2026-12-20T20:49:12Z"
         },
         {
-          "name": "Telegram Publish",
+          "name": "Generate Pages Automatically",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-20T15:04:31Z"
+          "created_at": "2026-12-20T19:05:21Z"
         }
       ]
     },
@@ -70,6 +70,12 @@
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
+          "created_at": "2026-12-20T20:24:21Z"
+        },
+        {
+          "name": "Watchdog",
+          "status": "completed",
+          "conclusion": "success",
           "created_at": "2026-12-20T16:43:14Z"
         },
         {
@@ -77,12 +83,6 @@
           "status": "completed",
           "conclusion": "success",
           "created_at": "2026-12-20T14:13:51Z"
-        },
-        {
-          "name": "Watchdog",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-20T11:31:32Z"
         }
       ]
     }
