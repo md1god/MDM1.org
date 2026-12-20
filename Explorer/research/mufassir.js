@@ -260,7 +260,10 @@
     var sec = state.section;
     if (window.MufassirResonance) window.MufassirResonance.stop();
     try {
-      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec, {
+      if (sec === 'cymatics' || sec === 'sono') {
+        var Resonance = window.MufassirResonance;
+        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa302');
+        return Resonance.mount(content, sec, {
         surahs: SURAH_NAMES,
         playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
         playerLabel: function () { return recitation ? recitation.title.textContent : ''; },
@@ -294,13 +297,48 @@
           return res.letter;
         },
         alignment: function () { return letterTrack.mode || 'unknown'; },
+        onObservation: async function (reading) {
+          var NB = await getNovaBridge();
+          if (!NB || !state.project || !state.store) return;
+          NB.configureStore(state.store);
+          return NB.saveObservation({
+            projectId: state.project.id,
+            kind: 'audio-signal-observation',
+            modality: ['audio', 'acoustic-measurements'],
+            title: reading.label || 'قياسات صوتية',
+            timestamp: new Date(reading.at).toISOString(),
+            source: { type: 'local-audio-analysis', screen: sec },
+            raw: reading.frames.length <= 4000 ? { frames: reading.frames } : { frameCount: reading.frames.length, storage: 'summary-only; original frames exceed archive record budget' },
+            measurements: reading.summary,
+            provenance: { engine: 'MufassirResonance', alignment: letterTrack.mode || 'unknown', frameCount: reading.frames.length },
+            limitations: ['القياسات الصوتية وصفية؛ لا تثبت لغة أو معنى أو تواصلاً واعياً.'].concat(reading.frames.length > 4000 ? ['لم تُضمّن كل الإطارات الخام لتجاوزها حد حجم السجل؛ حُفظ الملخص وعدد الإطارات فقط.'] : [])
+          });
+        },
         generate: function (system, prompt) {
           var list = providerList().filter(usable);
           if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
           // Try every usable provider and model in order: one failing model must not disable the reading.
-          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts }; });
+          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(async function (o) {
+            var result = { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts };
+            var NB = await getNovaBridge();
+            if (NB && state.project && state.store) {
+              NB.configureStore(state.store);
+              NB.saveObservation({
+                projectId: state.project.id,
+                kind: 'audio-measurement-analysis',
+                modality: ['audio', 'model-analysis'],
+                title: 'تحليل قياسات صوتية: ' + (recitation ? recitation.title.textContent : 'تسجيل صوتي'),
+                source: { type: 'model-analysis', screen: sec },
+                raw: { prompt: prompt, response: result.text },
+                provenance: { model: result.model, attempts: result.attempts, engine: 'MufassirResonance' },
+                limitations: ['مخرجات النموذج فرضيات على قياسات؛ ليست دليلاً أو تفسيراً.']
+              }).catch(function (error) { if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تحليل الصوت', error); });
+            }
+            return result;
+          });
         }
-      });
+        });
+      }
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
@@ -415,8 +453,8 @@
     if (!state.project) return needProject(content);
     try {
       await Promise.all([
-        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa301'),
-        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa301')
+        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa302'),
+        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa302')
       ]);
     } catch (loadError) {
       content.innerHTML = '<div class="mf-empty"><h2>تعذر تحميل مختبر NOVA</h2><p class="mf-muted">' + esc(loadError && loadError.message ? loadError.message : 'فشل تحميل ملفات المختبر') + '</p></div>';
@@ -1146,11 +1184,28 @@
 
   /* ---------------- REPORTS ---------------- */
   async function renderReports(content) {
-    var reports = await state.store.byProject('reports', state.project.id);
+    var allReports = await state.store.byProject('reports', state.project.id);
+    var reports = allReports.filter(function (r) { return !r || r.format !== 'NOVA-OBS/0.1'; });
+    var NB = await getNovaBridge(), observations = [];
+    if (NB) {
+      NB.configureStore(state.store);
+      observations = await NB.listObservations(state.project.id);
+    }
     content.innerHTML = '<h2>' + esc(t('reports')) + '</h2>' +
       (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc(t('runResearchFirst')) + '</p>') +
-      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>' +
+      '<section class="mf-card"><h3>🧬 أرشيف NOVA للتجارب والملاحظات</h3><p class="mf-muted">سجلات القياسات والنتائج الخام والفرضيات المحفوظة في هذا المشروع. السجلات غير مراجعة ولا تمثل إثباتاً.</p>' +
+      '<p><strong>' + observations.length + '</strong> سجل محفوظ</p>' +
+      (observations.length ? '<div class="mf-reports">' + observations.map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title || 'ملاحظة') + '</strong><small>' + esc(r.created || '') + ' · ' + esc(r.payload && r.payload.kind || 'observation') + ' · غير مُراجع</small></div>'; }).join('') + '</div><button class="mf-btn" id="novaExportArchive" type="button">⬇️ تصدير أرشيف NOVA JSON</button>' : '<p class="mf-muted">لم تُحفظ ملاحظات NOVA بعد. تُضاف تلقائياً عند تشغيل تحليل الصوت أو مختبر الاكتشاف.</p>') +
+      '</section>';
     var g = document.getElementById('genReport2'); if (g) g.addEventListener('click', async function () { await generateReportFrom(state.lastResearch); });
+    var exportNova = document.getElementById('novaExportArchive');
+    if (exportNova && NB) exportNova.addEventListener('click', async function () {
+      try {
+        var archive = await NB.exportProject(state.project.id);
+        download({ text: true, data: '\ufeff' + JSON.stringify(archive, null, 2), mime: 'application/json;charset=utf-8', filename: 'nova-observations-' + new Date().toISOString().slice(0, 10) + '.json' });
+      } catch (error) { toast(error && error.message || String(error), 'err'); }
+    });
     bindExports(reports);
   }
   function reportActions(id) { return '<div class="mf-row-actions">' + ['md', 'txt', 'csv', 'pdf', 'docx'].map(function (f) { return '<button class="mf-btn" data-export="' + f + '" data-rid="' + esc(id) + '">' + esc(f.toUpperCase()) + '</button>'; }).join('') + (state.fs ? '<button class="mf-btn" data-savelocal="' + esc(id) + '">' + esc(t('saveLocal')) + '</button>' : '') + '</div>'; }
@@ -1422,6 +1477,59 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
+        var NB = await getNovaBridge();
+        if (NB && state.project && state.store) {
+          try {
+            NB.configureStore(state.store);
+            await NB.saveDiscoveryResult({
+              projectId: state.project.id,
+              title: 'اكتشاف متعدد النماذج: ' + q.slice(0, 150),
+              prompt: q,
+              raw: {
+                query: q,
+                evidence: evidence,
+                analyses: result && result.analyses || [],
+                verification: result && result.verification || null,
+                adversarial: result && result.adversarial || null,
+                synthesis: result && result.synthesis || null,
+                status: result && result.status || 'unknown'
+              },
+              modality: ['multi-model-text', 'research-hypothesis'],
+              source: { type: 'discovery-orchestrator', evidenceCount: evidence.length },
+              provenance: { modelFamilies: result && result.modelFamilies || [], projectId: state.project.id },
+              limitations: ['النتائج فرضيات بحثية؛ لا يحوّل حفظها إلى دليل أو نتيجة مثبتة.']
+            });
+          } catch (saveError) {
+            if (saveError && /1 MiB/.test(String(saveError.message || saveError))) {
+              try {
+                await NB.saveDiscoveryResult({
+                  projectId: state.project.id,
+                  title: 'ملخص اكتشاف متعدد النماذج: ' + q.slice(0, 150),
+                  prompt: q,
+                  raw: {
+                    query: q,
+                    status: result && result.status || 'unknown',
+                    modelFamilies: result && result.modelFamilies || [],
+                    synthesis: result && result.synthesis ? {
+                      overview: result.synthesis.overview || '',
+                      claims: (result.synthesis.claims || []).slice(0, 20),
+                      disagreements: (result.synthesis.disagreements || []).slice(0, 20),
+                      nextTests: (result.synthesis.nextTests || []).slice(0, 20),
+                      limitations: (result.synthesis.limitations || []).slice(0, 20)
+                    } : null,
+                    note: 'حُفظ ملخص التشغيل فقط لأن السجل الكامل تجاوز حد 1 MiB.'
+                  },
+                  modality: ['multi-model-text', 'research-hypothesis'],
+                  source: { type: 'discovery-orchestrator', evidenceCount: evidence.length },
+                  provenance: { modelFamilies: result && result.modelFamilies || [], projectId: state.project.id },
+                  limitations: ['حُفظ ملخص فقط؛ لم تُضمّن جميع الأدلة والمخرجات بسبب حد حجم السجل.', 'النتائج فرضيات بحثية وليست دليلاً مثبتاً.']
+                });
+              } catch (fallbackError) {
+                if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ ملخص الاكتشاف', fallbackError);
+              }
+            } else if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تشغيل الاكتشاف', saveError);
+          }
+        }
         if (window.MufassirNotify) window.MufassirNotify.notify('اكتمل الاكتشاف', q.slice(0, 80), { tag: 'mufassir-discovery', hiddenOnly: true });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
@@ -1511,6 +1619,11 @@
       document.head.appendChild(script);
     });
     return lazyResearchLoads[globalName];
+  }
+
+  async function getNovaBridge() {
+    try { return await loadResearchModule('MufassirNovaBridge', 'research/nova-obs.js?v=20261220pwa302'); }
+    catch (error) { if (window.console && console.warn) console.warn('[NOVA] جسر الأرشفة غير متاح', error); return null; }
   }
 
 
@@ -1743,6 +1856,7 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
+    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa302'); } catch (error) { console.warn('Resonance module unavailable', error); } }
     if (!MQ) {
       try { MQ = await loadResearchModule('MufassirMuqattaat', 'research/muqattaat.js?v=20261219pwa267'); }
       catch (error) { console.warn('Muqattaat module unavailable', error); }
