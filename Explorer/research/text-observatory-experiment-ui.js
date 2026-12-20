@@ -129,10 +129,10 @@
       }, { appVersion: (root.MufassirPWA && root.MufassirPWA.version) || 'unknown' });
       await experimentStore.save(replayed);
       var comparison = Registry.compareRecords(record, replayed);
+      refreshExperimentPanel();
       if (status) status.textContent = 'اكتملت إعادة التشغيل. ' +
         (comparison.resultChanged ? 'النتيجة الجديدة تختلف عن النتيجة المسجلة.' : 'النتيجة الجديدة مطابقة للنتيجة المسجلة.') +
         ' أُنشئ سجل جديد مرتبط بالأصل: ' + replayed.id + '.';
-      refreshExperimentPanel();
       return replayed;
     }
 
