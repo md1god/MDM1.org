@@ -493,7 +493,16 @@
       audio.pause();
       var s = analyzeRun(frames); lastSummary = s;
       $('rsReport').textContent = describe(s);
-      if (s) saveRun({ at: Date.now(), kind: kind, label: label, summary: s });
+      if (s) {
+        var runRecord = { at: Date.now(), kind: kind, label: label, summary: s };
+        saveRun(runRecord);
+        if (typeof opts.onObservation === 'function') {
+          try {
+            Promise.resolve(opts.onObservation({ kind: kind, label: label, summary: s, frames: frames.slice(), at: runRecord.at }))
+              .catch(function (error) { if (root.console && console.warn) console.warn('[NOVA] تعذر حفظ قياسات الصوت', error); });
+          } catch (error) { if (root.console && console.warn) console.warn('[NOVA] تعذر حفظ قياسات الصوت', error); }
+        }
+      }
     }
     function playerLabel() { return (opts.playerLabel && opts.playerLabel()) || 'التلاوة الجارية'; }
     function playerLoadStart() {
