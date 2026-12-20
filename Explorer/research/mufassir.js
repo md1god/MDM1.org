@@ -1377,7 +1377,34 @@
               limitations: ['النتائج فرضيات بحثية؛ لا يحوّل حفظها إلى دليل أو نتيجة مثبتة.']
             });
           } catch (saveError) {
-            if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تشغيل الاكتشاف', saveError);
+            if (saveError && /1 MiB/.test(String(saveError.message || saveError))) {
+              try {
+                await NB.saveDiscoveryResult({
+                  projectId: state.project.id,
+                  title: 'ملخص اكتشاف متعدد النماذج: ' + q.slice(0, 150),
+                  prompt: q,
+                  raw: {
+                    query: q,
+                    status: result && result.status || 'unknown',
+                    modelFamilies: result && result.modelFamilies || [],
+                    synthesis: result && result.synthesis ? {
+                      overview: result.synthesis.overview || '',
+                      claims: (result.synthesis.claims || []).slice(0, 20),
+                      disagreements: (result.synthesis.disagreements || []).slice(0, 20),
+                      nextTests: (result.synthesis.nextTests || []).slice(0, 20),
+                      limitations: (result.synthesis.limitations || []).slice(0, 20)
+                    } : null,
+                    note: 'حُفظ ملخص التشغيل فقط لأن السجل الكامل تجاوز حد 1 MiB.'
+                  },
+                  modality: ['multi-model-text', 'research-hypothesis'],
+                  source: { type: 'discovery-orchestrator', evidenceCount: evidence.length },
+                  provenance: { modelFamilies: result && result.modelFamilies || [], projectId: state.project.id },
+                  limitations: ['حُفظ ملخص فقط؛ لم تُضمّن جميع الأدلة والمخرجات بسبب حد حجم السجل.', 'النتائج فرضيات بحثية وليست دليلاً مثبتاً.']
+                });
+              } catch (fallbackError) {
+                if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ ملخص الاكتشاف', fallbackError);
+              }
+            } else if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تشغيل الاكتشاف', saveError);
           }
         }
         if (window.MufassirNotify) window.MufassirNotify.notify('اكتمل الاكتشاف', q.slice(0, 80), { tag: 'mufassir-discovery', hiddenOnly: true });
