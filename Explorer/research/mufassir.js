@@ -415,8 +415,8 @@
     if (!state.project) return needProject(content);
     try {
       await Promise.all([
-        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa298'),
-        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa298')
+        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa299'),
+        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa299')
       ]);
     } catch (loadError) {
       content.innerHTML = '<div class="mf-empty"><h2>تعذر تحميل مختبر NOVA</h2><p class="mf-muted">' + esc(loadError && loadError.message ? loadError.message : 'فشل تحميل ملفات المختبر') + '</p></div>';
