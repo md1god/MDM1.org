@@ -101,7 +101,7 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261220pwa297` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
+- `VERSION=20261220pwa298` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
 - ملفات `standalone-*.part.js` أجزاء لغوية من مصدر Office؛ مصدر الحقيقة هو `office/` ومجمّع `../scripts/build-office-standalone.js`. النسخة المجمعة وملف التحميل في Explorer نسخ متزامنة؛ `npm run check` يتحقق من تطابقها، ولا ينبغي تعديل bundle مباشرة.
 
 
@@ -935,7 +935,7 @@ npm.cmd run test:ui:headed
 - يجب ضبط `NOVA_ALLOWED_ORIGINS=https://mdm1.org` في بيئة تشغيل `nova-serve`.
 - يتضمن جسر NOVA الآن ترويسات CORS للاستجابات المسموح بها، ويسمح طلب preflight بطريقة `GET` اللازمة لفحص `/health` المصادق عليه.
 - أضيفت اختبارات لترويسات CORS وطلب preflight. لم يُعلن نجاحها قبل اكتمال CI.
-- تمت محاذاة `index.html` و`sw.js` و`pwa.js` مع `Explorer/VERSION` على الإصدار `20261220pwa297`.
+- تمت محاذاة `index.html` و`sw.js` و`pwa.js` مع `Explorer/VERSION` على الإصدار `20261220pwa298`.
 - ما زال الاتصال من واجهة Explorer برمجياً فقط؛ لم تُضف بعد شاشة إعداد endpoint أو إدخال الرمز السري، ولم يجر اختبار end-to-end من المتصفح إلى NOVA.
 
 
@@ -944,5 +944,5 @@ npm.cmd run test:ui:headed
 - أضيف قسم «مختبر NOVA» داخل Explorer للمشروع النشط: فحص اتصال الخدمة المحلية، تنفيذ رسم JSON وحفظ الناتج، وحفظ ملاحظات خام وعرض سجلات التجارب.
 - رمز الوصول يُقرأ من حقل كلمة مرور ويظل في ذاكرة الصفحة فقط؛ لا يُكتب إلى التخزين المحلي أو سجل المشروع.
 - أضيف عميل التشغيل إلى قائمة CORE في Service Worker لدعم تحميله دون اتصال بعد التثبيت.
-- إصدار التطبيق: `20261220pwa297`.
+- إصدار التطبيق: `20261220pwa298`.
 - يلزم دمج PRs وتشغيل `nova-serve` محلياً قبل إمكان التنفيذ الفعلي. لا يوجد فك لمعاني الإشارات أو ادعاء باكتشاف لغة الكائنات.
