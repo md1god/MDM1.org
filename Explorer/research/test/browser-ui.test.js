@@ -1163,7 +1163,9 @@ test('Explorer applies a new PWA version automatically after active editing ends
     const oldVersion = '20261219pwa276';
     let servedOldPwa = false;
     await page.route('**/pwa.js*', route => {
-      if (servedOldPwa) return route.continue();
+      if (servedOldPwa) {
+        return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(currentVersion, nextVersion) });
+      }
       servedOldPwa = true;
       return route.fulfill({ status: 200, contentType: 'application/javascript', body: currentPwa.replace(currentVersion, oldVersion) });
     });
