@@ -8,7 +8,7 @@ function memoryStore() {
   return {
     rows,
     put: async (name, row) => { assert.equal(name, 'reports'); rows.set(row.id, structuredClone(row)); return row; },
-    all: async (name) => { assert.equal(name, 'reports'); return Array.from(rows.values()).map(structuredClone); },
+    all: async (name) => { assert.equal(name, 'reports'); return Array.from(rows.values()).map((x) => structuredClone(x)); },
     get: async (name, id) => { assert.equal(name, 'reports'); return rows.has(id) ? structuredClone(rows.get(id)) : undefined; },
     del: async (name, id) => { rows.delete(id); }
   };
