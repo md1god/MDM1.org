@@ -1,202 +1,115 @@
-/* Explorer ↔ NOVA observation bridge.
- * Stores raw, provenance-bearing experiment records in Explorer's existing
- * per-project reports store. NOVA-OBS is an observation archive envelope;
- * it is deliberately NOT the executable NOVA Core Graph / NOVA-IR format.
+/* Explorer ↔ NOVA research bridge.
+ * Stores raw observations and NOVA run artifacts in the active Explorer project.
+ * This is a persistence/integration adapter, NOT a NOVA interpreter or a semantic decoder.
  */
 (function (root, factory) {
   'use strict';
-  var storeApi = root.MufassirStore || (typeof require === 'function' ? require('./store.js') : null);
-  var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
-  var api = factory(storeApi, util);
+  var api = factory();
   if (typeof module === 'object' && module.exports) module.exports = api;
-  else root.MufassirNovaBridge = api;
-}(typeof self !== 'undefined' ? self : this, function (StoreApi, Util) {
+  else root.ExplorerNovaBridge = api;
+}(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var FORMAT = 'NOVA-OBS/0.1';
-  var ARCHIVE_FORMAT = 'NOVA-OBS-ARCHIVE/0.1';
-  var MAX_RECORD_BYTES = 1024 * 1024;
+  var MAX_BYTES = 2 * 1024 * 1024;
   var MAX_DEPTH = 24;
-  var storePromise = null;
+  var ALLOWED_KINDS = ['observation', 'nova-run', 'hypothesis', 'comparison'];
 
-  function fail(message) { throw new Error(message); }
-  function uuid() {
-    if (Util && typeof Util.uuid === 'function') return Util.uuid();
-    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
-    return 'nova-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
-  }
-  function now() { return new Date().toISOString(); }
-  function cleanText(value, max, fallback) {
-    var text = String(value == null ? '' : value).trim();
-    return (text || fallback || '').slice(0, max);
-  }
-
-  function copyJson(value, depth) {
+  function cleanJson(value, depth) {
     depth = depth || 0;
-    if (depth > MAX_DEPTH) fail('عمق البيانات يتجاوز الحد المسموح');
+    if (depth > MAX_DEPTH) throw new Error('بيانات التجربة متداخلة أكثر من الحد المسموح');
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
     if (typeof value === 'number') {
-      if (!Number.isFinite(value)) fail('القيم الرقمية يجب أن تكون منتهية');
+      if (!Number.isFinite(value)) throw new Error('القيم الرقمية يجب أن تكون محدودة وصالحة');
       return value;
     }
-    if (Array.isArray(value)) return value.map(function (item) { return copyJson(item, depth + 1); });
-    if (typeof value !== 'object') fail('البيانات يجب أن تكون JSON قابلة للتسلسل');
-    var proto = Object.getPrototypeOf(value);
-    if (proto !== Object.prototype && proto !== null) fail('الكائنات الحية والملفات لا تُحفظ داخل سجل الملاحظة؛ استخدم مرجع ملف');
-    var out = {};
-    Object.keys(value).forEach(function (key) {
-      if (key === '__proto__' || key === 'prototype' || key === 'constructor') fail('اسم حقل غير مسموح');
-      if (value[key] !== undefined) out[key] = copyJson(value[key], depth + 1);
-    });
-    return out;
-  }
-
-  function encodedSize(value) {
-    var json = JSON.stringify(value);
-    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(json).length;
-    return unescape(encodeURIComponent(json)).length;
-  }
-
-  function getStore() {
-    if (!StoreApi || typeof StoreApi.open !== 'function') return Promise.reject(new Error('مخزن Explorer غير متاح'));
-    if (!storePromise) storePromise = StoreApi.open().catch(function (error) {
-      storePromise = null;
-      throw error;
-    });
-    return storePromise;
-  }
-
-  function configureStore(store) {
-    if (!store || typeof store.get !== 'function' || typeof store.put !== 'function' || typeof store.byProject !== 'function') {
-      fail('كائن مخزن Explorer غير صالح');
+    if (Array.isArray(value)) return value.map(function (v) { return cleanJson(v, depth + 1); });
+    if (typeof value === 'object' && (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)) {
+      var out = {};
+      Object.keys(value).forEach(function (key) {
+        if (['__proto__', 'prototype', 'constructor'].indexOf(key) >= 0) throw new Error('مفتاح بيانات غير مسموح');
+        out[key] = cleanJson(value[key], depth + 1);
+      });
+      return out;
     }
-    storePromise = Promise.resolve(store);
-    return api;
+    throw new Error('يسمح بحفظ بيانات JSON فقط؛ لا تحفظ كائنات تنفيذية أو ملفات مباشرة');
   }
 
-  function activeProjectId(store) {
-    return store.get('kv', 'mufassir.currentProjectId').then(function (row) {
-      if (!row || row.value == null || String(row.value).trim() === '') fail('اختر مشروع Explorer أولاً أو مرّر projectId');
-      return row.value;
-    });
+  function byteLength(value) {
+    var text = JSON.stringify(value);
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(text).length;
+    return unescape(encodeURIComponent(text)).length;
   }
 
-  function normalizeInput(input, projectId) {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) fail('بيانات الملاحظة غير صالحة');
-    var timestamp = cleanText(input.timestamp || input.observedAt || now(), 80);
-    var data = {
-      id: 'nova-observation-' + uuid(),
-      format: FORMAT,
-      kind: cleanText(input.kind, 80, 'observation'),
-      modality: Array.isArray(input.modality)
-        ? input.modality.slice(0, 20).map(function (x) { return cleanText(x, 40); }).filter(Boolean)
-        : [cleanText(input.modality, 40, 'unspecified')],
-      title: cleanText(input.title || input.name, 240, 'ملاحظة تجريبية'),
-      observedAt: timestamp,
-      source: copyJson(input.source || {}),
-      conditions: copyJson(input.conditions || {}),
-      raw: copyJson(input.raw !== undefined ? input.raw : (input.data !== undefined ? input.data : {})),
-      measurements: copyJson(input.measurements || {}),
-      hypothesis: copyJson(input.hypothesis || null),
-      analysis: copyJson(input.analysis || null),
-      references: copyJson(input.references || []),
-      tags: Array.isArray(input.tags) ? input.tags.slice(0, 50).map(function (x) { return cleanText(x, 60); }).filter(Boolean) : [],
-      limitations: Array.isArray(input.limitations) ? input.limitations.slice(0, 30).map(function (x) { return cleanText(x, 500); }).filter(Boolean) : [],
-      provenance: copyJson(input.provenance || {})
-    };
-    var bytes = encodedSize(data);
-    if (bytes > MAX_RECORD_BYTES) fail('حجم سجل الملاحظة يتجاوز 1 MiB؛ خزّن الملف الخام في مساحة المشروع وأرفق مرجعه');
-    return {
-      id: data.id,
-      projectId: projectId,
-      type: 'nova-observation',
-      format: FORMAT,
-      title: data.title,
-      created: now(),
-      updated: now(),
-      status: 'unreviewed',
-      payload: data,
-      byteLength: bytes
-    };
+  function makeId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return 'nova-' + crypto.randomUUID();
+    return 'nova-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   }
 
-  function saveObservation(input) {
-    return getStore().then(function (store) {
-      var requested = input && input.projectId;
-      return (requested != null ? Promise.resolve(requested) : activeProjectId(store)).then(function (projectId) {
-        return store.get('projects', projectId).then(function (project) {
-          if (!project) fail('مشروع Explorer المحدد غير موجود');
-          var record = normalizeInput(input, projectId);
-          return store.put('reports', record).then(function () {
-            return { id: record.id, projectId: projectId, format: FORMAT, byteLength: record.byteLength, saved: true };
-          });
-        });
-      });
-    });
+  function Bridge(options) {
+    options = options || {};
+    if (!options.store || typeof options.store.put !== 'function' || typeof options.store.all !== 'function') {
+      throw new Error('ExplorerNovaBridge يحتاج إلى MufassirStore');
+    }
+    this.store = options.store;
+    this.projectId = String(options.projectId || '').trim();
+    if (!this.projectId) throw new Error('معرّف مشروع Explorer مطلوب');
+    this.clock = typeof options.now === 'function' ? options.now : function () { return new Date().toISOString(); };
   }
 
-  function listObservations(projectId) {
-    if (projectId == null || String(projectId).trim() === '') return Promise.reject(new Error('معرّف المشروع مطلوب'));
-    return getStore().then(function (store) {
-      return store.byProject('reports', projectId).then(function (rows) {
-        return rows.filter(function (row) { return row && row.format === FORMAT && row.payload; })
-          .sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); });
-      });
-    });
-  }
-
-  function exportProject(projectId) {
-    return getStore().then(function (store) {
-      return store.get('projects', projectId).then(function (project) {
-        if (!project) fail('مشروع Explorer المحدد غير موجود');
-        return listObservations(projectId).then(function (rows) {
-          return {
-            format: ARCHIVE_FORMAT,
-            formatVersion: 1,
-            producer: { name: 'NOVA', repository: 'https://github.com/md1god/NOVA', adapter: 'Explorer Nova Bridge' },
-            project: { id: project.id, name: cleanText(project.name, 240, 'Explorer project') },
-            exportedAt: now(),
-            recordCount: rows.length,
-            observations: rows.map(function (row) { return copyJson(row.payload); }),
-            compatibility: {
-              novaCoreGraph: false,
-              note: 'هذا أرشيف ملاحظات وتجارب، وليس وحدة NOVA-IR قابلة للتنفيذ. لا يحمل الأرقام أو الإشارات معنى ذاتياً.'
-            }
-          };
-        });
-      });
-    });
-  }
-
-  function saveDiscoveryResult(input) {
+  Bridge.prototype.save = function (input) {
     input = input || {};
-    return saveObservation({
-      projectId: input.projectId,
-      kind: 'discovery-result',
-      modality: input.modality || 'model-output',
-      title: input.title || 'نتيجة اكتشاف',
-      timestamp: input.timestamp,
-      source: input.source || { type: 'model-run' },
-      conditions: input.conditions || {},
-      raw: input.raw !== undefined ? input.raw : { prompt: input.prompt || null, response: input.response || null },
-      measurements: input.measurements || {},
-      hypothesis: input.hypothesis || null,
-      analysis: input.analysis || null,
-      references: input.references || [],
-      tags: input.tags || [],
-      limitations: input.limitations || [],
-      provenance: input.provenance || {}
+    var kind = String(input.kind || 'observation');
+    if (ALLOWED_KINDS.indexOf(kind) < 0) throw new Error('نوع سجل NOVA غير معروف');
+    var payload = cleanJson(input.payload == null ? {} : input.payload);
+    var metadata = cleanJson(input.metadata == null ? {} : input.metadata);
+    var record = {
+      id: makeId(),
+      projectId: this.projectId,
+      type: 'nova-experiment',
+      kind: kind,
+      title: String(input.title || 'تجربة NOVA').slice(0, 180),
+      createdAt: this.clock(),
+      source: String(input.source || 'explorer').slice(0, 100),
+      payload: payload,
+      metadata: metadata,
+      status: String(input.status || 'captured').slice(0, 40),
+      evidenceLevel: 'raw-or-unverified'
+    };
+    if (byteLength(record) > MAX_BYTES) throw new Error('حجم سجل التجربة يتجاوز 2 ميغابايت');
+    var self = this;
+    return this.store.put('reports', record).then(function () { return record; });
+  };
+
+  Bridge.prototype.list = function (filter) {
+    filter = filter || {};
+    var self = this;
+    return this.store.all('reports').then(function (rows) {
+      return (rows || []).filter(function (row) {
+        return row && row.projectId === self.projectId && row.type === 'nova-experiment' &&
+          (!filter.kind || row.kind === filter.kind);
+      }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
     });
-  }
+  };
+
+  Bridge.prototype.get = function (id) {
+    var self = this;
+    return this.store.get('reports', id).then(function (row) {
+      return row && row.projectId === self.projectId && row.type === 'nova-experiment' ? row : null;
+    });
+  };
+
+  Bridge.prototype.remove = function (id, confirmed) {
+    if (confirmed !== true) return Promise.reject(new Error('حذف سجل التجربة يحتاج تأكيداً صريحاً'));
+    var self = this;
+    return this.get(id).then(function (row) {
+      if (!row) return false;
+      return self.store.del('reports', id).then(function () { return true; });
+    });
+  };
 
   return {
-    FORMAT: FORMAT,
-    ARCHIVE_FORMAT: ARCHIVE_FORMAT,
-    MAX_RECORD_BYTES: MAX_RECORD_BYTES,
-    configureStore: configureStore,
-    saveObservation: saveObservation,
-    saveDiscoveryResult: saveDiscoveryResult,
-    listObservations: listObservations,
-    exportProject: exportProject
+    create: function (options) { return new Bridge(options); },
+    ALLOWED_KINDS: ALLOWED_KINDS.slice(),
+    MAX_BYTES: MAX_BYTES
   };
 }));

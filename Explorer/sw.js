@@ -1,7 +1,7 @@
 /* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261220nova001';
+  var VERSION = '20261220pwa302';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
   var API_LIMIT = 60;
@@ -9,7 +9,7 @@
     './', './index.html', './research/mufassir.css', './office-sanitize.js', './office-config.js', './office-auth.js',
     './vendor/jszip.min.js', './vendor/qrcode.min.js', './pwa.js', './manifest.webmanifest', './connectors.json', './data.json',
     './research/util.js', './research/notifier.js', './research/quran.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/resonance.js', './research/muqattaat.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/source-independence.js', './research/research-sources.js', './research/corpus-tools.js', './research/text-observatory.js', './research/text-observatory-ui.js', './research/text-observatory-experiments.js', './research/text-observatory-experiment-ui.js', './research/text-observatory-permutation.js', './research/text-observatory-structural-test.js', './research/letter-systems.js', './research/letter-traditions.js', './research/hadith-observatory.js', './research/hadith-observatory-ui.js', './research/quran-morphology.js', './research/constraint-matcher.js', './research/discovery-orchestrator.js', './research/discovery-report.js', './research/run-compare.js', './research/safepath.js',
-    './research/i18n.js', './research/store.js', './research/nova-bridge.js', './research/projects.js', './research/extract.js', './research/chunk.js', './research/embed.js',
+    './research/i18n.js', './research/store.js', './research/nova-bridge.js', './research/nova-obs.js', './research/nova-runtime-client.js', './research/projects.js', './research/extract.js', './research/chunk.js', './research/embed.js',
     './research/kb.js', './research/research.js', './research/tasks.js', './research/agents.js', './research/team.js', './research/secrets.js',
     './research/providers.js', './research/connectors.js', './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js',
     './research/fsaccess.js', './research/handles.js', './research/autosync.js', './research/cloud-sync.js', './research/mufassir.js',
@@ -19,7 +19,7 @@
   var CORE = [
     './', './index.html',
     './research/mufassir.css', './research/mufassir.js', './research/i18n.js',
-    './research/util.js', './research/notifier.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/resonance.js', './research/muqattaat.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/source-independence.js', './research/research-sources.js', './research/corpus-tools.js', './research/text-observatory.js', './research/text-observatory-ui.js', './research/letter-systems.js', './research/letter-traditions.js', './research/hadith-observatory.js', './research/hadith-observatory-ui.js', './research/quran-morphology.js', './research/constraint-matcher.js', './research/discovery-orchestrator.js', './research/discovery-report.js', './research/run-compare.js', './research/safepath.js', './research/store.js', './research/nova-bridge.js', './research/projects.js',
+    './research/util.js', './research/notifier.js', './research/tafsir-rag.js', './research/understanding-layers.js', './research/resonance.js', './research/muqattaat.js', './research/inference-audit.js', './research/understanding-engine.js', './research/workspace-memory.js', './research/source-independence.js', './research/research-sources.js', './research/corpus-tools.js', './research/text-observatory.js', './research/text-observatory-ui.js', './research/letter-systems.js', './research/letter-traditions.js', './research/hadith-observatory.js', './research/hadith-observatory-ui.js', './research/quran-morphology.js', './research/constraint-matcher.js', './research/discovery-orchestrator.js', './research/discovery-report.js', './research/run-compare.js', './research/safepath.js', './research/store.js', './research/nova-bridge.js', './research/nova-runtime-client.js', './research/projects.js',
     './research/extract.js', './research/chunk.js', './research/embed.js', './research/kb.js', './research/quran.js', './research/research.js',
     './research/tasks.js', './research/team.js', './research/autosync.js', './research/handles.js', './research/secrets.js', './research/providers.js', './research/connectors.js', './research/cloud-sync.js',
     './research/mufassir-docx.js', './research/mufassir-pdf.js', './research/report.js', './research/fsaccess.js', './research/agents.js',
