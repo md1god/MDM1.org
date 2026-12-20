@@ -293,11 +293,45 @@
           return res.letter;
         },
         alignment: function () { return letterTrack.mode || 'unknown'; },
+        onObservation: function (reading) {
+          var NB = window.MufassirNovaBridge;
+          if (!NB || !state.project || !state.store) return;
+          NB.configureStore(state.store);
+          return NB.saveObservation({
+            projectId: state.project.id,
+            kind: 'audio-signal-observation',
+            modality: ['audio', 'acoustic-measurements'],
+            title: reading.label || 'قياسات صوتية',
+            timestamp: new Date(reading.at).toISOString(),
+            source: { type: 'local-audio-analysis', screen: sec },
+            raw: { frames: reading.frames },
+            measurements: reading.summary,
+            provenance: { engine: 'MufassirResonance', alignment: letterTrack.mode || 'unknown', frameCount: reading.frames.length },
+            limitations: ['القياسات الصوتية وصفية؛ لا تثبت لغة أو معنى أو تواصلاً واعياً.']
+          });
+        },
         generate: function (system, prompt) {
           var list = providerList().filter(usable);
           if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
           // Try every usable provider and model in order: one failing model must not disable the reading.
-          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) { return { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts }; });
+          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) {
+            var result = { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts };
+            var NB = window.MufassirNovaBridge;
+            if (NB && state.project && state.store) {
+              NB.configureStore(state.store);
+              NB.saveObservation({
+                projectId: state.project.id,
+                kind: 'audio-measurement-analysis',
+                modality: ['audio', 'model-analysis'],
+                title: 'تحليل قياسات صوتية: ' + (recitation ? recitation.title.textContent : 'تسجيل صوتي'),
+                source: { type: 'model-analysis', screen: sec },
+                raw: { prompt: prompt, response: result.text },
+                provenance: { model: result.model, attempts: result.attempts, engine: 'MufassirResonance' },
+                limitations: ['مخرجات النموذج فرضيات على قياسات؛ ليست دليلاً أو تفسيراً.']
+              }).catch(function (error) { if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تحليل الصوت', error); });
+            }
+            return result;
+          });
         }
       });
       if (sec === 'home') return await renderHome(content);
@@ -1303,6 +1337,32 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
+        if (window.MufassirNovaBridge && state.project && state.store) {
+          try {
+            var NB = window.MufassirNovaBridge;
+            NB.configureStore(state.store);
+            await NB.saveDiscoveryResult({
+              projectId: state.project.id,
+              title: 'اكتشاف متعدد النماذج: ' + q.slice(0, 150),
+              prompt: q,
+              raw: {
+                query: q,
+                evidence: evidence,
+                analyses: result && result.analyses || [],
+                verification: result && result.verification || null,
+                adversarial: result && result.adversarial || null,
+                synthesis: result && result.synthesis || null,
+                status: result && result.status || 'unknown'
+              },
+              modality: ['multi-model-text', 'research-hypothesis'],
+              source: { type: 'discovery-orchestrator', evidenceCount: evidence.length },
+              provenance: { modelFamilies: result && result.modelFamilies || [], projectId: state.project.id },
+              limitations: ['النتائج فرضيات بحثية؛ لا يحوّل حفظها إلى دليل أو نتيجة مثبتة.']
+            });
+          } catch (saveError) {
+            if (window.console && console.warn) console.warn('[NOVA] تعذر حفظ تشغيل الاكتشاف', saveError);
+          }
+        }
         if (window.MufassirNotify) window.MufassirNotify.notify('اكتمل الاكتشاف', q.slice(0, 80), { tag: 'mufassir-discovery', hiddenOnly: true });
         out.innerHTML = renderDiscoveryResult(result) + (extNotes.length ? '<p class="mf-muted">' + extNotes.map(esc).join('<br>') + '</p>' : '') + (prior.length ? '<p class="mf-muted">' + esc(t('priorMemoryPrefix') + prior.length + t('priorMemorySuffix')) + '</p>' : '') + (memNote ? '<p class="mf-warn">' + esc(memNote) + '</p>' : '');
         var DR = window.MufassirDiscoveryReport;
