@@ -259,7 +259,10 @@
     var sec = state.section;
     if (window.MufassirResonance) window.MufassirResonance.stop();
     try {
-      if (sec === 'cymatics' || sec === 'sono') return window.MufassirResonance.mount(content, sec, {
+      if (sec === 'cymatics' || sec === 'sono') {
+        var Resonance = window.MufassirResonance;
+        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220nova001');
+        return Resonance.mount(content, sec, {
         surahs: SURAH_NAMES,
         playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
         playerLabel: function () { return recitation ? recitation.title.textContent : ''; },
@@ -333,7 +336,8 @@
             return result;
           });
         }
-      });
+        });
+      }
       if (sec === 'home') return await renderHome(content);
       if (sec === 'projects') return await renderProjects(content);
       if (sec === 'connectors') return await renderConnectors(content);
@@ -1733,6 +1737,7 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
+    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220nova001'); } catch (error) { console.warn('Resonance module unavailable', error); } }
     if (!MQ) {
       try { MQ = await loadResearchModule('MufassirMuqattaat', 'research/muqattaat.js?v=20261219pwa267'); }
       catch (error) { console.warn('Muqattaat module unavailable', error); }
