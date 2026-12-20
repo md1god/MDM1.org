@@ -304,10 +304,10 @@
             title: reading.label || 'قياسات صوتية',
             timestamp: new Date(reading.at).toISOString(),
             source: { type: 'local-audio-analysis', screen: sec },
-            raw: { frames: reading.frames },
+            raw: reading.frames.length <= 4000 ? { frames: reading.frames } : { frameCount: reading.frames.length, storage: 'summary-only; original frames exceed archive record budget' },
             measurements: reading.summary,
             provenance: { engine: 'MufassirResonance', alignment: letterTrack.mode || 'unknown', frameCount: reading.frames.length },
-            limitations: ['القياسات الصوتية وصفية؛ لا تثبت لغة أو معنى أو تواصلاً واعياً.']
+            limitations: ['القياسات الصوتية وصفية؛ لا تثبت لغة أو معنى أو تواصلاً واعياً.'].concat(reading.frames.length > 4000 ? ['لم تُضمّن كل الإطارات الخام لتجاوزها حد حجم السجل؛ حُفظ الملخص وعدد الإطارات فقط.'] : [])
           });
         },
         generate: function (system, prompt) {
@@ -1061,11 +1061,28 @@
 
   /* ---------------- REPORTS ---------------- */
   async function renderReports(content) {
-    var reports = await state.store.byProject('reports', state.project.id);
+    var allReports = await state.store.byProject('reports', state.project.id);
+    var reports = allReports.filter(function (r) { return !r || r.format !== 'NOVA-OBS/0.1'; });
+    var NB = window.MufassirNovaBridge, observations = [];
+    if (NB) {
+      NB.configureStore(state.store);
+      observations = await NB.listObservations(state.project.id);
+    }
     content.innerHTML = '<h2>' + esc(t('reports')) + '</h2>' +
       (state.lastResearch ? '<button class="mf-btn primary" id="genReport2">' + esc(t('generateReport')) + '</button>' : '<p class="mf-muted">' + esc(t('runResearchFirst')) + '</p>') +
-      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>';
+      '<h3>' + esc(t('recentReports')) + '</h3><div class="mf-reports">' + (reports.length ? reports.slice().reverse().map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title) + '</strong><small>' + esc(r.created) + ' · ' + esc(r.verified ? t('verified') : t('notVerified')) + '</small>' + reportActions(r.id) + '</div>'; }).join('') : '<p class="mf-muted">—</p>') + '</div>' +
+      '<section class="mf-card"><h3>🧬 أرشيف NOVA للتجارب والملاحظات</h3><p class="mf-muted">سجلات القياسات والنتائج الخام والفرضيات المحفوظة في هذا المشروع. السجلات غير مراجعة ولا تمثل إثباتاً.</p>' +
+      '<p><strong>' + observations.length + '</strong> سجل محفوظ</p>' +
+      (observations.length ? '<div class="mf-reports">' + observations.map(function (r) { return '<div class="mf-report"><strong>' + esc(r.title || 'ملاحظة') + '</strong><small>' + esc(r.created || '') + ' · ' + esc(r.payload && r.payload.kind || 'observation') + ' · غير مُراجع</small></div>'; }).join('') + '</div><button class="mf-btn" id="novaExportArchive" type="button">⬇️ تصدير أرشيف NOVA JSON</button>' : '<p class="mf-muted">لم تُحفظ ملاحظات NOVA بعد. تُضاف تلقائياً عند تشغيل تحليل الصوت أو مختبر الاكتشاف.</p>') +
+      '</section>';
     var g = document.getElementById('genReport2'); if (g) g.addEventListener('click', async function () { await generateReportFrom(state.lastResearch); });
+    var exportNova = document.getElementById('novaExportArchive');
+    if (exportNova && NB) exportNova.addEventListener('click', async function () {
+      try {
+        var archive = await NB.exportProject(state.project.id);
+        download({ text: true, data: '\ufeff' + JSON.stringify(archive, null, 2), mime: 'application/json;charset=utf-8', filename: 'nova-observations-' + new Date().toISOString().slice(0, 10) + '.json' });
+      } catch (error) { toast(error && error.message || String(error), 'err'); }
+    });
     bindExports(reports);
   }
   function reportActions(id) { return '<div class="mf-row-actions">' + ['md', 'txt', 'csv', 'pdf', 'docx'].map(function (f) { return '<button class="mf-btn" data-export="' + f + '" data-rid="' + esc(id) + '">' + esc(f.toUpperCase()) + '</button>'; }).join('') + (state.fs ? '<button class="mf-btn" data-savelocal="' + esc(id) + '">' + esc(t('saveLocal')) + '</button>' : '') + '</div>'; }
