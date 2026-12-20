@@ -200,6 +200,7 @@
       { id: 'muqattaat', icon: '🔤', label: 'الحروف المقطعة' },
       { id: 'understanding', icon: '🧠', label: 'طبقات الفهم' },
       { id: 'discovery', icon: '🧭', label: 'الاكتشاف' },
+      { id: 'nova', icon: '🧬', label: 'مختبر NOVA' },
       { id: 'sources', icon: '📚', label: t('sourcesNav') },
       { id: 'team', icon: '🧑‍🔬', label: t('team') },
       { id: 'tasks', icon: '🗓️', label: t('tasks') },
@@ -310,6 +311,7 @@
       if (sec === 'muqattaat') return await renderMuqattaat(content);
       if (sec === 'understanding') return await renderUnderstanding(content);
       if (sec === 'discovery') return await renderDiscovery(content);
+      if (sec === 'nova') return await renderNova(content);
       // per-project sections
       if (!state.project) return needProject(content);
       if (sec === 'research') return await renderResearch(content);
@@ -405,6 +407,118 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.addEventListener('click', async function () { state.project = await state.projects.get(b.getAttribute('data-open')); await state.projects.setCurrent(state.project.id); stopAutoSync(); state.section = 'research'; render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-archive]'), function (b) { b.addEventListener('click', async function () { await state.projects.archive(b.getAttribute('data-archive')); render(); }); });
     Array.prototype.forEach.call(document.querySelectorAll('[data-delete]'), function (b) { b.addEventListener('click', async function () { if (!window.confirm(t('confirmDelete'))) return; try { await state.projects.remove(b.getAttribute('data-delete'), true); if (state.project && state.project.id === b.getAttribute('data-delete')) { stopAutoSync(); state.project = null; } render(); } catch (e) { toast(e && e.message ? e.message : t('deleteProjectFailed'), 'err'); } }); });
+  }
+
+
+  /* ---------------- NOVA EXPERIMENT LAB ---------------- */
+  async function renderNova(content) {
+    if (!state.project) return needProject(content);
+    if (!window.ExplorerNovaBridge || !window.ExplorerNovaRuntime) {
+      content.innerHTML = '<div class="mf-empty"><h2>مختبر NOVA غير محمّل</h2><p class="mf-muted">تحقق من تحديث ملفات التطبيق ثم أعد التحميل.</p></div>';
+      return;
+    }
+    var bridge = window.ExplorerNovaBridge.create({ store: state.store, projectId: state.project.id });
+    var example = {
+      format: 'nova.graph/0.1',
+      module: 'explorer_demo',
+      graphs: [{ name: 'main', nodes: [
+        { id: 'left', op: 'core.const', version: 1, inputs: {}, outputs: { value: 'i32' }, attributes: { value: 19 } },
+        { id: 'right', op: 'core.const', version: 1, inputs: {}, outputs: { value: 'i32' }, attributes: { value: 23 } },
+        { id: 'sum', op: 'core.i32.add.checked', version: 1, inputs: { left: 'left.value', right: 'right.value' }, outputs: { value: 'i32' }, attributes: {} }
+      ], outputs: { answer: 'sum.value' } }]
+    };
+    content.innerHTML =
+      '<h2>مختبر NOVA</h2><p class="mf-muted">المشروع الحالي: ' + esc(state.project.name) + '</p>' +
+      '<section class="mf-card"><h3>الاتصال بالمفسّر المحلي</h3>' +
+      '<p class="mf-muted">الخدمة تعمل على جهازك فقط عبر 127.0.0.1. الرمز يبقى في ذاكرة هذه الصفحة ولا يُحفظ في المشروع أو المتصفح.</p>' +
+      '<label>عنوان الخدمة<input id="novaEndpoint" value="http://127.0.0.1:8765" dir="ltr" autocomplete="off"></label>' +
+      '<label>رمز الوصول المحلي<input id="novaToken" type="password" autocomplete="off" spellcheck="false"></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="novaHealth">فحص الاتصال</button><span id="novaStatus" class="mf-muted" role="status" aria-live="polite">لم يتم الاتصال بعد.</span></div></section>' +
+      '<section class="mf-card"><h3>تنفيذ رسم NOVA</h3><p class="mf-muted">مثال أولي يحسب 19 + 23. عدّل الرسم إذا أردت تجربة عمليات NOVA المدعومة.</p>' +
+      '<label>وحدة NOVA بصيغة JSON<textarea id="novaGraph" rows="16" dir="ltr" spellcheck="false"></textarea></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" type="button" id="novaRun">تنفيذ وحفظ النتيجة</button></div>' +
+      '<pre id="novaResult" class="mf-code" aria-live="polite">لم يتم تنفيذ أي رسم.</pre></section>' +
+      '<section class="mf-card"><h3>حفظ ملاحظة خام</h3><p class="mf-muted">احفظ القياسات كما وردت دون إسناد معنى مسبق لها. أضف الوحدات ومصدر القياس داخل البيانات الوصفية.</p>' +
+      '<label>عنوان الملاحظة<input id="novaObservationTitle" value="ملاحظة إشارة خام"></label>' +
+      '<label>مصدر القياس<input id="novaObservationSource" value="manual-observation"></label>' +
+      '<label>بيانات JSON<textarea id="novaObservation" rows="5" dir="ltr" spellcheck="false">{"signal":[],"unit":"unknown","sampleRate":null,"conditions":{}}</textarea></label>' +
+      '<button class="mf-btn" type="button" id="novaSaveObservation">حفظ الملاحظة في المشروع</button></section>' +
+      '<section class="mf-card"><h3>سجل تجارب هذا المشروع</h3><div id="novaRecords" class="mf-list"><p class="mf-muted">جارٍ تحميل السجل…</p></div></section>';
+
+    var graphInput = document.getElementById('novaGraph');
+    graphInput.value = JSON.stringify(example, null, 2);
+    var endpointInput = document.getElementById('novaEndpoint');
+    var tokenInput = document.getElementById('novaToken');
+    var status = document.getElementById('novaStatus');
+    var result = document.getElementById('novaResult');
+    var healthButton = document.getElementById('novaHealth');
+    var runButton = document.getElementById('novaRun');
+    var saveButton = document.getElementById('novaSaveObservation');
+
+    function config() { return { endpoint: endpointInput.value.trim(), token: tokenInput.value }; }
+    function busy(button, value) { button.disabled = value; }
+    async function refreshRecords() {
+      var records = await bridge.list();
+      var host = document.getElementById('novaRecords');
+      if (!host) return;
+      host.innerHTML = records.length ? records.map(function (record) {
+        return '<article class="mf-list-item"><strong>' + esc(record.title) + '</strong><small>' +
+          esc(record.kind) + ' · ' + esc(record.source) + ' · ' + esc(record.createdAt) +
+          ' · الدليل: غير متحقق</small><button class="mf-btn" type="button" data-nova-record="' + esc(record.id) + '">عرض JSON</button><pre hidden data-nova-payload="' + esc(record.id) + '">' +
+          esc(JSON.stringify({ metadata: record.metadata, payload: record.payload }, null, 2)) + '</pre></article>';
+      }).join('') : '<p class="mf-muted">لا توجد تجارب محفوظة في هذا المشروع بعد.</p>';
+      Array.prototype.forEach.call(host.querySelectorAll('[data-nova-record]'), function (button) {
+        button.addEventListener('click', function () {
+          var pre = host.querySelector('[data-nova-payload="' + button.getAttribute('data-nova-record') + '"]');
+          if (pre) { pre.hidden = !pre.hidden; button.textContent = pre.hidden ? 'عرض JSON' : 'إخفاء JSON'; }
+        });
+      });
+    }
+
+    healthButton.addEventListener('click', async function () {
+      busy(healthButton, true); status.textContent = 'جارٍ فحص الخدمة…';
+      try {
+        var health = await window.ExplorerNovaRuntime.health(config());
+        status.textContent = 'متصل — ' + String(health.service || 'NOVA') + ' v' + String(health.version || '?');
+      } catch (error) { status.textContent = 'تعذر الاتصال: ' + String(error.message || error); }
+      finally { busy(healthButton, false); }
+    });
+
+    runButton.addEventListener('click', async function () {
+      busy(runButton, true); result.textContent = 'جارٍ التنفيذ…';
+      try {
+        var module = JSON.parse(graphInput.value);
+        var saved = await window.ExplorerNovaRuntime.runAndSave({
+          endpoint: endpointInput.value.trim(), token: tokenInput.value, module: module, graph: 'main',
+          title: 'تنفيذ NOVA — ' + state.project.name, bridge: bridge
+        });
+        result.textContent = JSON.stringify(saved.result, null, 2);
+        status.textContent = 'اكتمل التنفيذ وحُفظ السجل داخل المشروع.';
+        await refreshRecords();
+      } catch (error) {
+        result.textContent = 'فشل التنفيذ أو الحفظ: ' + String(error.message || error);
+      } finally { busy(runButton, false); }
+    });
+
+    saveButton.addEventListener('click', async function () {
+      busy(saveButton, true);
+      try {
+        var payload = JSON.parse(document.getElementById('novaObservation').value);
+        await bridge.save({
+          kind: 'observation',
+          title: document.getElementById('novaObservationTitle').value,
+          source: document.getElementById('novaObservationSource').value,
+          status: 'captured',
+          metadata: { format: 'raw-observation/0.1', interpretation: 'none-assigned' },
+          payload: payload
+        });
+        toast('تم حفظ الملاحظة الخام في المشروع.', 'ok');
+        await refreshRecords();
+      } catch (error) { toast('تعذر حفظ الملاحظة: ' + String(error.message || error), 'err'); }
+      finally { busy(saveButton, false); }
+    });
+
+    await refreshRecords();
   }
 
   /* ---------------- RESEARCH SPACE ---------------- */
