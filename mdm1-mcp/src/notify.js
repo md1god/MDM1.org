@@ -77,8 +77,48 @@ export async function handleNotify(request, env) {
     const r = await telegram(env, 'setWebhook', payload);
     return r.ok ? json({ ok: true }) : json(r, 502);
   }
-  if (action === 'answer') {
-    const r = await telegram(env, 'answerCallbackQuery', {
+  if (action === 'report') {
+    /* One narrow write: the owner-requested shift report row in agent_bridge.
+       The browser session cannot insert there (authenticated has no INSERT
+       grant), so this uses the same service-role env as add_task/list_tasks. */
+    const kind = body.kind === 'task' ? 'task' : 'report';
+    const status = String(body.status || 'done').replace(/[^a-z_]/g, '').slice(0, 20) || 'done';
+    const text = String(body.body || '').trim();
+    const readId = Number(body.id) || 0;
+    if (!text && !readId) return json({ ok: false, error: 'body must be 1-4000 characters' }, 400);
+    if (text.length > 4000) return json({ ok: false, error: 'body must be 1-4000 characters' }, 400);
+    let base = String(env.SUPABASE_URL || 'https://fksjltytevcmpjxzamhp.supabase.co');
+    while (base.endsWith('/')) base = base.slice(0, -1); /* linear trim (no backtracking regex) */
+    const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    if (!key) return json({ ok: false, error: 'supabase service key not configured' }, 503);
+    if (readId && !text) {
+      /* Read-back verification of a written row (no second write). */
+      const res = await fetch(base + '/rest/v1/agent_bridge?select=id,kind,status,platform,body,created_at&id=eq.' + readId, {
+        headers: { apikey: key, authorization: 'Bearer ' + key, accept: 'application/json' },
+      });
+      const rows = await res.json().catch(() => []);
+      const row = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      return row ? json({ ok: true, result: row }) : json({ ok: false, error: 'row not found' }, 404);
+    }
+    const now = new Date().toISOString();
+    const row = {
+      kind, status,
+      platform: body.platform ? String(body.platform).slice(0, 120) : null,
+      body: text, created_by: 'opencode', created_at: now, updated_at: now,
+    };
+    const res = await fetch(base + '/rest/v1/agent_bridge', {
+      method: 'POST',
+      headers: {
+        apikey: key, authorization: 'Bearer ' + key,
+        'content-type': 'application/json; charset=utf-8', prefer: 'return=representation',
+      },
+      body: JSON.stringify(row),
+    });
+    if (!res.ok) return json({ ok: false, error: 'supabase http ' + res.status }, 502);
+    const rows = await res.json().catch(() => []);
+    return json({ ok: true, result: { id: Array.isArray(rows) && rows[0] ? rows[0].id : null } });
+  }
+  if (action === 'answer') {    const r = await telegram(env, 'answerCallbackQuery', {
       callback_query_id: String(body.callback_query_id || ''),
       text: String(body.text || '').slice(0, 180),
     });
