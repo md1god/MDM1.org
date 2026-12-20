@@ -1,7 +1,7 @@
 /* مستكشف Explorer — offline service worker. App-specific caches; public API only; versioned. */
 (function () {
   'use strict';
-  var VERSION = '20261220pwa294';
+  var VERSION = '20261220pwa295';
   var CACHE = 'mufassir-pwa-' + VERSION;          // app-specific, NOT shared with other apps
   var API_CACHE = 'mufassir-api-public-v1';       // public Quranpedia GET responses only
   var API_LIMIT = 60;
