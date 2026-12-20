@@ -293,8 +293,8 @@
           return res.letter;
         },
         alignment: function () { return letterTrack.mode || 'unknown'; },
-        onObservation: function (reading) {
-          var NB = window.MufassirNovaBridge;
+        onObservation: async function (reading) {
+          var NB = await getNovaBridge();
           if (!NB || !state.project || !state.store) return;
           NB.configureStore(state.store);
           return NB.saveObservation({
@@ -314,9 +314,9 @@
           var list = providerList().filter(usable);
           if (!list.length) { var ce = new Error('اربط مزوّداً وفعّل موافقة الإرسال من «الموصلات»'); ce.code = 'CONSENT_REQUIRED'; return Promise.reject(ce); }
           // Try every usable provider and model in order: one failing model must not disable the reading.
-          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(function (o) {
+          return runWithProviders(list, { system: system, prompt: prompt, maxTokens: 1500, temperature: 0.3 }).then(async function (o) {
             var result = { text: o.text, model: (o.usedProvider || '') + (o.usedModel ? ' / ' + o.usedModel : ''), attempts: o.attempts };
-            var NB = window.MufassirNovaBridge;
+            var NB = await getNovaBridge();
             if (NB && state.project && state.store) {
               NB.configureStore(state.store);
               NB.saveObservation({
@@ -1063,7 +1063,7 @@
   async function renderReports(content) {
     var allReports = await state.store.byProject('reports', state.project.id);
     var reports = allReports.filter(function (r) { return !r || r.format !== 'NOVA-OBS/0.1'; });
-    var NB = window.MufassirNovaBridge, observations = [];
+    var NB = await getNovaBridge(), observations = [];
     if (NB) {
       NB.configureStore(state.store);
       observations = await NB.listObservations(state.project.id);
@@ -1354,9 +1354,9 @@
         var WM = window.MufassirWorkspaceMemory, memory = WM ? new WM.WorkspaceMemory(state.store, state.kb) : null, prior = [], memNote = '';
         if (memory) { try { var got = await memory.retrieve(state.project.id, q, { k: 6, fs: state.fs || null }); prior = got.hits || []; if (got.warning) memNote = got.warning; } catch (e) { memNote = t('memRetrieveFailedPrefix') + (e && e.message || e); } }
         var result = await Discovery.run(q, scope, evidence, profiles, strict, { isAllowed: usable, priorMemory: prior, importedAnalyses: imported, corpus: state.quranCorpus || null, constraintMatching: !!(document.getElementById('discConstraints') || {}).checked });
-        if (window.MufassirNovaBridge && state.project && state.store) {
+        var NB = await getNovaBridge();
+        if (NB && state.project && state.store) {
           try {
-            var NB = window.MufassirNovaBridge;
             NB.configureStore(state.store);
             await NB.saveDiscoveryResult({
               projectId: state.project.id,
@@ -1496,6 +1496,11 @@
       document.head.appendChild(script);
     });
     return lazyResearchLoads[globalName];
+  }
+
+  async function getNovaBridge() {
+    try { return await loadResearchModule('MufassirNovaBridge', 'research/nova-bridge.js?v=20261220nova001'); }
+    catch (error) { if (window.console && console.warn) console.warn('[NOVA] جسر الأرشفة غير متاح', error); return null; }
   }
 
 
