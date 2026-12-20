@@ -46,7 +46,7 @@
     var out = {};
     Object.keys(value).forEach(function (key) {
       if (key === '__proto__' || key === 'prototype' || key === 'constructor') fail('اسم حقل غير مسموح');
-      out[key] = copyJson(value[key], depth + 1);
+      if (value[key] !== undefined) out[key] = copyJson(value[key], depth + 1);
     });
     return out;
   }
