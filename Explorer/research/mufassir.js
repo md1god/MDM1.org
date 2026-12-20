@@ -413,8 +413,13 @@
   /* ---------------- NOVA EXPERIMENT LAB ---------------- */
   async function renderNova(content) {
     if (!state.project) return needProject(content);
-    if (!window.ExplorerNovaBridge || !window.ExplorerNovaRuntime) {
-      content.innerHTML = '<div class="mf-empty"><h2>مختبر NOVA غير محمّل</h2><p class="mf-muted">تحقق من تحديث ملفات التطبيق ثم أعد التحميل.</p></div>';
+    try {
+      await Promise.all([
+        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa298'),
+        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa298')
+      ]);
+    } catch (loadError) {
+      content.innerHTML = '<div class="mf-empty"><h2>تعذر تحميل مختبر NOVA</h2><p class="mf-muted">' + esc(loadError && loadError.message ? loadError.message : 'فشل تحميل ملفات المختبر') + '</p></div>';
       return;
     }
     var bridge = window.ExplorerNovaBridge.create({ store: state.store, projectId: state.project.id });
