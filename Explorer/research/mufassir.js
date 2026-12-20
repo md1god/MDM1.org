@@ -262,7 +262,7 @@
     try {
       if (sec === 'cymatics' || sec === 'sono') {
         var Resonance = window.MufassirResonance;
-        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa302');
+        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa303');
         return Resonance.mount(content, sec, {
         surahs: SURAH_NAMES,
         playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
@@ -453,8 +453,8 @@
     if (!state.project) return needProject(content);
     try {
       await Promise.all([
-        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa302'),
-        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa302')
+        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa303'),
+        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa303')
       ]);
     } catch (loadError) {
       content.innerHTML = '<div class="mf-empty"><h2>تعذر تحميل مختبر NOVA</h2><p class="mf-muted">' + esc(loadError && loadError.message ? loadError.message : 'فشل تحميل ملفات المختبر') + '</p></div>';
@@ -1185,7 +1185,7 @@
   /* ---------------- REPORTS ---------------- */
   async function renderReports(content) {
     var allReports = await state.store.byProject('reports', state.project.id);
-    var reports = allReports.filter(function (r) { return !r || r.format !== 'NOVA-OBS/0.1'; });
+    var reports = allReports.filter(function (r) { return !r || (r.format !== 'NOVA-OBS/0.1' && r.type !== 'nova-experiment'); });
     var NB = await getNovaBridge(), observations = [];
     if (NB) {
       NB.configureStore(state.store);
@@ -1622,7 +1622,10 @@
   }
 
   async function getNovaBridge() {
-    try { return await loadResearchModule('MufassirNovaBridge', 'research/nova-obs.js?v=20261220pwa302'); }
+    try {
+      await loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa303');
+      return await loadResearchModule('MufassirNovaBridge', 'research/nova-obs.js?v=20261220pwa303');
+    }
     catch (error) { if (window.console && console.warn) console.warn('[NOVA] جسر الأرشفة غير متاح', error); return null; }
   }
 
@@ -1856,7 +1859,7 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
-    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa302'); } catch (error) { console.warn('Resonance module unavailable', error); } }
+    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa303'); } catch (error) { console.warn('Resonance module unavailable', error); } }
     if (!MQ) {
       try { MQ = await loadResearchModule('MufassirMuqattaat', 'research/muqattaat.js?v=20261219pwa267'); }
       catch (error) { console.warn('Muqattaat module unavailable', error); }

@@ -1,16 +1,23 @@
-/* Explorer ↔ NOVA observation bridge.
- * Stores raw, provenance-bearing experiment records in Explorer's existing
- * per-project reports store. NOVA-OBS is an observation archive envelope;
- * it is deliberately NOT the executable NOVA Core Graph / NOVA-IR format.
+/* Explorer ↔ NOVA observation archive (NOVA-OBS).
+ * Builds provenance-bearing observation envelopes (NOVA-OBS/0.1) and persists
+ * them through ExplorerNovaBridge, so the NOVA lab and the automatic archive
+ * share ONE history per project (records of type 'nova-experiment').
+ * NOVA-OBS is an observation archive envelope; it is deliberately NOT the
+ * executable NOVA Core Graph / NOVA-IR format.
+ *
+ * Records written before the two layers were unified (type 'nova-observation',
+ * format NOVA-OBS/0.1 directly in the reports store) are still listed/exported.
  */
 (function (root, factory) {
   'use strict';
-  var storeApi = root.MufassirStore || (typeof require === 'function' ? require('./store.js') : null);
-  var util = root.MufassirUtil || (typeof require === 'function' ? require('./util.js') : null);
-  var api = factory(storeApi, util);
+  var hasRequire = typeof require === 'function';
+  var storeApi = root.MufassirStore || (hasRequire ? require('./store.js') : null);
+  var util = root.MufassirUtil || (hasRequire ? require('./util.js') : null);
+  var bridgeApi = root.ExplorerNovaBridge || (hasRequire ? require('./nova-bridge.js') : null);
+  var api = factory(storeApi, util, bridgeApi);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MufassirNovaBridge = api;
-}(typeof self !== 'undefined' ? self : this, function (StoreApi, Util) {
+}(typeof self !== 'undefined' ? self : this, function (StoreApi, Util, BridgeApi) {
   'use strict';
 
   var FORMAT = 'NOVA-OBS/0.1';
@@ -81,7 +88,7 @@
     });
   }
 
-  function normalizeInput(input, projectId) {
+  function buildEnvelope(input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) fail('بيانات الملاحظة غير صالحة');
     var timestamp = cleanText(input.timestamp || input.observedAt || now(), 80);
     var data = {
@@ -106,18 +113,7 @@
     };
     var bytes = encodedSize(data);
     if (bytes > MAX_RECORD_BYTES) fail('حجم سجل الملاحظة يتجاوز 1 MiB؛ خزّن الملف الخام في مساحة المشروع وأرفق مرجعه');
-    return {
-      id: data.id,
-      projectId: projectId,
-      type: 'nova-observation',
-      format: FORMAT,
-      title: data.title,
-      created: now(),
-      updated: now(),
-      status: 'unreviewed',
-      payload: data,
-      byteLength: bytes
-    };
+    return { data: data, bytes: bytes };
   }
 
   function saveObservation(input) {
@@ -126,20 +122,41 @@
       return (requested != null ? Promise.resolve(requested) : activeProjectId(store)).then(function (projectId) {
         return store.get('projects', projectId).then(function (project) {
           if (!project) fail('مشروع Explorer المحدد غير موجود');
-          var record = normalizeInput(input, projectId);
-          return store.put('reports', record).then(function () {
-            return { id: record.id, projectId: projectId, format: FORMAT, byteLength: record.byteLength, saved: true };
+          if (!BridgeApi || typeof BridgeApi.create !== 'function') fail('ExplorerNovaBridge غير محمّل');
+          var envelope = buildEnvelope(input), data = envelope.data;
+          var bridge = BridgeApi.create({ store: store, projectId: projectId });
+          return bridge.save({
+            kind: 'observation',
+            title: data.title,
+            source: cleanText(data.source && data.source.type, 100, data.kind),
+            status: 'captured',
+            metadata: { format: FORMAT, observationKind: data.kind, reviewStatus: 'unreviewed', limitations: data.limitations },
+            payload: data
+          }).then(function (record) {
+            return { id: record.id, projectId: projectId, format: FORMAT, byteLength: envelope.bytes, saved: true };
           });
         });
       });
     });
   }
 
+  /* One normalised row per archived observation, whichever way it was stored. */
+  function toRow(row) {
+    if (!row || !row.payload) return null;
+    if (row.type === 'nova-experiment' && row.metadata && row.metadata.format === FORMAT) {
+      return { id: row.id, projectId: row.projectId, title: row.title, created: row.createdAt, status: row.metadata.reviewStatus || 'unreviewed', payload: row.payload, legacy: false };
+    }
+    if (row.format === FORMAT) {
+      return { id: row.id, projectId: row.projectId, title: row.title, created: row.created, status: row.status || 'unreviewed', payload: row.payload, legacy: true };
+    }
+    return null;
+  }
+
   function listObservations(projectId) {
     if (projectId == null || String(projectId).trim() === '') return Promise.reject(new Error('معرّف المشروع مطلوب'));
     return getStore().then(function (store) {
       return store.byProject('reports', projectId).then(function (rows) {
-        return rows.filter(function (row) { return row && row.format === FORMAT && row.payload; })
+        return rows.map(toRow).filter(Boolean)
           .sort(function (a, b) { return String(b.created).localeCompare(String(a.created)); });
       });
     });
