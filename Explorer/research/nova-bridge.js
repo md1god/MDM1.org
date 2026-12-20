@@ -66,6 +66,14 @@
     return storePromise;
   }
 
+  function configureStore(store) {
+    if (!store || typeof store.get !== 'function' || typeof store.put !== 'function' || typeof store.byProject !== 'function') {
+      fail('كائن مخزن Explorer غير صالح');
+    }
+    storePromise = Promise.resolve(store);
+    return api;
+  }
+
   function activeProjectId(store) {
     return store.get('kv', 'mufassir.currentProjectId').then(function (row) {
       if (!row || row.value == null || String(row.value).trim() === '') fail('اختر مشروع Explorer أولاً أو مرّر projectId');
@@ -185,6 +193,7 @@
     FORMAT: FORMAT,
     ARCHIVE_FORMAT: ARCHIVE_FORMAT,
     MAX_RECORD_BYTES: MAX_RECORD_BYTES,
+    configureStore: configureStore,
     saveObservation: saveObservation,
     saveDiscoveryResult: saveDiscoveryResult,
     listObservations: listObservations,
