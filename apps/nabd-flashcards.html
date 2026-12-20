@@ -4,29 +4,72 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>نبض: بطاقات مراجعة من Markdown | MDM1</title>
-<meta name="description" content="حوّل ملاحظات Markdown إلى بطاقات مراجعة متباعدة في ثوانٍ، وراجع بطاقة واحدة في كل مرة مع جدولة ذكية، دون حساب أو بيانات شخصية.">
+<meta name="description" content="حوّل ملاحظات Markdown إلى بطاقات مراجعة وراجعها بتكرار متباعد بسيط داخل المتصفح، مع استيراد وتصدير النتائج.">
 <link rel="canonical" href="https://mdm1.org/apps/nabd-flashcards.html">
 <meta property="og:title" content="نبض: بطاقات مراجعة من Markdown">
-<meta property="og:description" content="حوّل ملاحظات Markdown إلى بطاقات مراجعة متباعدة في ثوانٍ، وراجع بطاقة واحدة في كل مرة مع جدولة ذكية، دون حساب أو بيانات شخصية.">
+<meta property="og:description" content="حوّل ملاحظات Markdown إلى بطاقات مراجعة وراجعها بتكرار متباعد بسيط داخل المتصفح، مع استيراد وتصدير النتائج.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mdm1.org/apps/nabd-flashcards.html">
+<meta property="og:image" content="https://mdm1.org/images/apps/apps-nabd-flashcards-card.png">
+<meta name="twitter:image" content="https://mdm1.org/images/apps/apps-nabd-flashcards-card.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-nabd-flashcards-logo.svg">
+<link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-nabd-flashcards-logo.svg">
 <link rel="stylesheet" href="../css/global.css">
 <link rel="stylesheet" href="../css/pages.css">
-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
-.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
-.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
-.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
-.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.wrap{max-width:900px;margin:0 auto;padding:16px;font-family:sans-serif;line-height:1.6}.intro{background:#f4f7fb;padding:12px;border-radius:8px}.section?{} section{margin:16px 0;padding:12px;border:1px solid #ddd;border-radius:8px}textarea{width:100%;box-sizing:border-box}button{margin:6px 4px;padding:8px 12px;cursor:pointer}.list .item{padding:6px;border-bottom:1px solid #eee}.card{border:1px solid #ccc;border-radius:8px;padding:12px;margin:8px 0}.q{font-weight:bold;font-size:1.1em}.a{margin-top:8px;padding:8px;background:#f9f9f9;border-radius:6px}.rating button{margin:4px}.is-hidden{display:none}.msg{margin-top:6px;color:#555}</style>
-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MarkCards", "url": "https://mdm1.org/apps/nabd-flashcards.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تعمل دون اتصال؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، بعد تحميل الصفحة تعمل في المتصفح دون خادم أو اتصال."}}, {"@type": "Question", "name": "هل تُخزَّن بياناتي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، البيانات تبقى في الذاكرة وتُصدَّر عند الطلب؛ لا تُرسل إلى أي خادم."}}, {"@type": "Question", "name": "ما صيغ Markdown المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "القوائم، tables ذات عمودين، العناوين مع فقرة تالية، والسطر بـ ::."}}, {"@type": "Question", "name": "كيف تُجدوَل المراجعة؟", "acceptedAnswer": {"@type": "Answer", "text": " scheduling مبسّط (SM-2) adjusts intervals based on your 1–4 rating."}}, {"@type": "Question", "name": "هل يمكن الاستيراد/التصدير؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، عبر JSON في مربع النص."}}]}]}</script>
-  <meta property="og:image" content="https://mdm1.org/images/apps/apps-nabd-flashcards-card.png">
-  <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-nabd-flashcards-card.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" type="image/svg+xml" href="https://mdm1.org/images/apps/apps-nabd-flashcards-logo.svg">
-  <link rel="apple-touch-icon" href="https://mdm1.org/images/apps/apps-nabd-flashcards-logo.svg">
+<style>
+.tool label{display:block;margin:.9rem 0 .3rem;color:var(--gold);font-weight:600}
+.tool input,.tool select,.tool textarea{width:100%;padding:.75rem;border-radius:10px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.45);color:var(--light);font:inherit;box-sizing:border-box}
+.tool textarea{min-height:140px;resize:vertical;line-height:1.7}
+.tool button{margin-top:.75rem;width:100%;padding:.85rem 1rem;border:0;border-radius:12px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#111;font:inherit;font-weight:700;cursor:pointer}
+.tool button:hover{filter:brightness(1.05)}
+.tool button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.tool button.sec:hover{background:rgba(201,168,76,.08)}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:12px;background:rgba(201,168,76,.06);color:var(--light)}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}
+.app .card{padding:1.2rem}
+.wrap{max-width:940px;margin:0 auto}
+.intro{background:rgba(201,168,76,.08);padding:14px 16px;border-radius:12px;border:1px solid rgba(201,168,76,.2);color:var(--light);line-height:1.8}
+.panel{margin:16px 0;padding:16px;border:1px solid var(--gold-dim);border-radius:14px;background:rgba(0,0,0,.18)}
+.panel h2{margin:0 0 .5rem;color:var(--gold-bright);font-size:1.2rem}
+.hint{font-size:.92rem;opacity:.9;margin:.35rem 0 0;line-height:1.7}
+.row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:stretch}
+.row>*{flex:1 1 220px}
+.actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.75rem}
+.actions button{flex:1 1 180px;width:auto;margin-top:0}
+.list{max-height:280px;overflow:auto;border:1px solid rgba(201,168,76,.18);border-radius:10px;padding:.25rem .5rem;background:rgba(0,0,0,.2)}
+.list .item{padding:.65rem .25rem;border-bottom:1px solid rgba(255,255,255,.08);line-height:1.7;word-break:break-word}
+.list .item:last-child{border-bottom:0}
+.empty{opacity:.8;padding:.75rem 0}
+.review-card{border:1px solid rgba(201,168,76,.35);border-radius:14px;padding:16px;margin:.75rem 0;background:rgba(0,0,0,.25)}
+.q{font-weight:700;font-size:1.15rem;color:var(--gold-bright);line-height:1.8;white-space:pre-wrap}
+.a{margin-top:12px;padding:12px;background:rgba(255,255,255,.06);border-radius:10px;line-height:1.8;white-space:pre-wrap}
+.rating{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;margin-top:12px}
+.rating button{margin:0;width:100%;min-height:48px;padding:.7rem .4rem;font-size:.95rem}
+.rating .r1{background:linear-gradient(135deg,#d97777,#8f3a3a);color:#fff}
+.rating .r2{background:linear-gradient(135deg,#d4a24a,#8a5a12);color:#111}
+.rating .r3{background:linear-gradient(135deg,#8fc48a,#3f7a45);color:#111}
+.rating .r4{background:linear-gradient(135deg,#7ec8b8,#2f7f72);color:#111}
+.is-hidden{display:none !important}
+.msg{margin-top:.7rem;min-height:1.4em;color:#f2d98a;line-height:1.7}
+.msg.err{color:#ffb4a8}
+.msg.ok{color:#bfe3a8}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin-top:.75rem}
+.stat{padding:12px;border-radius:10px;background:rgba(201,168,76,.07);border:1px solid rgba(201,168,76,.15);text-align:center}
+.stat .n{display:block;font-size:1.45rem;color:var(--gold-bright);font-weight:700}
+.stat .t{font-size:.86rem;opacity:.9}
+.muted{opacity:.85;font-size:.9rem}
+.file-row{margin-top:.75rem}
+@media (max-width:700px){
+  .page-title{font-size:1.9rem}
+  .panel{padding:14px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rating{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .actions button{flex:1 1 100%}
+  .row>*{flex:1 1 100%}
+}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"نبض: بطاقات مراجعة من Markdown","url":"https://mdm1.org/apps/nabd-flashcards.html","applicationCategory":"EducationalApplication","operatingSystem":"Any","inLanguage":"ar","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل تعمل الأداة دون اتصال؟","acceptedAnswer":{"@type":"Answer","text":"تعمل داخل المتصفح بعد تحميل الصفحة. لا ترسل بياناتك إلى خادم من داخل هذه الصفحة."}},{"@type":"Question","name":"هل تُحفظ بياناتي تلقائيًا؟","acceptedAnswer":{"@type":"Answer","text":"لا. البطاقات والتقدم يبقيان في ذاكرة الصفحة أثناء الجلسة الحالية. يمكنك تصدير النتائج أو نسخة JSON قبل الإغلاق إذا أردت الاحتفاظ بها."}},{"@type":"Question","name":"ما صيغ Markdown المدعومة؟","acceptedAnswer":{"@type":"Answer","text":"السطر بصيغة سؤال :: جواب، عناصر القوائم التي تحتوي :: أو - ، العناوين (#) مع السطر التالي كجواب، وصفوف الجدول ذات عمودين."}},{"@type":"Question","name":"كيف تُجدول المراجعة؟","acceptedAnswer":{"@type":"Answer","text":"تستخدم الصفحة جدولة مبسطة مبنية على تقييمك من 1 إلى 4. التقييم الأقل يعيد البطاقة قريبًا، والتقييم الأعلى يمدّد الفترة التالية."}},{"@type":"Question","name":"هل يمكن تصدير النتائج؟","acceptedAnswer":{"@type":"Answer","text":"نعم. يمكنك تنزيل تقدم البطاقات كملف JSON لاستيراده لاحقًا، أو تنزيل ملخص النتائج كملف CSV."}}]}]}</script>
 <link rel="stylesheet" href="/css/contact-bar.css">
 </head>
 <body>
@@ -38,11 +81,111 @@
 <header class="page-hero reveal">
   <div class="page-label">MDM1 · تطبيقات مجانية</div>
   <h1 class="page-title">MarkCards</h1>
-<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">نبض — من ملاحظة إلى بطاقة</p>
-  <p class="page-sub">حوّل ملاحظات Markdown إلى بطاقات مراجعة متباعدة في ثوانٍ، وراجع بطاقة واحدة في كل مرة مع جدولة ذكية، دون حساب أو بيانات شخصية.</p>
+  <p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">نبض — من ملاحظة إلى بطاقة</p>
+  <p class="page-sub">حوّل ملاحظات Markdown إلى بطاقات مراجعة، وراجع بطاقة واحدة في كل مرة بجدولة متباعدة بسيطة داخل المتصفح.</p>
 </header>
 <main class="page-content">
-<div class="tool app"><div class="card"><div class="wrap"><p class="intro">إجابتك السريعة: الصق ملاحظات Markdown وحوّلها إلى بطاقات مراجعة متباعدة في ثوانٍ، ثم راجع بطاقة واحدة في كل مرة وقيّم تذكرك (1–4) ليضبط التطبيق الفترات تلقائيًا. أداة خفيفة تعمل في المتصفح، دون حساب أو خادم أو إرسال بيانات، مع تصدير واستيراد JSON. مثالية للطلبة والباحثين الذين يكتبون ملاحظاتهم بـ Markdown ويريدون مراجعة متباعدة دون نسخ ولصق يدوي، مع جدولة ذكية تتكيف مع أدائك وتذكّرك للمواعيد (FSRS مبسّط)، وعرض يومي للبطاقات المستحقة واختصارات لوحة المفاتيح، وحفظ محلي كامل وتصدير/استيراد JSON، وتوليد بطاقات من قوائم وtables وعناوين، وتجربة ويب خفيفة تعمل دون اتصال، مجانية للبداية بلا حدّ للبطاقات الأساسية.</p><section><h2>استيراد Markdown</h2><label for="md">الصق ملاحظاتك (قوائم، tables، عناوين، أو سؤال :: جواب)</label><textarea id="md" rows="10"></textarea><button id="parseBtn">تحويل إلى بطاقات</button><div id="parseMsg" class="msg"></div></section><section><h2>البطاقات</h2><div id="cardsList" class="list"></div></section><section><h2>مراجعة</h2><div class="card"><div id="q" class="q"></div><button id="revealBtn">إظهار الجواب</button><div id="a" class="a is-hidden"></div><div id="rating" class="rating is-hidden"><button data-r="1">1 다시</button><button data-r="2">2 صعب</button><button data-r="3">3 جيد</button><button data-r="4">4 سهل</button></div></div><button id="startBtn">بدء المراجعة</button><div id="reviewMsg" class="msg"></div></section><section><h2>بيانات</h2><div id="stats"></div><button id="exportBtn">تصدير JSON</button><textarea id="io" rows="6"></textarea><button id="importBtn">استيراد JSON</button></section><div class="out" id="out"></div></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تعمل دون اتصال؟</h3><p>نعم، بعد تحميل الصفحة تعمل في المتصفح دون خادم أو اتصال.</p><h3>هل تُخزَّن بياناتي؟</h3><p>لا، البيانات تبقى في الذاكرة وتُصدَّر عند الطلب؛ لا تُرسل إلى أي خادم.</p><h3>ما صيغ Markdown المدعومة؟</h3><p>القوائم، tables ذات عمودين، العناوين مع فقرة تالية، والسطر بـ ::.</p><h3>كيف تُجدوَل المراجعة؟</h3><p> scheduling مبسّط (SM-2) adjusts intervals based on your 1–4 rating.</p><h3>هل يمكن الاستيراد/التصدير؟</h3><p>نعم، عبر JSON في مربع النص.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+<div class="tool app"><div class="card"><div class="wrap">
+  <p class="intro">الصق ملاحظات Markdown لتحويلها إلى بطاقات سؤال/جواب، ثم ابدأ المراجعة وقيّم تذكرك من 1 إلى 4. تعمل الصفحة داخل المتصفح بدون حساب أو إرسال بيانات. البطاقات والتقدم يبقيان في الجلسة الحالية، لذلك استخدم التصدير إذا أردت حفظ النتائج أو نقلها. / Paste Markdown notes, review cards in your browser, and export your results when needed.</p>
+
+  <section class="panel" aria-labelledby="import-title">
+    <h2 id="import-title">١) استيراد Markdown / Import</h2>
+    <label for="md">الملاحظات (Markdown)</label>
+    <textarea id="md" placeholder="مثال:
+ما معنى HTTP؟ :: بروتوكول لنقل البيانات على الويب
+
+# العنوان
+هذا هو الجواب
+
+- مصطلح :: تعريف
+
+| سؤال | جواب |
+| --- | --- |
+| 2+2 | 4"></textarea>
+    <p class="hint">الصيغ المدعومة: <span dir="ltr">سؤال :: جواب</span>، قوائم، عنوان ثم سطر جواب، وجدول من عمودين.</p>
+    <div class="actions">
+      <button id="parseBtn" type="button">تحويل إلى بطاقات / Create cards</button>
+      <button id="sampleBtn" type="button" class="sec">إدراج مثال / Insert sample</button>
+      <button id="clearInputBtn" type="button" class="sec">مسح النص / Clear text</button>
+    </div>
+    <div id="parseMsg" class="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="cards-title">
+    <h2 id="cards-title">٢) البطاقات / Cards</h2>
+    <div class="stats">
+      <div class="stat"><span class="n" id="statTotal">0</span><span class="t">الإجمالي / Total</span></div>
+      <div class="stat"><span class="n" id="statDue">0</span><span class="t">مستحقة الآن / Due</span></div>
+      <div class="stat"><span class="n" id="statLearned">0</span><span class="t">تمت مراجعتها / Reviewed</span></div>
+      <div class="stat"><span class="n" id="statLapses">0</span><span class="t">مرات النسيان / Lapses</span></div>
+    </div>
+    <div id="cardsList" class="list" style="margin-top:12px" aria-label="قائمة البطاقات"></div>
+    <div class="actions">
+      <button id="clearCardsBtn" type="button" class="sec">مسح كل البطاقات / Clear cards</button>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="review-title">
+    <h2 id="review-title">٣) المراجعة / Review</h2>
+    <p class="hint">قيّم تذكرك بصدق: 1 يعني لم أتذكر، 4 يعني تذكرت بسهولة. هذا يغيّر موعد المراجعة التالية.</p>
+    <div class="review-card">
+      <div id="q" class="q">لا توجد بطاقة حالية. أضف بطاقات ثم اضغط «بدء المراجعة».</div>
+      <button id="revealBtn" type="button" class="sec is-hidden">إظهار الجواب / Show answer</button>
+      <div id="a" class="a is-hidden"></div>
+      <div id="rating" class="rating is-hidden" aria-label="تقييم التذكر">
+        <button type="button" class="r1" data-r="1">1<br><span class="muted">لم أتذكر</span></button>
+        <button type="button" class="r2" data-r="2">2<br><span class="muted">صعب</span></button>
+        <button type="button" class="r3" data-r="3">3<br><span class="muted">جيد</span></button>
+        <button type="button" class="r4" data-r="4">4<br><span class="muted">سهل</span></button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="startBtn" type="button">بدء/تحديث المراجعة / Start review</button>
+      <button id="skipBtn" type="button" class="sec">تخطي البطاقة / Skip</button>
+    </div>
+    <div id="reviewMsg" class="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="data-title">
+    <h2 id="data-title">٤) التصدير والاستيراد / Export &amp; Import</h2>
+    <p class="hint">تصدير JSON يحفظ تقدم البطاقات بنفس البنية (السؤال، الجواب، الموعد، التكرارات...). تصدير CSV يعطيك ملخص نتائج قابلًا للفتح في جداول البيانات.</p>
+    <div class="actions">
+      <button id="exportJsonBtn" type="button">تنزيل JSON / Download JSON</button>
+      <button id="exportCsvBtn" type="button" class="sec">تنزيل نتائج CSV / Download CSV</button>
+      <button id="copyJsonBtn" type="button" class="sec">نسخ JSON / Copy JSON</button>
+    </div>
+    <label for="io">بيانات JSON (للاستيراد أو النسخ)</label>
+    <textarea id="io" rows="7" placeholder='[{"q":"...","a":"...","due":0,"ease":2.5,"interval":0,"reps":0,"lapses":0,"last":0}]'></textarea>
+    <div class="row file-row">
+      <div>
+        <label for="importFile">استيراد من ملف JSON / Import JSON file</label>
+        <input id="importFile" type="file" accept=".json,application/json">
+      </div>
+    </div>
+    <div class="actions">
+      <button id="importBtn" type="button">استيراد من النص / Import from text</button>
+    </div>
+    <div id="ioMsg" class="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <div class="out" id="out">جاهز. / Ready.</div>
+</div></div>
+<div class="divider"></div>
+<section class="faq">
+  <h2 style="color:var(--gold-bright)">أسئلة شائعة / FAQ</h2>
+  <h3>هل تعمل دون اتصال؟</h3>
+  <p>تعمل داخل المتصفح بعد تحميل الصفحة. لا تحتوي الصفحة على إرسال بيانات إلى خادم.</p>
+  <h3>هل تُحفظ بياناتي؟</h3>
+  <p>البطاقات والتقدم يبقيان في ذاكرة الصفحة أثناء الجلسة الحالية فقط. نزّل ملف JSON أو CSV إذا أردت حفظ النتائج قبل إغلاق الصفحة.</p>
+  <h3>ما صيغ Markdown المدعومة؟</h3>
+  <p>السطر <span dir="ltr">سؤال :: جواب</span>، عناصر القوائم التي تحتوي <span dir="ltr">::</span> أو <span dir="ltr"> - </span>، عنوان ثم سطر تالٍ كجواب، وجدول بسيط من عمودين.</p>
+  <h3>كيف تُجدول المراجعة؟</h3>
+  <p>جدولة مبسطة حسب تقييمك من 1 إلى 4: التقييم المنخفض يعيد البطاقة قريبًا، والتقييم المرتفع يزيد الفترة التالية. هذا تقدير للمراجعة الشخصية وليس قياسًا طبيًا أو أكاديميًا.</p>
+  <h3>هل يمكن الاستيراد والتصدير؟</h3>
+  <p>نعم. يمكنك استيراد JSON من نص أو ملف، وتنزيل تقدمك كـ JSON أو تنزيل ملخص النتائج كـ CSV.</p>
+</section>
+<p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p>
+</div>
 </main>
 <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="text-to-flashcards.html" style="color:var(--gold-bright);font-weight:700">بطاقات مراجعة واختبارات تلقائية من أي نص</a><span style="opacity:.75"> — الصق أي نص لتحصل فوراً على بطاقات مراجعة وأسئلة اختيار من متعدد وتمارين ملء فراغ، مع حفظ محلي ونظام تكرار…</span></li><li style="margin:.5rem 0"><a href="order-moment-pulse.html" style="color:var(--gold-bright);font-weight:700">نبض اللحظة</a><span style="opacity:.75"> — طبّق استبيان سؤال واحد عند صفحة الشكر أو نية المغادرة، مع استهداف بقيمة الطلب وشريحة العميل، ومعاينة حية…</span></li><li style="margin:.5rem 0"><a href="spaced-repetition-phrase-review.html" style="color:var(--gold-bright);font-weight:700">مراجعة عبارات بالتكرار المتباعد</a><span style="opacity:.75"> — أداة ويب مجانية لمراجعة العبارات بالتكرار المتباعد: أضف عبارة، ابدأ المراجعة، وسجّل remembered أو forgot…</span></li><li style="margin:.5rem 0"><a href="birth-chart-tarot.html" style="color:var(--gold-bright);font-weight:700">خريطة الميلاد والقراءات الفلكية المتكاملة مع بطاقات التاروت…</a><span style="opacity:.75"> — احصل على خريطة ميلاد فلكية دقيقة، عجلة الأبراج، قراءة تاروت عشوائية، وفنجان قهوة مرسوم، مع تقارير مفصلة عن…</span></li><li style="margin:.5rem 0"><a href="card-collector-assistant.html" style="color:var(--gold-bright);font-weight:700">تطبيق تحديد سعر بطاقات TCG وعرض قيمة الحافظة</a><span style="opacity:.75"> — ارفع صورة بطاقتك، حدد المنطقة، احصل على السعر الأخير وتقدير العائد حسب رسوم PSA/CGC/TAG، وأضفها لحافظة مؤقتة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
 <footer class="page-footer">✦ MDM1 · 2026-11-21 ✦</footer>
@@ -53,123 +196,370 @@ const cards = [];
 let queue = [];
 let current = null;
 const now = () => Date.now();
-const stateOf = (q,a) => ({q:q,a:a,due:now(),ease:2.5,interval:0,reps:0,lapses:0,last:0});
-const parse = (text) => {
-  const lines = text.split('\n');
+const MAX_CARDS = 1000;
+const MAX_FIELD = 2000;
+
+const setMsg = (id, text, type) => {
+  const node = el(id);
+  node.textContent = text || '';
+  node.className = 'msg' + (type ? ' ' + type : '');
+};
+
+const safeText = (v, max) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max || MAX_FIELD);
+const isSepRow = (cells) => cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c));
+
+const makeCard = (q, a, src) => {
+  const card = {
+    q: safeText(q),
+    a: safeText(a),
+    due: now(),
+    ease: 2.5,
+    interval: 0,
+    reps: 0,
+    lapses: 0,
+    last: 0
+  };
+  if (src && typeof src === 'object') {
+    if (typeof src.due === 'number' && isFinite(src.due)) card.due = src.due;
+    if (typeof src.ease === 'number' && isFinite(src.ease)) card.ease = Math.min(4, Math.max(1.3, src.ease));
+    if (typeof src.interval === 'number' && isFinite(src.interval)) card.interval = Math.max(0, src.interval);
+    if (typeof src.reps === 'number' && isFinite(src.reps)) card.reps = Math.max(0, Math.floor(src.reps));
+    if (typeof src.lapses === 'number' && isFinite(src.lapses)) card.lapses = Math.max(0, Math.floor(src.lapses));
+    if (typeof src.last === 'number' && isFinite(src.last)) card.last = src.last;
+  }
+  return card;
+};
+
+const parseMarkdown = (text) => {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
   const out = [];
-  for (let i=0;i<lines.length;i++){
+  for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    if (line==='') continue;
+    if (!line) continue;
     if (line.startsWith('|')) {
-      const cells = line.split('|').map((c)=>c.trim()).filter((c,idx,arr)=> idx!==0 && idx!==arr.length-1);
-      if (cells.length>=2 && !/^[-:]+$/.test(cells[0])) {
-        out.push(stateOf(cells[0],cells[1]));
+      const cells = line.split('|').map((c) => c.trim()).filter((c, idx, arr) => idx !== 0 && idx !== arr.length - 1);
+      if (cells.length >= 2 && !isSepRow(cells) && !/^سؤال$|^question$/i.test(cells[0])) {
+        out.push(makeCard(cells[0], cells.slice(1).join(' | ')));
       }
       continue;
     }
     if (line.includes('::')) {
-      const p = line.split('::');
-      out.push(stateOf(p[0].trim(), p.slice(1).join('::').trim()));
+      const parts = line.replace(/^[-*]\s+/, '').split('::');
+      const q = parts.shift();
+      const a = parts.join('::');
+      if (q && a) out.push(makeCard(q, a));
       continue;
     }
-    if (/^#{1,3}\s+/.test(line)) {
-      const q = line.replace(/^#{1,3}\s+/,'').trim();
-      let j = i+1;
-      while (j<lines.length && lines[j].trim()==='') j++;
-      if (j<lines.length) { out.push(stateOf(q, lines[j].trim())); i=j; }
+    if (/^#{1,6}\s+/.test(line)) {
+      const q = line.replace(/^#{1,6}\s+/, '').trim();
+      let j = i + 1;
+      while (j < lines.length && !lines[j].trim()) j++;
+      if (j < lines.length) {
+        const answerLine = lines[j].trim().replace(/^[-*]\s+/, '');
+        if (answerLine && !/^#{1,6}\s+/.test(answerLine)) {
+          out.push(makeCard(q, answerLine));
+          i = j;
+        }
+      }
       continue;
     }
     if (/^[-*]\s+/.test(line)) {
-      const item = line.replace(/^[-*]\s+/,'').trim();
-      if (item.includes('::')) { const p=item.split('::'); out.push(stateOf(p[0].trim(),p.slice(1).join('::').trim())); }
-      else if (item.includes(' - ')) { const p=item.split(' - '); out.push(stateOf(p[0].trim(),p.slice(1).join(' - ').trim())); }
+      const item = line.replace(/^[-*]\s+/, '').trim();
+      const dash = item.indexOf(' - ');
+      if (dash > 0) out.push(makeCard(item.slice(0, dash), item.slice(dash + 3)));
     }
   }
-  return out;
+  return out.filter((c) => c.q && c.a);
 };
+
 const renderList = () => {
   const box = el('cardsList');
   box.innerHTML = '';
-  cards.forEach((c,idx) => {
+  if (!cards.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty';
+    empty.textContent = 'لا توجد بطاقات بعد. / No cards yet.';
+    box.appendChild(empty);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  cards.forEach((c, idx) => {
     const d = document.createElement('div');
-    d.className='item';
-    d.textContent = (idx+1)+'. '+c.q+' → '+c.a;
-    box.appendChild(d);
+    d.className = 'item';
+    const due = c.due <= now() ? 'مستحقة' : 'لاحقًا';
+    d.textContent = (idx + 1) + '. ' + c.q + ' ← ' + c.a + ' (' + due + ')';
+    frag.appendChild(d);
   });
+  box.appendChild(frag);
 };
-const reviewCard = (card,rating) => {
-  let reps=card.reps, interval=card.interval, ease=card.ease, lapses=card.lapses;
-  const r = Number(rating);
-  if (r<3) { reps=0; interval = r===1?0.1:1; lapses+=1; }
-  else {
-    if (reps===0) interval=1;
-    else if (reps===1) interval=6;
-    else interval=Math.round(interval*ease);
-    reps+=1;
-    ease = ease + (0.1 - (4-r)*(0.08+(4-r)*0.02));
-    if (ease<1.3) ease=1.3;
-  }
-  card.reps=reps; card.interval=interval; card.ease=ease; card.lapses=lapses; card.last=now();
-  card.due = now() + interval*24*60*60*1000;
-};
-const showCard = () => {
-  const q=el('q'), a=el('a'), rating=el('rating'), reveal=el('revealBtn');
-  if (!current) { q.textContent='لا توجد بطاقة حالية'; a.textContent=''; a.classList.add('is-hidden'); rating.classList.add('is-hidden'); reveal.classList.add('is-hidden'); return; }
-  q.textContent=current.q; a.textContent=current.a; a.classList.add('is-hidden'); rating.classList.add('is-hidden'); reveal.classList.remove('is-hidden');
-};
-const nextCard = () => {
-  current = queue.length? queue.shift() : null;
-  if (!current) {
-    const due = cards.filter((c)=>c.due<=now());
-    if (due.length) { queue = due.slice(); current = queue.shift(); }
-  }
-  showCard();
-  updateStats();
-};
+
 const updateStats = () => {
-  const due = cards.filter((c)=>c.due<=now()).length;
-  const learned = cards.filter((c)=>c.reps>0).length;
-  el('stats').textContent = 'الإجمالي: '+cards.length+' | مستحقة: '+due+' | متعلّمة: '+learned;
-  el('out').textContent = 'البطاقات: '+cards.length+'، المستحقة الآن: '+due+'، متعلّمة: '+learned+'.';
+  const due = cards.filter((c) => c.due <= now()).length;
+  const learned = cards.filter((c) => c.reps > 0).length;
+  const lapses = cards.reduce((s, c) => s + (c.lapses || 0), 0);
+  el('statTotal').textContent = String(cards.length);
+  el('statDue').textContent = String(due);
+  el('statLearned').textContent = String(learned);
+  el('statLapses').textContent = String(lapses);
+  el('out').textContent = 'الإجمالي: ' + cards.length + ' | مستحقة: ' + due + ' | تمت مراجعتها: ' + learned + ' | النسيان: ' + lapses;
 };
-const startReview = () => {
-  queue = cards.filter((c)=>c.due<=now()).slice();
-  if (!queue.length && cards.length) queue = cards.slice();
-  current = queue.length? queue.shift() : null;
+
+const showCard = () => {
+  const q = el('q');
+  const a = el('a');
+  const rating = el('rating');
+  const reveal = el('revealBtn');
+  if (!current) {
+    q.textContent = cards.length ? 'لا توجد بطاقة مستحقة الآن. اضغط «بدء/تحديث المراجعة» أو راجع لاحقًا.' : 'لا توجد بطاقة حالية. أضف بطاقات ثم اضغط «بدء المراجعة».';
+    a.textContent = '';
+    a.classList.add('is-hidden');
+    rating.classList.add('is-hidden');
+    reveal.classList.add('is-hidden');
+    return;
+  }
+  q.textContent = current.q;
+  a.textContent = current.a;
+  a.classList.add('is-hidden');
+  rating.classList.add('is-hidden');
+  reveal.classList.remove('is-hidden');
+};
+
+const nextCard = () => {
+  current = queue.length ? queue.shift() : null;
+  if (!current) {
+    const due = cards.filter((c) => c.due <= now());
+    if (due.length) {
+      queue = due.slice();
+      current = queue.shift() || null;
+    }
+  }
   showCard();
-  el('reviewMsg').textContent = current? 'مراجعة جارية' : 'أضف بطاقات أولاً';
+  updateStats();
+  renderList();
+};
+
+const startReview = () => {
+  queue = cards.filter((c) => c.due <= now());
+  if (!queue.length && cards.length) queue = cards.slice();
+  current = queue.length ? queue.shift() : null;
+  showCard();
+  if (!cards.length) setMsg('reviewMsg', 'أضف بطاقات أولاً. / Add cards first.', 'err');
+  else if (!current) setMsg('reviewMsg', 'لا توجد بطاقة للمراجعة الآن. / No card to review now.', 'err');
+  else setMsg('reviewMsg', 'المراجعة جاهزة. البطاقة الحالية مستحقة الآن. / Review ready.', 'ok');
   updateStats();
 };
+
+const reviewCard = (card, rating) => {
+  let reps = Number(card.reps) || 0;
+  let interval = Number(card.interval) || 0;
+  let ease = Number(card.ease) || 2.5;
+  let lapses = Number(card.lapses) || 0;
+  const r = Number(rating);
+  if (r < 3) {
+    reps = 0;
+    interval = r === 1 ? 0.0417 : 1; // ~1 hour or 1 day
+    lapses += 1;
+    ease = Math.max(1.3, ease - 0.2);
+  } else {
+    if (reps === 0) interval = 1;
+    else if (reps === 1) interval = 3;
+    else interval = Math.max(1, Math.round(interval * ease));
+    reps += 1;
+    ease = Math.min(3, ease + (r === 4 ? 0.15 : 0.05));
+  }
+  card.reps = reps;
+  card.interval = interval;
+  card.ease = ease;
+  card.lapses = lapses;
+  card.last = now();
+  card.due = now() + interval * 24 * 60 * 60 * 1000;
+};
+
+const downloadBlob = (filename, content, type) => {
+  const blob = new Blob([content], {type: type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+const csvCell = (v) => {
+  const s = String(v == null ? '' : v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+
 const exportJson = () => {
-  el('io').value = JSON.stringify(cards);
+  const json = JSON.stringify(cards, null, 2);
+  el('io').value = json;
+  downloadBlob('nabd-flashcards-progress.json', json, 'application/json;charset=utf-8');
+  setMsg('ioMsg', 'تم تنزيل ملف JSON. / JSON downloaded.', 'ok');
 };
-const importJson = () => {
+
+const exportCsv = () => {
+  const header = ['question','answer','due_iso','interval_days','reps','lapses','ease','last_review_iso','status'];
+  const rows = cards.map((c) => {
+    const dueIso = c.due ? new Date(c.due).toISOString() : '';
+    const lastIso = c.last ? new Date(c.last).toISOString() : '';
+    const status = c.reps > 0 ? (c.due <= now() ? 'due' : 'scheduled') : 'new';
+    return [c.q, c.a, dueIso, c.interval, c.reps, c.lapses, Number(c.ease || 0).toFixed(2), lastIso, status];
+  });
+  const csv = [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\n');
+  downloadBlob('nabd-flashcards-results.csv', '\uFEFF' + csv, 'text/csv;charset=utf-8');
+  setMsg('ioMsg', 'تم تنزيل ملف CSV للنتائج. / CSV downloaded.', 'ok');
+};
+
+const copyJson = async () => {
+  const json = JSON.stringify(cards, null, 2);
+  el('io').value = json;
   try {
-    const arr = JSON.parse(el('io').value);
-    if (!Array.isArray(arr)) throw new Error('bad');
-    cards.length=0;
-    arr.forEach((c)=>{ if (c && c.q && c.a) cards.push({q:c.q,a:c.a,due:typeof c.due==='number'?c.due:now(),ease:typeof c.ease==='number'?c.ease:2.5,interval:typeof c.interval==='number'?c.interval:0,reps:typeof c.reps==='number'?c.reps:0,lapses:typeof c.lapses==='number'?c.lapses:0,last:typeof c.last==='number'?c.last:0}); });
-    renderList(); updateStats();
-    el('parseMsg').textContent = 'تم الاستيراد: '+cards.length;
-  } catch(e) { el('parseMsg').textContent = 'فشل الاستيراد'; }
+    await navigator.clipboard.writeText(json);
+    setMsg('ioMsg', 'تم نسخ JSON. / JSON copied.', 'ok');
+  } catch (e) {
+    setMsg('ioMsg', 'تعذر النسخ تلقائيًا، لكن تم وضع JSON في مربع النص. / Copy failed; JSON is in the text box.', 'err');
+  }
 };
+
+const normalizeImportedCards = (arr) => {
+  if (!Array.isArray(arr)) throw new Error('JSON must be an array');
+  if (arr.length > MAX_CARDS) throw new Error('Too many cards');
+  const out = [];
+  for (const item of arr) {
+    if (!item || typeof item !== 'object') continue;
+    const q = safeText(item.q);
+    const a = safeText(item.a);
+    if (!q || !a) continue;
+    out.push(makeCard(q, a, item));
+    if (out.length >= MAX_CARDS) break;
+  }
+  if (!out.length) throw new Error('No valid cards');
+  return out;
+};
+
+const applyImportedCards = (arr, sourceLabel) => {
+  const imported = normalizeImportedCards(arr);
+  cards.length = 0;
+  imported.forEach((c) => cards.push(c));
+  queue = [];
+  current = null;
+  renderList();
+  updateStats();
+  showCard();
+  setMsg('parseMsg', 'تم الاستيراد: ' + cards.length + ' بطاقة. / Imported ' + cards.length + ' cards.', 'ok');
+  setMsg('ioMsg', 'تم الاستيراد من ' + sourceLabel + '. / Imported from ' + sourceLabel + '.', 'ok');
+  setMsg('reviewMsg', '', '');
+};
+
+const importFromText = () => {
+  const raw = el('io').value.trim();
+  if (!raw) {
+    setMsg('ioMsg', 'ألصق JSON أولاً أو اختر ملفًا. / Paste JSON or choose a file first.', 'err');
+    return;
+  }
+  try {
+    const arr = JSON.parse(raw);
+    applyImportedCards(arr, 'النص');
+  } catch (e) {
+    setMsg('ioMsg', 'فشل الاستيراد: تأكد من أن JSON مصفوفة بطاقات صالحة. / Import failed: JSON must be a valid cards array.', 'err');
+  }
+};
+
 el('parseBtn').addEventListener('click', () => {
-  const parsed = parse(el('md').value);
-  parsed.forEach((c)=>cards.push(c));
-  renderList(); updateStats();
-  el('parseMsg').textContent = 'تم إنشاء '+parsed.length+' بطاقة';
+  const input = el('md').value;
+  if (!input.trim()) {
+    setMsg('parseMsg', 'أدخل نص Markdown أولاً. / Enter Markdown first.', 'err');
+    return;
+  }
+  const parsed = parseMarkdown(input);
+  if (!parsed.length) {
+    setMsg('parseMsg', 'لم يتم العثور على بطاقات. استخدم صيغة مثل: سؤال :: جواب. / No cards found.', 'err');
+    return;
+  }
+  let added = 0;
+  for (const c of parsed) {
+    if (cards.length >= MAX_CARDS) break;
+    cards.push(c);
+    added++;
+  }
+  renderList();
+  updateStats();
+  setMsg('parseMsg', 'تمت إضافة ' + added + ' بطاقة. / Added ' + added + ' cards.' + (cards.length >= MAX_CARDS ? ' (الحد الأقصى)' : ''), 'ok');
 });
-el('revealBtn').addEventListener('click', () => { el('a').classList.remove('is-hidden'); el('rating').classList.remove('is-hidden'); el('revealBtn').classList.add('is-hidden'); });
+
+el('sampleBtn').addEventListener('click', () => {
+  el('md').value = 'ما هي HTML؟ :: لغة لتركيب صفحات الويب\n\n# CSS\nلغة لتنسيق مظهر الصفحات\n\n- HTTP :: بروتوكول لنقل البيانات على الويب\n\n| المصطلح | المعنى |\n| --- | --- |\n| API | واجهة للتواصل بين البرامج |';
+  setMsg('parseMsg', 'تم إدراج مثال. اضغط «تحويل إلى بطاقات». / Sample inserted.', 'ok');
+});
+
+el('clearInputBtn').addEventListener('click', () => {
+  el('md').value = '';
+  setMsg('parseMsg', 'تم مسح النص. / Text cleared.', 'ok');
+});
+
+el('clearCardsBtn').addEventListener('click', () => {
+  if (!cards.length) { setMsg('parseMsg', 'لا توجد بطاقات لمسحها. / No cards to clear.', 'err'); return; }
+  if (!confirm('مسح كل البطاقات والتقدم الحالي؟ / Clear all cards and progress?')) return;
+  cards.length = 0;
+  queue = [];
+  current = null;
+  renderList();
+  showCard();
+  updateStats();
+  setMsg('parseMsg', 'تم مسح البطاقات. / Cards cleared.', 'ok');
+  setMsg('reviewMsg', '', '');
+});
+
+el('revealBtn').addEventListener('click', () => {
+  el('a').classList.remove('is-hidden');
+  el('rating').classList.remove('is-hidden');
+  el('revealBtn').classList.add('is-hidden');
+});
+
 el('rating').querySelectorAll('button').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!current) return;
-    reviewCard(current, btn.getAttribute('data-r'));
+    const r = Number(btn.getAttribute('data-r'));
+    reviewCard(current, r);
+    setMsg('reviewMsg', 'تم حفظ التقييم (' + r + '). / Rating saved (' + r + ').', 'ok');
     nextCard();
   });
 });
+
 el('startBtn').addEventListener('click', startReview);
-el('exportBtn').addEventListener('click', exportJson);
-el('importBtn').addEventListener('click', importJson);
+el('skipBtn').addEventListener('click', () => {
+  if (!current) { setMsg('reviewMsg', 'لا توجد بطاقة حالية. / No current card.', 'err'); return; }
+  queue.push(current);
+  current = queue.shift() || null;
+  showCard();
+  setMsg('reviewMsg', 'تم تخطي البطاقة مؤقتًا. / Card skipped for now.', 'ok');
+});
+
+el('exportJsonBtn').addEventListener('click', exportJson);
+el('exportCsvBtn').addEventListener('click', exportCsv);
+el('copyJsonBtn').addEventListener('click', copyJson);
+el('importBtn').addEventListener('click', importFromText);
+
+el('importFile').addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 2 * 1024 * 1024) throw new Error('File too large');
+    const text = await file.text();
+    const arr = JSON.parse(text);
+    el('io').value = text;
+    applyImportedCards(arr, 'الملف');
+  } catch (err) {
+    setMsg('ioMsg', 'فشل قراءة ملف JSON. تأكد من الملف والبنية. / Could not read JSON file.', 'err');
+  } finally {
+    e.target.value = '';
+  }
+});
+
+renderList();
+showCard();
 updateStats();
 </script>
 <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
