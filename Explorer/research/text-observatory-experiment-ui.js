@@ -129,7 +129,9 @@
       }, { appVersion: (root.MufassirPWA && root.MufassirPWA.version) || 'unknown' });
       await experimentStore.save(replayed);
       var comparison = Registry.compareRecords(record, replayed);
+      /* Refresh first: it rewrites the status line, so the outcome must be set afterwards or it is never shown. */
       refreshExperimentPanel();
+      status = host.querySelector('#obsExperimentStatus');
       if (status) status.textContent = 'اكتملت إعادة التشغيل. ' +
         (comparison.resultChanged ? 'النتيجة الجديدة تختلف عن النتيجة المسجلة.' : 'النتيجة الجديدة مطابقة للنتيجة المسجلة.') +
         ' أُنشئ سجل جديد مرتبط بالأصل: ' + replayed.id + '.';
