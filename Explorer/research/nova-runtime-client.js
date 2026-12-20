@@ -24,24 +24,26 @@
   }
 
   function request(options, path, body) {
-    var config = validateConfig(options);
-    var init = {
-      method: body ? 'POST' : 'GET',
-      headers: { Authorization: 'Bearer ' + config.token, Accept: 'application/json' },
-      cache: 'no-store',
-      credentials: 'omit',
-      redirect: 'error'
-    };
-    if (body) {
-      init.headers['Content-Type'] = 'application/json';
-      init.body = JSON.stringify(body);
-    }
-    return fetch(config.endpoint + path, init).then(function (response) {
-      return response.text().then(function (raw) {
-        var data;
-        try { data = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error('استجابة خدمة NOVA ليست JSON صالحاً'); }
-        if (!response.ok) throw new Error((data && data.detail) || (data && data.error) || ('HTTP ' + response.status));
-        return data;
+    return Promise.resolve().then(function () {
+      var config = validateConfig(options);
+      var init = {
+        method: body ? 'POST' : 'GET',
+        headers: { Authorization: 'Bearer ' + config.token, Accept: 'application/json' },
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error'
+      };
+      if (body) {
+        init.headers['Content-Type'] = 'application/json';
+        init.body = JSON.stringify(body);
+      }
+      return fetch(config.endpoint + path, init).then(function (response) {
+        return response.text().then(function (raw) {
+          var data;
+          try { data = raw ? JSON.parse(raw) : {}; } catch (_) { throw new Error('استجابة خدمة NOVA ليست JSON صالحاً'); }
+          if (!response.ok) throw new Error((data && data.detail) || (data && data.error) || ('HTTP ' + response.status));
+          return data;
+        });
       });
     });
   }
