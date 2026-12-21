@@ -782,6 +782,9 @@ test('Office scheduler self-heal can enable only the named safe cron workflows',
   assert.match(workflow, /workflow_run:\s*\n?\s*workflows:[\s\S]*Office decision policy tests/);
   assert.match(workflow, /actions: write/);
   assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
+  assert.ok(workflow.includes("cron: '*/30 * * * *'"), 'the watchdog must run every 30 minutes');
+  assert.ok(workflow.includes('.github/workflows/office-scheduler-self-heal.yml'));
+  assert.ok(workflow.includes('ensure_active ".github/workflows/office-scheduler-self-heal.yml"'));
   assert.ok(workflow.includes('.github/workflows/office-ai-task-worker-scheduled.yml'));
   assert.ok(workflow.includes('.github/workflows/office-night-shift.yml'));
   assert.ok(workflow.includes('.github/workflows/auto-fix-alerts.yml'));
