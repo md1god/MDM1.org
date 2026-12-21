@@ -16,6 +16,8 @@ on:
       - 'tests/**'
       - 'Explorer/**'
       - 'edge/**'
+      - 'office-relay-worker/**'
+      - 'scripts/office_ai_worker.py'
       - '.github/workflows/repo-security-tests.yml'
 
 permissions:
