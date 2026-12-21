@@ -10,6 +10,7 @@ SITECHECK_FROM = "info@mdm1.org"
 EMAIL_FORWARD_TO = "dido599999@gmail.com"
 MDM1_NOTIFY_URL = "https://mdm1-mcp.dido599999.workers.dev/notify"
 SPACE_HEALTH_URL = ""
+# Maximum public replies after explicit owner approval; never an auto-post allowance.
 MAX_AUTO_REPLIES_PER_DAY = "5"
 AI_ORDER = "groq,gemini,cerebras,mistral,openrouter,workers-ai,github-models"
 
