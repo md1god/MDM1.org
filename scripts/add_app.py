@@ -125,7 +125,7 @@ JS_BLOCK = [
     r"(?<![.\w])open\s*\(",
     r"\b(setTimeout|setInterval)\s*\(\s*[\"'`]",
     r"\bcreateElement\s*\(\s*[\"'`]\s*(script|iframe|frame|object|embed|link|meta|base|form|style)\b",
-    r"\bsetAttribute\s*\(\s*[\"'`]\s*(on\w+|src|srcdoc|formaction|action|data)\b",
+    r"\bsetAttribute\s*\(\s*[\"'`](?:on[a-z0-9_-]*|src|srcdoc|formaction|action|data)[\"'`]",
     r"\.\s*(srcdoc|contentWindow|contentDocument)\b",
     r"[\"'`]\s*(//|https?:|wss?:|ftp:|javascript:|vbscript:|data:text/html)",
     r"https?\s*:\s*/\s*/",
