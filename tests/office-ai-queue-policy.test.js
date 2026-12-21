@@ -788,7 +788,7 @@ test('Office scheduler self-heal can enable only the named safe cron workflows',
   assert.ok(workflow.includes("cron: '*/10 * * * *'"), 'the watchdog must run every 10 minutes');
   assert.ok(workflow.includes('Recover missed scheduled worker ticks'));
   assert.ok(workflow.includes('ensure_recent_tick office-ai-task-worker-scheduled.yml 600'));
-  assert.ok(workflow.includes('ensure_recent_tick office-task-queue-scheduled.yml 600'));
+  assert.ok(workflow.includes('ensure_recent_tick office-task-queue-scheduled.yml 300'));
   assert.ok(workflow.includes('--limit 100 --json status,createdAt'));
   assert.ok(workflow.includes('dispatching a recovery tick'));
   assert.ok(workflow.includes('.github/workflows/office-scheduler-self-heal.yml'));
