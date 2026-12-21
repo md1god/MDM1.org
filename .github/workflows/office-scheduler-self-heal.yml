@@ -125,7 +125,7 @@ jobs:
               echo "::notice::$workflow last ran $age seconds ago."
             fi
           }
-          ensure_recent_tick office-ai-task-worker-scheduled.yml 1500
+          ensure_recent_tick office-ai-task-worker-scheduled.yml 600
           ensure_recent_tick office-task-queue-scheduled.yml 600
 
       - name: Check for failed Office workflows on this exact main commit
