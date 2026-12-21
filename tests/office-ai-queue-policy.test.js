@@ -780,6 +780,9 @@ test('cloud monitor follows the active background worker and exposes review stat
 test('Office scheduler self-heal can enable only the named safe cron workflows', () => {
   const workflow = fs.readFileSync('.github/workflows/office-scheduler-self-heal.yml', 'utf8');
   assert.match(workflow, /workflow_run:\s*\n?\s*workflows:[\s\S]*Office decision policy tests/);
+  for (const name of ['Repo security tests', 'Workflow YAML check', '🚀 Deploy to GitHub Pages', 'Deploy Cloudflare workers', 'MDM1 Office — AI task worker (15-minute schedule)']) assert.ok(workflow.includes("- '" + name + "'"), name + ' failures must be monitored');
+  assert.ok(workflow.includes("github.event.workflow_run.conclusion == 'failure'"));
+  assert.ok(workflow.includes("github.event.workflow_run.name == 'Office decision policy tests'"));
   assert.match(workflow, /actions: write/);
   assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
   assert.ok(workflow.includes("cron: '*/30 * * * *'"), 'the watchdog must run every 30 minutes');
