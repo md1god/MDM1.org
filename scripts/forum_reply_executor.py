@@ -7,8 +7,9 @@ Cloudflare Browser Run requires the paid Workers plan. GitHub-hosted
 runners for this public repository are free.
 
 Safety contract (mirrors shift-agent policy):
-  - Pulls ONLY items shift-agent already queued (public help requests,
-    <=5/day, never twice in one thread, server-side enforced again here).
+  - Requires OWNER_APPROVED=1 (except a dry-run) before any network posting.
+  - Pulls ONLY items shift-agent queued after the owner's explicit approval
+    (<=5/day, never twice in one thread, server-side enforced again here).
   - Re-checks on the page that our username has not already replied.
   - Posts exactly the queued text, then reports reply_done with the URL.
   - Without FOROBETA_STORAGE_STATE_B64 it exits 0 with a clear warning
