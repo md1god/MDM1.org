@@ -223,6 +223,30 @@ jobs:
           sort -un .autofix-manual -o .autofix-manual
           if [ -z "$reverted" ]; then echo "result=ok" >> "$GITHUB_OUTPUT"; else echo "result=reverted" >> "$GITHUB_OUTPUT"; echo "reverted=$(echo $reverted)" >> "$GITHUB_OUTPUT"; fi
 
+      - name: Prepare a private review artifact when no PR is authorized
+        if: steps.verify.outputs.changes == 'yes' && inputs.open_pr != true
+        run: |
+          mkdir -p .autofix/review/files
+          cp .autofix/report.md .autofix/review/report.md 2>/dev/null || true
+          cp .autofix/verification.md .autofix/review/verification.md 2>/dev/null || true
+          cp .autofix/changed.txt .autofix/review/changed.txt 2>/dev/null || true
+          git diff --binary HEAD -- . ':!.autofix' > .autofix/review/patch.diff || true
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            [ -f "$p" ] || continue
+            mkdir -p ".autofix/review/files/$(dirname "$p")"
+            cp "$p" ".autofix/review/files/$p"
+          done < .autofix/changed.txt
+
+      - name: Upload verified fix for owner review
+        if: steps.verify.outputs.changes == 'yes' && inputs.open_pr != true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: autofix-review-${{ github.run_id }}
+          path: .autofix/review/
+          if-no-files-found: ignore
+          retention-days: 30
+
       - name: Open a PR with the reason (manual approval only)
         id: pr
         if: steps.verify.outputs.changes == 'yes' && inputs.open_pr == true
