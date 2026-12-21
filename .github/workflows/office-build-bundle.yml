@@ -1,0 +1,64 @@
+name: Build and commit Office runtime bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'office/decision-policy.js'
+      - 'office/conversation-intelligence.js'
+      - 'office/autopilot-engine.js'
+      - 'office/vault-gate.js'
+      - 'office/standalone-core.part.js'
+      - 'office/standalone-cpu.part.js'
+      - 'office/standalone-model.part.js'
+      - 'office/standalone-domain.part.js'
+      - 'office/standalone-api.part.js'
+      - 'office/standalone-autopilot.part.js'
+      - 'office/standalone-promo.part.js'
+      - 'office/standalone-shift.part.js'
+      - 'office/standalone-revenue.part.js'
+      - 'office/standalone-engine.part.js'
+      - 'office/standalone-ui.part.js'
+      - 'office/dom-actions.part.js'
+      - 'office/resilience.js'
+      - 'scripts/build-office-standalone.js'
+      - '.github/workflows/office-build-bundle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: office-runtime-bundle-main
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+
+      - name: Build the generated Office bundle
+        run: |
+          node scripts/build-office-standalone.js
+          node --check office/standalone-bundle.js
+
+      - name: Commit the generated bundle when sources changed
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add office/standalone-bundle.js
+          if git diff --cached --quiet; then
+            echo "Office bundle already matches its source fragments."
+          else
+            git commit -m "chore(office): regenerate standalone runtime bundle"
+            git push origin HEAD:main
+          fi
