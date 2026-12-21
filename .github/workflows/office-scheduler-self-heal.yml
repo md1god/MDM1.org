@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/office-ai-task-worker-scheduled.yml'
       - '.github/workflows/office-night-shift.yml'
+      - '.github/workflows/auto-fix-alerts.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
   workflow_run:
     workflows:
@@ -30,7 +31,7 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Re-enable only the two Office scheduled workflows if disabled
+      - name: Re-enable the Office task worker, night shift and doctor schedules if disabled
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -67,4 +68,5 @@ jobs:
 
           ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"
           ensure_active ".github/workflows/office-night-shift.yml"
-          echo "Both Office scheduled workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
+          ensure_active ".github/workflows/auto-fix-alerts.yml"
+          echo "All three scheduled Office/doctor workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
