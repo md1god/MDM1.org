@@ -109,10 +109,31 @@
       <form id="orderForm">
         <label for="name">الاسم</label><input id="name" required maxlength="80" />
         <label for="contact">البريد الإلكتروني</label><input id="contact" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required maxlength="120" />
-        <label for="site">رابط الموقع</label><input id="site" type="url" required placeholder="https://example.com" maxlength="300" />
-        <label for="notes">ما المشكلة؟ (اختياري)</label><textarea id="notes" rows="4" maxlength="1000"></textarea>
+        <label for="site">رابط الموقع</label><input id="site" type="url" required placeholder="https://example.com" maxlength="300" autocomplete="url" />
+        <label for="issueType">نوع المساعدة المطلوبة</label>
+        <select id="issueType">
+          <option value="غير محدد">اختر الأقرب (اختياري)</option>
+          <option value="صفحة لا تعمل أو أخطاء">صفحة لا تعمل أو أخطاء</option>
+          <option value="بطء وأداء">بطء وأداء</option>
+          <option value="أمان ورؤوس حماية">أمان ورؤوس حماية</option>
+          <option value="SEO وروابط وفهرسة">SEO وروابط وفهرسة</option>
+          <option value="مراجعة كود وتسليم تقني">مراجعة كود وتسليم تقني</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+        <label for="timeline">موعد التسليم المطلوب</label>
+        <select id="timeline">
+          <option value="مرن">مرن / لا يوجد موعد محدد</option>
+          <option value="خلال 3 أيام">خلال 3 أيام</option>
+          <option value="خلال أسبوع">خلال أسبوع</option>
+          <option value="أكثر من أسبوع">أكثر من أسبوع</option>
+        </select>
+        <label for="notes">ما المشكلة أو النتيجة التي تريدها؟ (اختياري)</label><textarea id="notes" rows="4" maxlength="1000" placeholder="اذكر الصفحة المتأثرة، رسالة الخطأ، أو النتيجة المطلوبة. لا تضع كلمات مرور أو مفاتيح سرية."></textarea>
+        <label style="display:flex;align-items:flex-start;gap:9px;font-weight:400;margin-top:14px">
+          <input id="authorization" type="checkbox" required style="width:auto;margin-top:6px" />
+          أؤكد أنني مالك الموقع أو مخوّل بطلب مراجعته، وأوافق على مراجعة المعلومات العامة قبل تأكيد نطاق العمل.
+        </label>
         <button type="submit">تجهيز رسالة الطلب</button>
-        <p class="muted" style="margin-top:10px">الزر يجهّز رسالة بريد فقط. لا يتم إرسال أي شيء تلقائيًا، ولا يُحفظ الطلب على خادم.</p>
+        <p class="muted" style="margin-top:10px">الزر يجهّز رسالة بريد فقط. لا يتم إرسال أي شيء تلقائيًا ولا يُحفظ الطلب على خادم. لا ترسل كلمات مرور أو مفاتيح API.</p>
       </form>
       <div id="orderOut" class="muted" role="status" aria-live="polite" style="margin-top:10px"></div>
     </section>
