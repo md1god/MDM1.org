@@ -64,6 +64,7 @@ jobs:
           tests/office-ai-worker-schedule.test.js
           tests/office-agent-roster.test.js
           tests/office-shift-agent-health.test.js
+          tests/forum-executor-approval.test.js
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
