@@ -31,6 +31,8 @@ test('scheduled auto-fix runs cannot open PRs, merge, dismiss alerts or send Tel
   assert.ok(workflow.includes('inputs.dismiss_false_positives'));
   assert.ok(workflow.includes('vars.AUTOFIX_DISMISS') && workflow.includes('= "true"'));
   assert.ok(workflow.includes('actions/upload-artifact'));
+  assert.ok(workflow.includes('if [ -s .autofix/alerts.err ]; then'), 'empty alert error file must not fail the doctor run');
+  assert.ok(workflow.includes("paths:\n      - '.github/workflows/auto-fix-alerts.yml'"), 'doctor must run after its own workflow/policy is updated');
   assert.ok(workflow.includes('autofix-review-'));
   assert.ok(!workflow.includes('vars.AUTOFIX_AUTOMERGE }}" != "false"'));
   assert.ok(!workflow.includes('vars.AUTOFIX_DISMISS }}" != "false"'));
