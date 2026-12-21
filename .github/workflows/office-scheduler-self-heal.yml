@@ -75,4 +75,4 @@ jobs:
         if: github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run auto-fix-alerts.yml --ref main
+        run: gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main
