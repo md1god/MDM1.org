@@ -761,8 +761,8 @@ test('cloud monitor follows the active background worker and exposes review stat
   assert.match(ui, /\/data\/asset-status\.json/, 'the monitor reads the committed report');
   assert.doesNotMatch(ui, /https:\/\/api\.github\.com/, 'no GitHub API call from the browser');
   const collector = fs.readFileSync('scripts/asset_status_report.py', 'utf8');
-  assert.match(collector, /office-ai-worker-background\.yml\/runs\?per_page=100/, 'the server collector follows the active background worker');
-  assert.doesNotMatch(collector, /office-ai-task-worker-scheduled/);
+  assert.match(collector, /office-ai-task-worker-scheduled\.yml\/runs\?per_page=100/, 'the server collector follows the active scheduled worker');
+  assert.doesNotMatch(collector, /office-ai-worker-background/);
   assert.doesNotMatch(ui, /actions\/workflows\/office-ai-task-worker-scheduled\.yml\/runs/);
   assert.match(ui, /needs_review: 0/);
   assert.match(ui, /counts\.running\+\+/);
@@ -776,10 +776,11 @@ test('Office scheduler self-heal can enable only the two named cron workflows', 
   assert.match(workflow, /actions: write/);
   assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
   assert.ok(workflow.includes('.github/workflows/office-ai-task-worker-scheduled.yml'));
-  assert.ok(workflow.includes('.github/workflows/office-task-queue-scheduled.yml'));
+  assert.ok(workflow.includes('.github/workflows/office-night-shift.yml'));
+  assert.ok(workflow.includes('.github/workflows/office-task-queue-scheduled.yml') === false);
   assert.ok(workflow.includes('actions/workflows/${id}/enable'));
   assert.ok(workflow.includes('"$after" != "active"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"'));
-  assert.ok(workflow.includes('ensure_active ".github/workflows/office-task-queue-scheduled.yml"'));
+  assert.ok(workflow.includes('ensure_active ".github/workflows/office-night-shift.yml"'));
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
 });
