@@ -1,5 +1,7 @@
 # MD1usd AI Office (`/office/`)
 
+خريطة المعمارية وحدود الثقة وحالة النشر: [docs/office-architecture.md](../docs/office-architecture.md).
+
 مكتب الشركة الذكي: تطبيق ويب ثابت (PWA) بيشتغل في المتصفح. الملفات هنا بتتنشر زي ما هي على GitHub Pages.
 
 ## الحالة (آخر مراجعة توثيقية: 2026-12-21)
