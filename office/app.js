@@ -205,11 +205,21 @@ async function renderCloudMonitor(){
     const nightLine=night
       ? `✅ تقرير محفوظ — ${esc(fmtWhen(night.updatedAt))}`
       : 'لا يوجد تقرير ليلي محفوظ على هذه النسخة (يُكتب في فرع shift/log).';
+    const shift=m.shiftAgent||{};
+    const shiftState=shift.ok?'🟢 متصل الآن':'🔴 تعذر الاتصال';
+    const shiftCaps=[
+      'AI '+(shift.ai?'مهيأ':'غير مهيأ'),
+      'Telegram '+(shift.telegram?'مهيأ':'غير مهيأ'),
+      'إشعارات Telegram '+(shift.telegramNotify?'مفعلة':'غير مفعلة'),
+      'بريد Sitecheck '+(shift.sitecheckEmail?'مهيأ':'غير مهيأ')
+    ].join(' · ');
+    const shiftError=shift.error?'<div style="font-size:11px;color:#ff9b9b">'+esc(shift.error)+'</div>':'';
     summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
       <div><small style="color:var(--muted)">حالة آخر تشغيل للعامل</small><div style="font-weight:700">${runLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(eventLabel)} · ${esc(fmtWhen(run.createdAt))}</div></div>
       <div><small style="color:var(--muted)">آخر نجاح</small><div style="font-weight:700">${okRun?'✅ ناجح':'—'}</div><div style="font-size:11px;color:var(--muted)">${esc(okRun?fmtWhen(okRun.createdAt):'لا يوجد')}</div></div>
       <div><small style="color:var(--muted)">آخر فشل</small><div style="font-weight:700">${failRun?('❌ فاشل'+(m.failStale?' (قديم)':'')):'لا يوجد'}</div><div style="font-size:11px;color:var(--muted)">${esc(failRun?fmtWhen(failRun.createdAt):'—')}</div>${failWhy}</div>
-      <div><small style="color:var(--muted)">التشغيل التلقائي</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
+      <div><small style="color:var(--muted)">التشغيل التلقائي لطابور المكتب</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
+      <div><small style="color:var(--muted)">عامل Shift Agent السحابي</small><div style="font-weight:700">${shiftState}</div><div style="font-size:11px;color:var(--muted)">Cron مضبوط كل 15 دقيقة · فحص حي: ${esc(fmtWhen(shift.checkedAt))}</div><div style="font-size:11px;margin-top:3px">${esc(shiftCaps)}</div>${shiftError}<div><a href="https://shift-agent.dido599999.workers.dev/health" target="_blank" rel="noopener noreferrer" style="font-size:11px">فتح فحص الخدمة</a></div></div>
       <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة/منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: المسودة بحالة needs_review تنتظر قرارك.</small></div>
       <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?fmtWhen(m.lastSyncAt):'—')}</div></div>
       <div><small style="color:var(--muted)">الوردية الليلية</small><div style="font-size:12px">${nightLine}</div></div>
