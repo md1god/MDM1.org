@@ -1,4 +1,4 @@
-name: MDM1 Office — Task queue runner (manual recovery)
+name: MDM1 Office — Task queue runner (5-minute schedule, fail-closed)
 
 on:
   schedule:
