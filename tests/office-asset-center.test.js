@@ -27,7 +27,7 @@ test('no Office source file calls the GitHub API from the browser (asset centre 
   }
   const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
   assert.match(ui, /\/data\/asset-status\.json/, 'the cloud monitor reads the committed report');
-  assert.match(collector, /office-ai-worker-background\.yml\/runs/, 'the collector fetches the worker runs server-side');
+  assert.match(collector, /office-ai-task-worker-scheduled\.yml\/runs/, 'the collector fetches the scheduled AI worker runs server-side');
 });
 
 test('completed runs come first and worker runs are present in the committed report', () => {
