@@ -98,6 +98,11 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="pull the queue and print the plan, post nothing")
     args = ap.parse_args(argv)
 
+    owner_approved = os.environ.get("OWNER_APPROVED", "") == "1"
+    if not owner_approved and not args.dry_run:
+        print("::notice::Owner approval is required. No forum replies were sent.")
+        return 0
+
     secret = os.environ.get("SHIFT_AGENT_SECRET", "")
     if not secret:
         print("::warning::SHIFT_AGENT_SECRET not set; executor idle.")
