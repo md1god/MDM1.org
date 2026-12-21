@@ -196,6 +196,12 @@ async function renderCloudMonitor(){
       ? 'تعذر قراءة تقرير التشغيل: '+esc(m.errors.runs)
       : (scheduled ? stateLabel(scheduled)+(scheduled.conclusion==='failure'&&m.failStale?' (قديم)':'') : 'لا يعمل تلقائيًا — تشغيل يدوي فقط');
     const scheduledAt=scheduled&&scheduled.createdAt?fmtWhen(scheduled.createdAt):'';
+    const doctor=m.lastDoctorRun||null;
+    const doctorLabel=doctor?stateLabel(doctor):'لم يسجل تشغيل الطبيب بعد';
+    const doctorAt=doctor?fmtWhen(doctor.createdAt):'—';
+    const doctorEvent=doctor&&doctor.event==='schedule'?'تلقائي':(doctor&&doctor.event==='workflow_dispatch'?'يدوي':'—');
+    const doctorLink=doctor&&doctor.htmlUrl?'<a href="'+esc(doctor.htmlUrl)+'" target="_blank" rel="noopener noreferrer" style="font-size:11px">فتح تشغيل الطبيب</a>':'';
+    const doctorError=m.errors&&m.errors.doctorRuns?'<div style="font-size:11px;color:#ff9b9b">'+esc(m.errors.doctorRuns)+'</div>':'';
     const okRun=m.lastOkRun||null, failRun=m.lastFailRun||null;
     const staleNote=m.failStale
       ? `<div style="grid-column:1/-1;font-size:12px;color:#fcd34d">⚠️ آخر فشل مسجّل أقدم من 24 ساعة ولا يوجد نجاح بعده؛ يُعرض كسجل تاريخي وليس كحالة حالية.</div>`
@@ -228,6 +234,7 @@ async function renderCloudMonitor(){
       <div><small style="color:var(--muted)">آخر نجاح</small><div style="font-weight:700">${okRun?'✅ ناجح':'—'}</div><div style="font-size:11px;color:var(--muted)">${esc(okRun?fmtWhen(okRun.createdAt):'لا يوجد')}</div></div>
       <div><small style="color:var(--muted)">آخر فشل</small><div style="font-weight:700">${failRun?('❌ فاشل'+(m.failStale?' (قديم)':'')):'لا يوجد'}</div><div style="font-size:11px;color:var(--muted)">${esc(failRun?fmtWhen(failRun.createdAt):'—')}</div>${failWhy}</div>
       <div><small style="color:var(--muted)">التشغيل التلقائي لطابور المكتب</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
+      <div><small style="color:var(--muted)">طبيب الأخطاء (Code Scanning)</small><div style="font-weight:700">${doctorLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(doctorEvent)} · ${esc(doctorAt)}</div>${doctorError}${doctorLink}</div>
       <div><small style="color:var(--muted)">عامل Shift Agent السحابي</small><div style="font-weight:700">${shiftState}</div><div style="font-size:11px;color:var(--muted)">Cron مضبوط كل 15 دقيقة · فحص حي: ${esc(fmtWhen(shift.checkedAt))}</div><div style="font-size:11px;margin-top:3px">${esc(shiftCaps)}</div><div style="font-size:11px;margin-top:4px">${esc(shiftMetrics)}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(scoutLine)}</div>${shiftError}${summaryError}<div><a href="https://shift-agent.dido599999.workers.dev/health" target="_blank" rel="noopener noreferrer" style="font-size:11px">فحص الخدمة</a> · <a href="https://shift-agent.dido599999.workers.dev/public-summary" target="_blank" rel="noopener noreferrer" style="font-size:11px">ملخص النشاط</a></div></div>
       <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة/منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: المسودة بحالة needs_review تنتظر قرارك.</small></div>
       <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?fmtWhen(m.lastSyncAt):'—')}</div></div>
