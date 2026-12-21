@@ -26,27 +26,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Load the canonical owner ID from the verified relay config
-        run: |
-          python3 - <<'PY'
-          import os
-          import tomllib
-          with open("office-relay-worker/wrangler.toml", "rb") as f:
-              owner = tomllib.load(f).get("vars", {}).get("OFFICE_AI_OWNER_USER_ID", "").strip()
-          if not owner:
-              raise SystemExit("Relay owner ID is missing.")
-          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
-              f.write("OFFICE_AI_OWNER_USER_ID=" + owner + "\n")
-          PY
-
-      - name: Test the owner-scoped text-only worker
+      - name: Test the multi-account text-only worker
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
       - name: Verify Cloudflare worker readiness without claiming a task
         id: preflight
         env:
           OFFICE_RELAY_URL: https://office-relay.dido599999.workers.dev
-          OFFICE_AI_OWNER_USER_ID: ${{ env.OFFICE_AI_OWNER_USER_ID }}
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY || secrets.OPENCODE }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ }}
@@ -55,7 +41,6 @@ jobs:
           python3 - <<'PY'
           import json
           import os
-          import tomllib
           import urllib.error
           import urllib.request
 
@@ -63,37 +48,27 @@ jobs:
               with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
                   f.write(f"{key}={value}\n")
 
-          owner = os.environ.get("OFFICE_AI_OWNER_USER_ID", "").strip()
           secret = os.environ.get("OFFICE_AI_WORKER_SECRET", "").strip()
           providers = [os.environ.get(k, "").strip() for k in
                        ("OPENCODE_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY")]
-          if not owner or not secret:
+          if not secret:
               output("ready", "false")
-              print("::notice::Office AI worker is idle: GitHub Actions needs OFFICE_AI_OWNER_USER_ID and OFFICE_AI_WORKER_SECRET.")
+              print("::notice::Office AI worker is idle: GitHub Actions needs OFFICE_AI_WORKER_SECRET.")
               raise SystemExit(0)
           if not any(providers):
               output("ready", "false")
               print("::notice::Office AI worker is idle: no model provider key is configured.")
               raise SystemExit(0)
 
-          with open("office-relay-worker/wrangler.toml", "rb") as f:
-              expected_owner = tomllib.load(f).get("vars", {}).get("OFFICE_AI_OWNER_USER_ID", "")
-          if owner != expected_owner:
-              raise SystemExit("GitHub OFFICE_AI_OWNER_USER_ID does not match office-relay-worker/wrangler.toml.")
-
           url = os.environ["OFFICE_RELAY_URL"].rstrip("/")
           request = urllib.request.Request(
               url,
-              data=json.dumps({
-                  "action": "queue_ai_claim",
-                  "ownerId": "00000000-0000-4000-8000-000000000000",
-                  "limit": 1,
-              }).encode("utf-8"),
+              data=json.dumps({"action": "queue_ai_users", "limit": 50}).encode("utf-8"),
               method="POST",
               headers={
                   "content-type": "application/json",
                   "x-office-ai-worker-secret": secret,
-                  "user-agent": "mdm1-office-ai-worker-preflight/1.0",
+                  "user-agent": "mdm1-office-ai-worker-preflight/2.0",
               },
           )
           try:
@@ -110,11 +85,11 @@ jobs:
           if status == 503 and "not configured" in error:
               output("ready", "false")
               print("::notice::Cloudflare Office Relay is missing OFFICE_AI_WORKER_SECRET; no task was claimed.")
-          elif status == 403 and "not authorized" in error:
-              output("ready", "true")
-              print("Cloudflare worker-secret preflight passed; the invalid-owner probe claimed no task.")
           elif status == 401:
               raise SystemExit("Cloudflare OFFICE_AI_WORKER_SECRET does not match the GitHub Actions secret.")
+          elif status == 200 and payload.get("ok") is True and isinstance(payload.get("users"), list):
+              output("ready", "true")
+              print("Cloudflare worker-secret preflight passed; enumerated isolated user queues without claiming tasks.")
           else:
               raise SystemExit("Cloudflare worker preflight failed: HTTP %s %s" % (status, error[:160]))
           PY
