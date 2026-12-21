@@ -9,7 +9,7 @@
 `visitor → order email (mailto) → manual quote → PayPal payment link → delivery → support`
 
 ## ما هو منفذ فعليًا
-- `services/index.html` + `services/order.js`: صفحة عرض + نموذج يجهّز رسالة طلب (لا يرسل تلقائيًا ولا يخزن بيانات).
+- `services/index.html` + `services/order.js`: صفحة عرض + نموذج تأهيل طلب يجمع نوع المشكلة والموعد المطلوب وتأكيد صلاحية المالك، ثم يجهّز رسالة بريد (لا يرسل تلقائيًا ولا يخزن بيانات).
 - رابط دفع PayPal حقيقي بقيمة 49$ (دفعة مبدئية): `https://www.paypal.com/ncp/payment/FXNBQLVLNSYW6` (أُنشئ من حساب المالك في PayPal).
 - السعر المقترح والحدود مكتوبة بوضوح.
 - لا وعود مبيعات/SEO مضمونة.
