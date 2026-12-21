@@ -602,11 +602,27 @@ def _is_transient_failure(error: Any) -> bool:
     ))
 
 
-def _claim_with_retry(owner_id: str, delays: tuple[int, ...] = (5, 15)) -> dict[str, Any]:
+def _users_with_retry(delays: tuple[int, ...] = (5, 15)) -> dict[str, Any]:
+    """List isolated user queues through the server-only worker credential."""
+    for delay in delays:
+        try:
+            return _relay("queue_ai_users", {"limit": 50})
+        except Exception as exc:  # noqa: BLE001 - classify provider/network failures below
+            if not _is_transient_failure(exc):
+                raise
+            print(
+                "::warning::Office queue user-list failed transiently ("
+                + _redact(exc, 160) + "); retrying in " + str(delay) + "s."
+            )
+            time.sleep(delay)
+    return _relay("queue_ai_users", {"limit": 50})
+
+
+def _claim_with_retry(user_id: str, delays: tuple[int, ...] = (5, 15)) -> dict[str, Any]:
     """Retry only transient queue-claim failures with a small bounded backoff."""
     for delay in delays:
         try:
-            return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+            return _relay("queue_ai_claim", {"userId": user_id, "limit": 1})
         except Exception as exc:  # noqa: BLE001 - classify provider/network failures below
             if not _is_transient_failure(exc):
                 raise
@@ -615,23 +631,25 @@ def _claim_with_retry(owner_id: str, delays: tuple[int, ...] = (5, 15)) -> dict[
                 + _redact(exc, 160) + "); retrying in " + str(delay) + "s."
             )
             time.sleep(delay)
-    # One final bounded attempt; authentication and validation errors still fail immediately.
-    return _relay("queue_ai_claim", {"ownerId": owner_id, "limit": 1})
+    return _relay("queue_ai_claim", {"userId": user_id, "limit": 1})
 
 
 MAX_TASKS_PER_RUN = 3
+_USER_ID_RE = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+)
 
 
 def run_worker(max_tasks: int = MAX_TASKS_PER_RUN) -> int:
-    """Process a small batch of reviewable drafts per scheduled run.
+    """Process a fair, small batch of reviewable drafts across isolated Google accounts.
 
-    A transient failure is returned to pending and ends this run immediately,
-    so the same task is not reclaimed repeatedly before its next scheduled retry.
+    The worker secret authorizes queue operations; each task remains scoped to its
+    Supabase user id. A transient provider failure returns that task to pending and
+    ends this run so it is not reclaimed repeatedly before the next scheduled retry.
     """
-    owner_id = os.environ.get("OFFICE_AI_OWNER_USER_ID", "").strip()
     secret = os.environ.get("OFFICE_AI_WORKER_SECRET", "").strip()
-    if not owner_id or not secret:
-        print("::error::OFFICE_AI_OWNER_USER_ID and OFFICE_AI_WORKER_SECRET are required.")
+    if not secret:
+        print("::error::OFFICE_AI_WORKER_SECRET is required.")
         return 2
     if not any(os.environ.get(key, "").strip() for key in
                ("OPENCODE_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY")):
@@ -647,69 +665,95 @@ def run_worker(max_tasks: int = MAX_TASKS_PER_RUN) -> int:
     claimed_count = 0
     completed_count = 0
     failed_count = 0
+    recovery_logged = False
 
     while claimed_count < batch_limit:
-        claim = _claim_with_retry(owner_id)
-        tasks = claim.get("tasks") or []
-        if not tasks:
+        user_result = _users_with_retry()
+        recovered = int(user_result.get("recovered") or 0)
+        exhausted = int(user_result.get("exhausted") or 0)
+        if not recovery_logged and (recovered or exhausted):
+            print("::notice::Office AI lease recovery: requeued=" + str(recovered) +
+                  ", exhausted=" + str(exhausted))
+            recovery_logged = True
+
+        user_ids = []
+        for value in user_result.get("users") or []:
+            user_id = str(value or "").strip()
+            if _USER_ID_RE.fullmatch(user_id) and user_id not in user_ids:
+                user_ids.append(user_id)
+        if not user_ids:
             if claimed_count == 0:
                 print("::notice::Office AI queue is empty.")
             break
 
-        task = tasks[0]
-        task_id = str(task.get("id") or "")
-        task_ref = str(task.get("task_ref") or "")
-        if not task_id or not task_ref:
-            print("::error::Claimed task is missing its queue ID or task reference.")
-            return 1
-        claimed_count += 1
-
-        try:
-            # Fetch only URLs explicitly supplied in this task; browser/private company data
-            # is never inferred or accessed by the cloud worker.
-            sources = fetch_task_sources(task)
-            answer, provider, model = generate_answer(
-                task, profiles.get(str(task.get("agent_id") or ""), {}), sources
-            )
-            finish_status = "done"
-            result = {
-                "taskStatus": "needs_review",
-                "text": answer,
-                "provider": provider,
-                "model": model,
-                "completedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                "note": "Text-only cloud draft; no external tool or side effect was executed.",
-            }
-        except Exception as exc:
-            attempts = int(task.get("attempts") or 1)
-            retry = attempts < 3 and _is_transient_failure(exc)
-            finish_status = "pending" if retry else "failed"
-            result = {
-                "taskStatus": "failed",
-                "error": _redact(exc, 850),
-                "completedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                "note": ("Transient provider/network failure; task returned to pending for a bounded retry."
-                         if retry else "No provider returned a usable answer; no success was recorded."),
-            }
-
-        _relay("queue_ai_finish", {
-            "id": task_id,
-            "ownerId": owner_id,
-            "status": finish_status,
-            "result": result,
-        })
-
-        if finish_status == "done":
-            completed_count += 1
-            print("::notice::Office task " + task_ref + " finished with queue status done via " +
-                  result.get("provider", "") + "/" + result.get("model", ""))
-        else:
-            failed_count += 1
-            print("::warning::Office task " + task_ref + " returned to " + finish_status +
-                  ": " + str(result.get("error", "provider failure"))[:220])
-            if finish_status == "pending":
-                # Let the next scheduled workflow attempt perform the bounded retry.
+        progressed = False
+        retry_pending = False
+        for user_id in user_ids:
+            if claimed_count >= batch_limit:
                 break
+            claim = _claim_with_retry(user_id)
+            tasks = claim.get("tasks") or []
+            if not tasks:
+                continue
+
+            task = tasks[0]
+            task_id = str(task.get("id") or "")
+            task_ref = str(task.get("task_ref") or "")
+            if not task_id or not task_ref:
+                print("::error::Claimed task is missing its queue ID or task reference.")
+                return 1
+            claimed_count += 1
+            progressed = True
+
+            try:
+                # Fetch only URLs explicitly supplied in this task; browser/private company data
+                # is never inferred or accessed by the cloud worker.
+                sources = fetch_task_sources(task)
+                answer, provider, model = generate_answer(
+                    task, profiles.get(str(task.get("agent_id") or ""), {}), sources
+                )
+                finish_status = "done"
+                result = {
+                    "taskStatus": "needs_review",
+                    "text": answer,
+                    "provider": provider,
+                    "model": model,
+                    "completedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                    "note": "Text-only cloud draft; no external tool or side effect was executed.",
+                }
+            except Exception as exc:
+                attempts = int(task.get("attempts") or 1)
+                retry = attempts < 3 and _is_transient_failure(exc)
+                finish_status = "pending" if retry else "failed"
+                result = {
+                    "taskStatus": "failed",
+                    "error": _redact(exc, 850),
+                    "completedAt": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                    "note": ("Transient provider/network failure; task returned to pending for a bounded retry."
+                             if retry else "No provider returned a usable answer; no success was recorded."),
+                }
+
+            _relay("queue_ai_finish", {
+                "id": task_id,
+                "userId": user_id,
+                "status": finish_status,
+                "result": result,
+            })
+
+            if finish_status == "done":
+                completed_count += 1
+                print("::notice::Office task " + task_ref + " finished with queue status done via " +
+                      result.get("provider", "") + "/" + result.get("model", ""))
+            else:
+                failed_count += 1
+                print("::warning::Office task " + task_ref + " returned to " + finish_status +
+                      ": " + str(result.get("error", "provider failure"))[:220])
+                if finish_status == "pending":
+                    retry_pending = True
+                    break
+
+        if retry_pending or not progressed:
+            break
 
     print("::notice::Office AI batch summary: claimed=" + str(claimed_count) +
           ", drafts_ready_for_review=" + str(completed_count) +
