@@ -117,7 +117,7 @@
 
 **PWA** (`manifest.webmanifest`, `sw.js`, `pwa.js`, `VERSION`, `fonts/Cairo-Arabic.*`)
 - هوية مستكشف Explorer. **scope صحيح** `./`, `start_url`, `id`. أيقونات مخصصة (+maskable) وبطاقة مشاركة اجتماعية. `lang ar/dir rtl`. `standalone`. **Service Worker**: cache **خاص بالتطبيق** `mufassir-pwa-`, **versioned**, **يحذف القديم**, **تحديث عند إصدار جديد** (`VERSION`), **لا يكشف الإصدار القديم**, **لا يخزّن API/أسرار**, same-origin فقط, **عمل دون اتصال**, **لا فقدان بيانات** (IndexedDB/localStorage غير ملموسة). **تثبيت** `beforeinstallprompt`. اختبار Chromium desktop+mobile + offline مُؤكد.
-- `VERSION=20261220pwa303` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
+- `VERSION=20261222pwa304` (القيمة المرجعية في ملف `VERSION`). التطبيق ثابت ولا يحتاج bundler؛ أمر `build` يتحقق من قابلية النشر.
 - ملفات `standalone-*.part.js` أجزاء لغوية من مصدر Office؛ مصدر الحقيقة هو `office/` ومجمّع `../scripts/build-office-standalone.js`. النسخة المجمعة وملف التحميل في Explorer نسخ متزامنة؛ `npm run check` يتحقق من تطابقها، ولا ينبغي تعديل bundle مباشرة.
 
 
@@ -926,24 +926,14 @@ npm.cmd run test:ui:headed
 - الاختبارات: `npm test` (يتضمن `research/test/nova-bridge.test.js`).
 
 
-### تشغيل NOVA فعلياً من Explorer — جسر محلي تجريبي
+### التحقق من إيصالات NOVA داخل المتصفح — 2026-12-22
 
-- أضيف `research/nova-runtime-client.js` كعميل للاتصال بخدمة NOVA المحلية. يرفض العميل أي عنوان غير loopback (`127.0.0.1` أو `localhost`) ولا يخزّن رمز الوصول.
-- بعد تشغيل خدمة `nova-serve` في مستودع NOVA وضبط `NOVA_ALLOWED_ORIGINS` على أصل Explorer الفعلي، يمكن استدعاء `ExplorerNovaRuntime.runAndSave(...)` من كود الواجهة.
-- مثال بعد فتح مخزن Explorer وتحديد معرّف المشروع:
-  ```js
-  const store = await MufassirStore.open();
-  const bridge = ExplorerNovaBridge.create({ store, projectId });
-  const saved = await ExplorerNovaRuntime.runAndSave({
-    endpoint: 'http://127.0.0.1:8765',
-    token: novaToken,
-    module: novaGraph,
-    graph: 'main',
-    bridge
-  });
-  ```
-- `novaToken` يجب أن يقدمه المستخدم في الجلسة؛ لا تحفظه في IndexedDB أو ملفات المشروع. يرسل العميل الرسم إلى المفسّر المحلي ثم يحفظ الرسم والناتج في سجل `nova-run`.
-- التكامل البرمجي أصبح متاحاً، لكن لم تُضف شاشة إعدادات/إدخال رمز في الواجهة بعد. كما أن NOVA v0.1 لا تزال تنفذ العمليات المحدودة الموثقة فقط؛ لا تفسّر الإشارات الحسية ولا تستنتج لغة الكائنات.
+- أُزيل الجسر المحلي (`nova-serve`) من مستودع NOVA، وصار `research/nova-runtime-client.js` يتحقق من إيصالات `nova.receipt/0.1` داخل المتصفح عبر `research/nova-verify.mjs` (نسخة طبق الأصل من `web/nova-verify.mjs` في مستودع NOVA). لا خادم ولا رمز وصول ولا طلبات شبكة.
+- `ExplorerNovaRuntime.verify(نص_الإيصال)` يعيد `{status, problems}` حيث `status` هو `verified` أو `failed` أو `unsupported`. و`verifyAndSave({receiptText, bridge})` يحفظ السجل في المشروع بنوع `nova-run` ومصدر `nova-browser-verifier`.
+- معنى «متحقَّق»: النتيجة قابلة لإعادة الإنتاج من البرنامج والمدخلات المضمّنة على تنفيذ مستقل. لا يثبت هذا من أنشأ الإيصال، ولا أن البرنامج يختبر الفرضية المقصودة، ولا يرفع مستوى الدليل (يبقى `raw-or-unverified` في أرشيف المشروع).
+- يدعم برامج i32 وbool فقط. الأعداد العشرية وi64 والمصفوفات والصلاحيات تظهر `unsupported` ولا تُعد متحققة.
+- واجهة «مختبر NOVA» تحوي الآن حقل لصق الإيصال وزر «تحقق وحفظ النتيجة» بدل حقلي العنوان والرمز.
+- الاختبارات: `node --test research/test/nova-runtime-client.test.js`.
 
 ### تثبيت أصل Explorer وجسر NOVA المحلي — 2026-12-20
 
