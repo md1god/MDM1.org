@@ -107,12 +107,30 @@ def main():
         worker_runs_error = "HTTP %d" % e.code
     except Exception as e:  # noqa: BLE001 - the rest of the report must survive
         worker_runs_error = str(e)[:160]
+    # The automated doctor is a separate scheduled workflow. Its runs expose
+    # only status metadata here; patch contents stay in private workflow artifacts.
+    doctor_runs = []
+    doctor_runs_error = ""
+    try:
+        raw_doctor = api("/repos/md1god/MDM1.org/actions/workflows/auto-fix-alerts.yml/runs?per_page=20").get("workflow_runs", [])
+        doctor_runs = [{
+            "id": r.get("id"), "name": r.get("name"), "status": r.get("status"),
+            "conclusion": r.get("conclusion"), "event": r.get("event"),
+            "created_at": r.get("created_at"), "updated_at": r.get("updated_at"),
+            "html_url": r.get("html_url"),
+        } for r in raw_doctor]
+    except urllib.error.HTTPError as e:
+        doctor_runs_error = "HTTP %d" % e.code
+    except Exception as e:  # noqa: BLE001 - the rest of the report must survive
+        doctor_runs_error = str(e)[:160]
     data = {
         "generated_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
         "repos": repos,
         "worker_runs": worker_runs,
         "worker_runs_error": worker_runs_error,
+        "doctor_runs": doctor_runs,
+        "doctor_runs_error": doctor_runs_error,
         "night_shift": read_night_shift(),
     }
     OUT.parent.mkdir(parents=True, exist_ok=True)
