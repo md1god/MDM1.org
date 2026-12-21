@@ -20,7 +20,7 @@ test('the selected alert count is assigned before it is exported', () => {
   assert.ok(exportLine > assignment, 'alerts output must follow its assignment');
 });
 
-test('scheduled auto-fix runs cannot open PRs, merge, dismiss alerts or send Telegram by default', () => {
+test('scheduled auto-fix commits only guarded repairs; PRs, Telegram and alert dismissal need manual approval', () => {
   for (const input of ['open_pr:', 'approve_merge:', 'send_telegram:', 'dismiss_false_positives:']) {
     assert.ok(workflow.includes(input), 'manual approval input must exist: ' + input);
   }
@@ -37,6 +37,12 @@ test('scheduled auto-fix runs cannot open PRs, merge, dismiss alerts or send Tel
   assert.ok(workflow.includes('workflow_dispatch:'));
   assert.ok(!workflow.includes('\n  push:\n'), 'doctor must be dispatched through the guarded self-heal path, not duplicate push triggers');
   assert.ok(workflow.includes('autofix-review-'));
+  assert.ok(workflow.includes("AUTOFIX_AUTOCOMMIT: ${{ vars.AUTOFIX_AUTOCOMMIT || 'true' }}"), 'verified direct commit is enabled by default but can be disabled');
+  assert.ok(workflow.includes('id: direct_commit'));
+  assert.ok(workflow.includes("steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'"));
+  assert.ok(workflow.includes('git push origin HEAD:main'), 'no branch is created for the default repair path');
+  assert.ok(workflow.includes('gh workflow run deploy.yml --repo "$REPO" --ref main'));
+  assert.ok(workflow.includes("steps.direct_commit.outputs.committed != 'yes'"), 'review artifact is fallback only when direct commit does not complete');
   assert.ok(workflow.includes('id: final_scope'), 'the final file list must be rechecked after smoke tests');
   assert.ok(workflow.includes('Recheck final diff stays inside the verified file list'));
   assert.ok(workflow.includes('git diff --binary HEAD -- "$p"'), 'review artifacts may contain only guarded files');
