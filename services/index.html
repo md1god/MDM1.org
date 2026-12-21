@@ -4,7 +4,32 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
-  <meta name="robots" content="noindex" />
+  <meta name="robots" content="index,follow" />
+  <meta name="description" content="تشخيص تقني لموقعك: فحص الأخطاء والروابط والأمان، تقرير موثق، وإصلاحات صغيرة مختبرة في Pull Request مستقل. تبدأ الخدمة من 49 دولارًا بعد تأكيد النطاق." />
+  <link rel="canonical" href="https://mdm1.org/services/" />
+  <meta property="og:title" content="تشخيص وإصلاح موقعك — MDM1" />
+  <meta property="og:description" content="فحص تقني موثق، تقرير واضح، وإصلاحات صغيرة مختبرة. ابدأ بطلب مراجعة نطاق العمل؛ لا يبدأ التنفيذ قبل موافقتك." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mdm1.org/services/" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "name": "تشخيص وإصلاح المواقع",
+    "serviceType": "Website diagnostics and small-scope fixes",
+    "url": "https://mdm1.org/services/",
+    "areaServed": "Worldwide",
+    "provider": { "@type": "Organization", "name": "MDM1", "url": "https://mdm1.org/", "email": "info@mdm1.org" },
+    "offers": {
+      "@type": "Offer",
+      "price": "49",
+      "priceCurrency": "USD",
+      "description": "Starting deposit only; final scope, price and delivery terms are confirmed in writing before work begins.",
+      "url": "https://mdm1.org/services/"
+    }
+  }
+  </script>
   <title>MDM1 — تشخيص وإصلاح موقعك</title>
   <style>
     :root{--bg:#07090f;--card:#111625;--line:#25304a;--text:#e8eefc;--muted:#93a0bb;--cyan:#22d3ee;--ok:#34d399;--warn:#fbbf24}
@@ -25,6 +50,7 @@
     label{display:block;margin:10px 0 4px;font-weight:600}
     input,textarea,select{width:100%;background:#0b1020;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit}
     button{background:var(--cyan);color:#04121a;border:0;border-radius:10px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;margin-top:14px}
+    .cta{display:inline-block;background:var(--cyan);color:#04121a;border-radius:10px;padding:11px 16px;font-weight:800;text-decoration:none;margin:8px 0 4px}
     .pay-btn{display:inline-block;background:var(--ok);color:#04120b;border-radius:10px;padding:12px 18px;font-weight:800;text-decoration:none;margin-top:8px}
     .warn{border-color:#5b4a12;background:#1c1808}
     code{background:#0b1020;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
@@ -34,11 +60,12 @@
 <body>
   <header>
     <div class="brand">MDM1<span>.</span></div>
-    <span class="badge">صفحة خدمة مبدئية — غير منشورة</span>
+    <span class="badge">خدمة متاحة لطلب مراجعة النطاق</span>
   </header>
   <main>
     <h1>تشخيص وإصلاح موقعك</h1>
-    <p class="muted">فحص حقيقي لموقعك، تقرير واضح، وإصلاحات صغيرة مُختبرة — بدون وعود تسويقية.</p>
+    <p class="muted">فحص تقني موثق لموقعك، تقرير واضح، وإصلاحات صغيرة مُختبرة — بدون وعود تسويقية أو تنفيذ قبل موافقتك.</p>
+    <p><a class="cta" href="#orderForm">اطلب مراجعة موقعك أولًا</a></p>
 
     <section class="card">
       <h2>ما الذي تحصل عليه</h2>
@@ -81,13 +108,13 @@
       <h2>طلب الخدمة</h2>
       <form id="orderForm">
         <label for="name">الاسم</label><input id="name" required maxlength="80" />
-        <label for="contact">البريد أو وسيلة التواصل</label><input id="contact" type="email" required maxlength="120" />
+        <label for="contact">البريد الإلكتروني</label><input id="contact" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required maxlength="120" />
         <label for="site">رابط الموقع</label><input id="site" type="url" required placeholder="https://example.com" maxlength="300" />
         <label for="notes">ما المشكلة؟ (اختياري)</label><textarea id="notes" rows="4" maxlength="1000"></textarea>
         <button type="submit">تجهيز رسالة الطلب</button>
         <p class="muted" style="margin-top:10px">الزر يجهّز رسالة بريد فقط. لا يتم إرسال أي شيء تلقائيًا، ولا يُحفظ الطلب على خادم.</p>
       </form>
-      <div id="orderOut" class="muted" style="margin-top:10px"></div>
+      <div id="orderOut" class="muted" role="status" aria-live="polite" style="margin-top:10px"></div>
     </section>
 
     <section class="card warn">
