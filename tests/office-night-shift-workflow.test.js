@@ -23,6 +23,9 @@ test('rejected app evidence is retained without a failed empty commit', () => {
 test('night shift requires explicit approval before opening PRs or sending Telegram', () => {
   assert.ok(workflow.includes('OFFICE_SHIFT_AUTOCREATE_PR_APPROVED'));
   assert.ok(workflow.includes('OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED'));
+  assert.ok(workflow.includes('approve_prs:'));
+  assert.ok(workflow.includes('send_telegram:'));
+  assert.ok(workflow.includes('default: false'));
   assert.ok(workflow.includes('if [ "$OFFICE_SHIFT_AUTOCREATE_PR_APPROVED" = "true" ]'));
   assert.ok(workflow.includes('if [ "$OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED" = "true" ]'));
   assert.ok(workflow.includes('docs/shift/review'));
