@@ -8,6 +8,7 @@ on:
       - 'tests/**'
       - 'Explorer/**'
       - 'edge/**'
+      - 'office/**'
       - 'office-relay-worker/**'
       - 'scripts/office_ai_worker.py'
       - '.github/workflows/repo-security-tests.yml'
@@ -45,6 +46,9 @@ jobs:
 
       - name: Test the Cloudflare Office Relay Worker
         run: npm --prefix office-relay-worker test
+
+      - name: Check Office cache-busting version consistency
+        run: node scripts/office-version.js check
 
       - name: Run root security regression tests
         run: >-
