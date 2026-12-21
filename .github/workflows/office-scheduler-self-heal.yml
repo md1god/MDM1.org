@@ -1,6 +1,8 @@
 name: MDM1 Office — scheduled worker recovery
 
 on:
+  schedule:
+    - cron: '*/30 * * * *'
   push:
     branches: [main]
     paths:
@@ -10,6 +12,7 @@ on:
       - '.github/workflows/office-shift.yml'
       - '.github/workflows/office-asset-monitor.yml'
       - '.github/workflows/office-security-audit.yml'
+      - '.github/workflows/office-scheduler-self-heal.yml'
       - '.github/workflows/auto-fix-alerts.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
   workflow_run:
@@ -76,6 +79,7 @@ jobs:
           ensure_active ".github/workflows/office-shift.yml"
           ensure_active ".github/workflows/office-asset-monitor.yml"
           ensure_active ".github/workflows/office-security-audit.yml"
+          ensure_active ".github/workflows/office-scheduler-self-heal.yml"
           ensure_active ".github/workflows/auto-fix-alerts.yml"
           echo "All safe scheduled Office background workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
 
