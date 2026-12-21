@@ -62,6 +62,11 @@ test('scheduled auto-fix commits only guarded repairs; PRs, Telegram and alert d
   assert.ok(workflow.includes('Recheck final diff stays inside the verified file list'));
   assert.ok(workflow.includes('git diff --binary HEAD -- "$p"'), 'review artifacts may contain only guarded files');
   assert.ok(workflow.includes("steps.final_scope.outputs.ok == 'yes'"), 'unexpected post-guard changes must block artifacts and PRs');
+  assert.ok(workflow.includes('Preserve blocked-scope diagnostics for owner review'));
+  assert.ok(workflow.includes('Upload blocked-scope diagnostic artifact'));
+  assert.ok(workflow.includes('autofix-blocked-scope-'));
+  assert.ok(workflow.includes('Fail closed after preserving blocked-scope diagnostics'));
+  assert.ok(workflow.includes("out('final_scope', 'ok') == 'no'"));
   assert.ok(!workflow.includes('vars.AUTOFIX_AUTOMERGE }}" != "false"'));
   assert.ok(!workflow.includes('vars.AUTOFIX_DISMISS }}" != "false"'));
 });
