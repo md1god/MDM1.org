@@ -51,6 +51,18 @@ class FakeDB {
     if (sql.includes('FROM office_task_queue')) {
       return this.queue.filter((r) => r.user_id === a[0]).slice().reverse();
     }
+    if (sql.includes('SELECT user_id, MIN(created_at)') && sql.includes("status = 'pending'")) {
+      const oldest = new Map();
+      for (const row of this.aiQueue) {
+        if (row.status !== 'pending') continue;
+        const prior = oldest.get(row.user_id);
+        if (!prior || row.created_at < prior.first_created) {
+          oldest.set(row.user_id, { user_id: row.user_id, first_created: row.created_at });
+        }
+      }
+      return [...oldest.values()].sort((a, b) => a.first_created.localeCompare(b.first_created))
+        .slice(0, a[0]).map((row) => ({ ...row }));
+    }
     if (sql.includes('FROM office_ai_task_queue') && sql.includes("status = 'pending'")) {
       // D1 returns row snapshots; don't let a later UPDATE mutate the selected result.
       return this.aiQueue.filter((r) => r.user_id === a[0] && r.status === 'pending')
@@ -101,12 +113,20 @@ class FakeDB {
       return done(1);
     }
     if (sql.includes("office_ai_task_queue") && sql.includes("SET status = 'pending'") && sql.includes("attempts < 3")) {
-      const rows = this.aiQueue.filter((x) => x.user_id === a[1] && x.status === 'running' && x.updated_at < a[2] && x.attempts < 3);
+      const globalRecovery = !sql.includes("user_id = ?");
+      const owner = globalRecovery ? null : a[1];
+      const staleBefore = globalRecovery ? a[1] : a[2];
+      const rows = this.aiQueue.filter((x) => (!owner || x.user_id === owner) &&
+        x.status === 'running' && x.updated_at < staleBefore && x.attempts < 3);
       for (const row of rows) { row.status = 'pending'; row.result = null; row.updated_at = a[0]; }
       return done(rows.length);
     }
     if (sql.includes("office_ai_task_queue") && sql.includes("SET status = 'failed'") && sql.includes("attempts >= 3")) {
-      const rows = this.aiQueue.filter((x) => x.user_id === a[2] && x.status === 'running' && x.updated_at < a[3] && x.attempts >= 3);
+      const globalRecovery = !sql.includes("user_id = ?");
+      const owner = globalRecovery ? null : a[2];
+      const staleBefore = globalRecovery ? a[2] : a[3];
+      const rows = this.aiQueue.filter((x) => (!owner || x.user_id === owner) &&
+        x.status === 'running' && x.updated_at < staleBefore && x.attempts >= 3);
       for (const row of rows) { row.status = 'failed'; row.result = a[0]; row.updated_at = a[1]; }
       return done(rows.length);
     }
@@ -195,10 +215,15 @@ test('health is public, everything else needs auth', async () => {
   assert.equal(noKey.status, 401);
 });
 
-test('only the allow-listed Google owner email may proceed', async () => {
+test('multiple Google accounts get isolated workspaces; non-Google identities are rejected', async () => {
   const env = makeEnv();
-  const other = await call(env, { action: 'state_get', since: 0 }, { token: 'other-token' });
-  assert.equal(other.status, 403);
+  const otherPut = await call(env, { action: 'state_put', blob: 'other-account-state', expected: 0 }, { token: 'other-token' });
+  assert.equal(otherPut.status, 200);
+  assert.equal((await json(otherPut)).version, 1);
+  const ownerGet = await json(await call(env, { action: 'state_get', since: 0 }));
+  assert.equal(ownerGet.blob, '');
+  const otherGet = await json(await call(env, { action: 'state_get', since: 0 }, { token: 'other-token' }));
+  assert.equal(otherGet.blob, 'other-account-state');
   const noGoogle = await call(env, { action: 'state_get', since: 0 }, { token: 'nongoogle-token' });
   assert.equal(noGoogle.status, 403);
   const badToken = await call(env, { action: 'state_get', since: 0 }, { token: 'expired-token' });
@@ -206,6 +231,22 @@ test('only the allow-listed Google owner email may proceed', async () => {
   const owner = await call(env, { action: 'state_get', since: 0 });
   assert.equal(owner.status, 200);
   assert.equal(owner.headers.get('access-control-allow-origin'), 'https://mdm1.org');
+});
+
+test('non-owner Google accounts cannot send direct messages or queue notifications', async () => {
+  const env = makeEnv();
+  const direct = await call(env, { action: 'message', text: 'Do not send', channel: 'telegram' }, { token: 'other-token' });
+  assert.equal(direct.status, 403);
+  const queued = await call(env, {
+    action: 'queue_add', kind: 'notification',
+    payload: { action: 'notify', approved: true, text: 'Do not send' }
+  }, { token: 'other-token' });
+  assert.equal(queued.status, 403);
+  const owner = await call(env, {
+    action: 'queue_add', kind: 'notification',
+    payload: { action: 'notify', approved: true, text: 'Owner-approved test' }
+  });
+  assert.equal(owner.status, 200);
 });
 
 test('foreign origins are rejected, office and localhost origins pass preflight', async () => {
