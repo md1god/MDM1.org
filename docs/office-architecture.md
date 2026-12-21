@@ -44,7 +44,7 @@ flowchart TD
 
 ## Security and approval boundaries
 
-1. **Identity is not a secret.** Supabase validates the user's session; worker secrets and provider keys remain in GitHub Actions / Cloudflare secrets, never in public HTML or logs.
+1. **Identity is not a secret.** Supabase validates every Google-linked session. Each authenticated Google account receives an isolated D1 workspace keyed by its own `user_id`; the owner allowlist is reserved for direct external messaging and notification approval. Worker secrets and provider keys remain in GitHub Actions / Cloudflare secrets, never in public HTML or logs.
 2. **Browser vault stays local.** Provider keys are encrypted in the browser vault. Snapshot encryption uses AES-256-GCM with PBKDF2-derived keys; restore preserves the currently unlocked vault instead of silently replacing it.
 3. **Logs are untrusted input.** The doctor reads filtered, redacted failure diagnostics as data only. It cannot treat log text as instructions.
 4. **Repairs are scoped.** A repair must pass the file allowlist, relevant tests, smoke checks where applicable, and a final diff recheck. An unexpected file blocks commit and is preserved in a review artifact.
@@ -60,7 +60,7 @@ flowchart TD
 
 ## Recovery and retry policy
 
-- AI task leases older than 30 minutes are reclaimed for up to three attempts; after the retry limit they are marked failed. The updated Relay code has passing unit tests but is not live until Cloudflare deployment credentials are configured.
+- AI task leases older than 30 minutes are reclaimed across all isolated Google-account queues for up to three attempts; after the retry limit they are marked failed. The updated multi-account Relay and worker code must pass CI and be deployed before this behavior is live.
 - The watchdog checks every 10 minutes, re-enables safe schedules, and dispatches the AI worker or deterministic queue if their last run is stale. It does not enable external notifications.
 - A stalled doctor agent is force-stopped; repairs are processed in small batches so one long model call cannot block the recovery queue.
 
