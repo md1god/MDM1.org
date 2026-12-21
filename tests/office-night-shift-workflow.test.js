@@ -19,3 +19,13 @@ test('rejected app evidence is retained without a failed empty commit', () => {
   assert.match(workflow, /git diff --cached --quiet \|\|/);
   assert.match(workflow, /result="رفض المصنع"/);
 });
+
+test('night shift requires explicit approval before opening PRs or sending Telegram', () => {
+  assert.ok(workflow.includes('OFFICE_SHIFT_AUTOCREATE_PR_APPROVED'));
+  assert.ok(workflow.includes('OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED'));
+  assert.ok(workflow.includes('if [ "$OFFICE_SHIFT_AUTOCREATE_PR_APPROVED" = "true" ]'));
+  assert.ok(workflow.includes('if [ "$OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED" = "true" ]'));
+  assert.ok(workflow.includes('docs/shift/review'));
+  assert.ok(workflow.includes('git push -q origin shift/log'));
+  assert.ok(!workflow.includes('gh pr merge'));
+});
