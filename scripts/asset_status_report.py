@@ -96,7 +96,7 @@ def main():
     worker_runs = []
     worker_runs_error = ""
     try:
-        raw_runs = api("/repos/md1god/MDM1.org/actions/workflows/office-ai-worker-background.yml/runs?per_page=100").get("workflow_runs", [])
+        raw_runs = api("/repos/md1god/MDM1.org/actions/workflows/office-ai-task-worker-scheduled.yml/runs?per_page=100").get("workflow_runs", [])
         worker_runs = [{
             "id": r.get("id"), "name": r.get("name"), "status": r.get("status"),
             "conclusion": r.get("conclusion"), "event": r.get("event"),
