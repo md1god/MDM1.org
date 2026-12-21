@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/office-ai-task-worker-scheduled.yml'
-      - '.github/workflows/office-task-queue-scheduled.yml'
+      - '.github/workflows/office-night-shift.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
   workflow_run:
     workflows:
@@ -66,5 +66,5 @@ jobs:
           }
 
           ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"
-          ensure_active ".github/workflows/office-task-queue-scheduled.yml"
+          ensure_active ".github/workflows/office-night-shift.yml"
           echo "Both Office scheduled workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
