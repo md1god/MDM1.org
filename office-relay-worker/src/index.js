@@ -110,10 +110,11 @@ async function verifyUser(request, env, apikey) {
   if (!email) return { ok: false, status: 403, error: 'Google email required' };
   const id = String(j.sub || j.id || '');
   if (!UUID_RE.test(id)) return { ok: false, status: 401, error: 'invalid user subject' };
-  const allowed = String(env.ALLOWED_EMAIL || '').trim().toLowerCase();
-  // Any verified Google account gets an isolated user_id workspace. The
-  // allow-listed owner identity is retained only for privileged side effects.
-  return { ok: true, user: { id, email, isOwner: Boolean(allowed && email === allowed) } };
+  const allowedEmails = String(env.ALLOWED_EMAILS || env.ALLOWED_EMAIL || '')
+    .split(',').map((value) => value.trim().toLowerCase()).filter(Boolean);
+  // Any verified Google account gets an isolated user_id workspace. One or
+  // more explicitly allow-listed owner identities may perform privileged side effects.
+  return { ok: true, user: { id, email, isOwner: allowedEmails.includes(email) } };
 }
 
 /* Port of the old relay sanitizers: summaries shown elsewhere must never
