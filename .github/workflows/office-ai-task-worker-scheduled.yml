@@ -2,7 +2,7 @@ name: MDM1 Office — AI task worker (15-minute schedule)
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7/15 * * * *'
   workflow_dispatch:
 
 permissions:
