@@ -1,8 +1,8 @@
 # Office Relay Worker (Cloudflare)
 
 استبدال Cloudflare Worker لدالة Supabase Edge Function المحذوفة
-`office-relay` (حُذفت يوم 2026-12-06). نفس عقد المتصفح تمامًا مثل
-`supabase/functions/office-relay/index.ts`:
+`office-relay` (حُذفت يوم 2026-12-06). نفس عقد الإجراءات للمتصفح مثل
+`supabase/functions/office-relay/index.ts`، مع سياسة هوية متعددة الحسابات ومساحات معزولة:
 
 - `POST` JSON فيه `{ action, ... }`
 - هيدر `apikey` = المفتاح العام (publishable) المثبّت في متغيرات البيئة
