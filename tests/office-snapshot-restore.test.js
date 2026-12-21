@@ -94,7 +94,7 @@ test('restore creates a rollback point and preserves the currently unlocked secr
   assert.equal(result.restoredCount, 1);
   assert.equal(ctx.state.business, 'baseline-state');
   assert.deepEqual(JSON.parse(JSON.stringify(ctx.state.secretVault)), { liveKey: 'keep-current-vault' });
-  assert.ok(store.office_snapshots.some(item => item.id === result.rollbackId), 'rollback snapshot must be stored before restore');
+  assert.ok(JSON.parse(store.office_snapshots).some(item => item.id === result.rollbackId), 'rollback snapshot must be stored before restore');
 });
 
 test('legacy fixed-salt 120k snapshots remain decryptable', async () => {
