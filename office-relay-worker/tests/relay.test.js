@@ -249,6 +249,18 @@ test('non-owner Google accounts cannot send direct messages or queue notificatio
   assert.equal(owner.status, 200);
 });
 
+test('multiple explicitly allow-listed Google owners can approve external actions', async () => {
+  const env = makeEnv();
+  env.ALLOWED_EMAILS = OWNER_EMAIL + ',someone-else@example.com';
+  const direct = await call(env, { action: 'message', text: 'No provider token configured', channel: 'telegram' }, { token: 'other-token' });
+  assert.equal(direct.status, 200);
+  const queued = await call(env, {
+    action: 'queue_add', kind: 'notification',
+    payload: { action: 'notify', approved: true, text: 'Explicitly approved by second owner' }
+  }, { token: 'other-token' });
+  assert.equal(queued.status, 200);
+});
+
 test('foreign origins are rejected, office and localhost origins pass preflight', async () => {
   const env = makeEnv();
   const foreign = await call(env, { action: 'state_get', since: 0 }, { origin: 'https://evil.example' });
