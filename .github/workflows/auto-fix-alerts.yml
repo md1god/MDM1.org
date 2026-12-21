@@ -47,7 +47,7 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       REPO: ${{ github.repository }}
       EVENT: ${{ github.event_name }}
-      MAX_ALERTS: '25'
+      MAX_ALERTS: '5'
       AUTOFIX_AUTOCOMMIT: ${{ vars.AUTOFIX_AUTOCOMMIT || 'true' }}
       OPEN_PR_APPROVED: ${{ inputs.open_pr }}
       APPROVE_MERGE: ${{ inputs.approve_merge }}
