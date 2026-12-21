@@ -6,7 +6,7 @@
   "description": "MDM1 shift agent: request scouting, review queue, site-check subscriptions and daily reports on Cloudflare Workers + D1.",
   "scripts": {
     "check": "node --check src/index.js && node --check src/email.js && node --check src/health.js && node --check src/telegram.js && node --check src/scout.js && node --check src/sitecheck.js && node --check src/sources.js && node --check src/ai.js",
-    "test": "node --test tests/util.test.js tests/scout.test.js tests/sitecheck.test.js tests/report.test.js tests/email.test.js tests/health.test.js tests/telegram.test.js tests/approval.test.js",
+    "test": "node --test tests/util.test.js tests/scout.test.js tests/sitecheck.test.js tests/report.test.js tests/email.test.js tests/health.test.js tests/telegram.test.js tests/approval.test.js tests/public-summary.test.js",
     "dry-run": "wrangler deploy --dry-run --outdir=.wrangler-dry"
   }
 }
