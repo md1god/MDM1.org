@@ -1,12 +1,32 @@
 name: 🛡️ Auto-fix alerts and failures
-# Scans CodeQL alerts twice daily (or manually). CI failures remain visible as failures;
-# they do not fan out into extra auto-fix workflow runs. Verified changes still require the guard and checks below.
-# Opt-outs (repository variables): AUTOFIX_AUTOMERGE=false keeps PRs open, AUTOFIX_DISMISS=false keeps
-# false-positive alerts open in GitHub.
+# Scans CodeQL alerts twice daily (or manually). Scheduled runs prepare review artifacts only.
+# PR creation, merging, Telegram messages and alert dismissal require explicit manual-run approval.
+# AUTOFIX_AUTOMERGE=true is an additional repository-level merge gate.
 on:
   schedule:
     - cron: '15 3,15 * * *'
   workflow_dispatch:
+    inputs:
+      open_pr:
+        description: 'Open a review PR for the verified fix'
+        type: boolean
+        required: false
+        default: false
+      approve_merge:
+        description: 'Approve merging this verified fix after all guards and tests pass'
+        type: boolean
+        required: false
+        default: false
+      send_telegram:
+        description: 'Send the run summary to Telegram'
+        type: boolean
+        required: false
+        default: false
+      dismiss_false_positives:
+        description: 'Dismiss alerts classified as false positives'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: write
   pull-requests: write
@@ -28,6 +48,10 @@ jobs:
       REPO: ${{ github.repository }}
       EVENT: ${{ github.event_name }}
       MAX_ALERTS: '25'
+      OPEN_PR_APPROVED: ${{ inputs.open_pr }}
+      APPROVE_MERGE: ${{ inputs.approve_merge }}
+      SEND_TELEGRAM_APPROVED: ${{ inputs.send_telegram }}
+      DISMISS_FALSE_POSITIVES: ${{ inputs.dismiss_false_positives }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -40,7 +64,7 @@ jobs:
       - name: Skip while an earlier auto-fix PR is still open
         id: gate
         run: |
-          n=$(gh pr list --repo "$REPO" --state open --label autofix --json createdAt --jq '[.[] | select(.createdAt > (now - 21600 | todate))] | length' 2>/dev/null || echo 0)
+          n=$(gh pr list --repo "$REPO" --state open --label autofix --json number --jq 'length' 2>/dev/null || echo 0)
           echo "open=$n" >> "$GITHUB_OUTPUT"
           [ "$n" = "0" ] || echo "A recent auto-fix PR (under 6 h old) is still open; not stacking another one."
 
@@ -199,9 +223,9 @@ jobs:
           sort -un .autofix-manual -o .autofix-manual
           if [ -z "$reverted" ]; then echo "result=ok" >> "$GITHUB_OUTPUT"; else echo "result=reverted" >> "$GITHUB_OUTPUT"; echo "reverted=$(echo $reverted)" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Open a PR with the reason
+      - name: Open a PR with the reason (manual approval only)
         id: pr
-        if: steps.verify.outputs.changes == 'yes'
+        if: steps.verify.outputs.changes == 'yes' && inputs.open_pr == true
         run: |
           gh label create autofix --color 0E8A16 --description "Opened by the auto-fix workflow" 2>/dev/null || true
           branch="autofix/$(date -u +%Y%m%d-%H%M%S)"
@@ -229,7 +253,7 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           # Merge by itself when the guard and the smoke test passed (AUTOFIX_AUTOMERGE=false opts out).
           merged=no
-          if [ "$url" != "${url#*/pull/}" ] && [ "${{ vars.AUTOFIX_AUTOMERGE }}" != "false" ] && [ "${{ steps.verify.outputs.ok }}" = "yes" ] && [ "${{ steps.smoke.outputs.result }}" != "failed" ]; then
+          if [ "$url" != "${url#*/pull/}" ] && [ "${{ inputs.approve_merge }}" = "true" ] && [ "${{ vars.AUTOFIX_AUTOMERGE }}" = "true" ] && [ "${{ steps.verify.outputs.ok }}" = "yes" ] && [ "${{ steps.smoke.outputs.result }}" != "failed" ]; then
             if gh pr merge "$url" --squash --delete-branch; then
               merged=yes
               # Pushes made with GITHUB_TOKEN do not start other workflows, so start the deploy explicitly.
@@ -240,7 +264,7 @@ jobs:
           fi
           echo "merged=$merged" >> "$GITHUB_OUTPUT"
           # Optional: also close the false positives in GitHub (repo variable AUTOFIX_DISMISS=true).
-          if [ "${{ vars.AUTOFIX_DISMISS }}" != "false" ] && [ -s .autofix/falsepositives.txt ]; then
+          if [ "${{ inputs.dismiss_false_positives }}" = "true" ] && [ "${{ vars.AUTOFIX_DISMISS }}" = "true" ] && [ -s .autofix/falsepositives.txt ]; then
             for n in $(grep -E '^[0-9]+$' .autofix/falsepositives.txt); do
               gh api -X PATCH "repos/$REPO/code-scanning/alerts/$n" -f state=dismissed -f dismissed_reason="false positive" \
                 -f dismissed_comment="Auto-fix agent: false positive, see $url" >/dev/null 2>&1 || echo "could not dismiss $n"
@@ -298,7 +322,7 @@ jobs:
           text = head + '\nالمصدر: ' + src + '\nالتنبيهات المفتوحة: ' + out('collect', 'total') + ' | المتبقي للمعالجة بعد تجاهل الإيجابيات الكاذبة: ' + out('collect', 'todo') + ' | في هذه الدفعة: ' + out('collect', 'alerts') + '\n\n' + reason
           open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('## ' + head + '\n\n' + report + '\n')
           print(text)
-          if tok and chat:
+          if tok and chat and g('SEND_TELEGRAM_APPROVED') == 'true':
               body = urllib.parse.urlencode({'chat_id': chat, 'text': text[:4000], 'disable_web_page_preview': 'true'}).encode()
               try:
                   urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % tok, body, timeout=30).read()
