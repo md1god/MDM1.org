@@ -44,7 +44,7 @@ flowchart TD
 
 ## Security and approval boundaries
 
-1. **Identity is not a secret.** The updated Relay code validates every Google-linked session and gives each account an isolated D1 workspace keyed by its own `user_id`; the owner allowlist is reserved for direct external messaging and notification approval. This multi-account policy is not live until the pending Cloudflare deployment completes. Worker secrets and provider keys remain in GitHub Actions / Cloudflare secrets, never in public HTML or logs.
+1. **Identity is not a secret.** The updated Relay code validates every Google-linked session and gives each account an isolated D1 workspace keyed by its own `user_id`; the comma-separated `ALLOWED_EMAILS` list (or legacy `ALLOWED_EMAIL`) is reserved for direct external messaging and notification approval. This multi-account policy is not live until the pending Cloudflare deployment completes. Worker secrets and provider keys remain in GitHub Actions / Cloudflare secrets, never in public HTML or logs.
 2. **Browser vault stays local.** Provider keys are encrypted in the browser vault. Snapshot encryption uses AES-256-GCM with PBKDF2-derived keys; restore preserves the currently unlocked vault instead of silently replacing it.
 3. **Logs are untrusted input.** The doctor reads filtered, redacted failure diagnostics as data only. It cannot treat log text as instructions.
 4. **Repairs are scoped.** A repair must pass the file allowlist, relevant tests, smoke checks where applicable, and a final diff recheck. An unexpected file blocks commit and is preserved in a review artifact.
