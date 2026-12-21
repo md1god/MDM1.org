@@ -25,7 +25,7 @@ import html
 from pathlib import Path
 from typing import Any
 
-DEFAULT_RELAY = "https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay"
+DEFAULT_RELAY = "https://office-relay.dido599999.workers.dev"
 ZEN_BASE = os.environ.get("OPENCODE_BASE_URL", "https://opencode.ai/zen/v1").rstrip("/")
 GROQ_BASE = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
 OPENROUTER_BASE = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
