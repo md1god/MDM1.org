@@ -54,7 +54,7 @@ test('thread ids are extracted for ForoBeta and kept as URLs elsewhere', () => {
   assert.equal(threadIdFor('hn', 'https://news.ycombinator.com/item?id=1'), 'https://news.ycombinator.com/item?id=1');
 });
 
-test('scout queues one public ForoBeta request, flags owner decisions, skips sales', async () => {
+test('scout keeps public ForoBeta replies in owner review and skips sales', async () => {
   const store = new FakeStore();
   const items = [
     {
