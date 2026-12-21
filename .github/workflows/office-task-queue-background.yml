@@ -1,7 +1,7 @@
-name: MDM1 Office — Task queue runner (background)
+name: MDM1 Office — Task queue runner (manual fallback)
 
-# Manual only: office-relay was deleted on 2026-12-06 (Office separated from Supabase),
-# so a schedule here can only fail with HTTP 404. Restore triggers if the relay is redeployed.
+# Manual fallback only. The scheduled runner is office-task-queue-scheduled.yml.
+# Both use the deployed Cloudflare Office Relay; this file is retained for recovery.
 on:
   workflow_dispatch:
 
@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Claim and run due office tasks
         env:
-          RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL }}
+          RELAY_URL: https://office-relay.dido599999.workers.dev
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
           RESPONSE_FILE: ${{ runner.temp }}/office-task-queue-response.json
