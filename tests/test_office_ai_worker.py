@@ -59,34 +59,40 @@ class OfficeAiWorkerTests(unittest.TestCase):
 
 
 
-    def test_worker_processes_up_to_three_tasks_in_one_run(self):
+    def test_worker_processes_up_to_three_tasks_across_google_accounts(self):
         import os
         from unittest.mock import patch
 
+        user_ids = [
+            "ab9250a1-da90-4f0a-9d06-35dd62b9aa57",
+            "4a41f3bb-e2e7-4d85-abc4-f8324e6bb614",
+            "6b9f4e88-1b25-4b1d-8c2c-3d8f7c2a9e11",
+        ]
         claims = []
         finished = []
+        user_list_calls = {"n": 0}
 
         def fake_relay(action, payload):
+            if action == "queue_ai_users":
+                user_list_calls["n"] += 1
+                return {"users": user_ids if user_list_calls["n"] == 1 else []}
             if action == "queue_ai_claim":
                 claims.append(payload)
                 index = len(claims)
-                if index <= 3:
-                    return {"tasks": [{
-                        "id": "queue-" + str(index),
-                        "task_ref": "task-" + str(index),
-                        "agent_id": "content-creator",
-                        "title": "مسودة " + str(index),
-                        "description": "اكتب مسودة داخلية",
-                        "attempts": 1,
-                    }]}
-                return {"tasks": []}
+                return {"tasks": [{
+                    "id": "queue-" + str(index),
+                    "task_ref": "task-" + str(index),
+                    "agent_id": "content-creator",
+                    "title": "مسودة " + str(index),
+                    "description": "اكتب مسودة داخلية",
+                    "attempts": 1,
+                }]}
             if action == "queue_ai_finish":
                 finished.append(payload)
                 return {"ok": True}
             raise AssertionError("unexpected relay action: " + action)
 
         env = {
-            "OFFICE_AI_OWNER_USER_ID": "owner-test",
             "OFFICE_AI_WORKER_SECRET": "worker-test",
             "OPENCODE_API_KEY": "zen-test",
             "GROQ_API_KEY": "",
@@ -99,7 +105,8 @@ class OfficeAiWorkerTests(unittest.TestCase):
                 result = worker.run_worker()
 
         self.assertEqual(result, 0)
-        self.assertEqual(len(claims), 3)  # the worker stops exactly at its three-task cap
+        self.assertEqual([row["userId"] for row in claims], user_ids)
+        self.assertEqual([row["userId"] for row in finished], user_ids)
         self.assertEqual(len(finished), 3)
         self.assertTrue(all(row["status"] == "done" for row in finished))
         self.assertTrue(all(row["result"]["taskStatus"] == "needs_review" for row in finished))
@@ -112,6 +119,8 @@ class OfficeAiWorkerTests(unittest.TestCase):
         finished = []
 
         def fake_relay(action, payload):
+            if action == "queue_ai_users":
+                return {"users": ["ab9250a1-da90-4f0a-9d06-35dd62b9aa57"]}
             if action == "queue_ai_claim":
                 claims.append(payload)
                 return {"tasks": [{
@@ -128,7 +137,6 @@ class OfficeAiWorkerTests(unittest.TestCase):
             raise AssertionError("unexpected relay action: " + action)
 
         env = {
-            "OFFICE_AI_OWNER_USER_ID": "owner-test",
             "OFFICE_AI_WORKER_SECRET": "worker-test",
             "OPENCODE_API_KEY": "zen-test",
             "GROQ_API_KEY": "",
@@ -144,7 +152,7 @@ class OfficeAiWorkerTests(unittest.TestCase):
         self.assertEqual(len(claims), 1)
         self.assertEqual(len(finished), 1)
         self.assertEqual(finished[0]["status"], "pending")
-
+        self.assertEqual(finished[0]["userId"], "ab9250a1-da90-4f0a-9d06-35dd62b9aa57")
 
     def test_claim_retries_transient_timeouts_but_not_auth_errors(self):
         from unittest import mock
