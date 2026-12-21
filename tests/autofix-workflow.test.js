@@ -58,6 +58,7 @@ test('scheduled auto-fix commits only guarded repairs; PRs, Telegram and alert d
   assert.ok(workflow.includes('autofix-review-'));
   assert.ok(workflow.includes("AUTOFIX_AUTOCOMMIT: ${{ vars.AUTOFIX_AUTOCOMMIT || 'true' }}"), 'verified direct commit is enabled by default but can be disabled');
   assert.ok(workflow.includes('timeout -k 10s 1200s opencode run'), 'a stalled agent must be forcibly stopped so the queue can recover');
+  assert.ok(workflow.includes("MAX_ALERTS: '5'"), 'small alert batches must finish within the bounded agent window');
   assert.ok(workflow.includes('id: direct_commit'));
   assert.ok(workflow.includes("steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && steps.smoke.outputs.result != 'failed' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'"));
   assert.ok(workflow.includes('git push origin HEAD:main'), 'no branch is created for the default repair path');
