@@ -99,8 +99,8 @@ jobs:
           echo "total=$total" >> "$GITHUB_OUTPUT"
           echo "todo=$todo" >> "$GITHUB_OUTPUT"
           echo "alerts=$alerts" >> "$GITHUB_OUTPUT"
-          # Collect recent main-branch failures across commits. A newer push must
-          # not hide an earlier failed run while a recovery dispatch waits in queue.
+          # Collect only failed main-branch runs for the exact checked-out commit.
+          # Older failures from unrelated commits must not inflate this repair batch.
           failed=0
           if gh run list --repo "$REPO" --branch main --status failure --limit 100 \
             --json databaseId,name,workflowName,createdAt,headSha,url > .autofix/failed-runs-all.json 2> .autofix/failed-runs.err; then
