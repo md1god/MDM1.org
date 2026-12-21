@@ -1,6 +1,8 @@
 name: MDM1 Office — Task queue runner (manual recovery)
 
 on:
+  schedule:
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -24,8 +26,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${RELAY_URL:-}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ] || [ -z "${OFFICE_QUEUE_SECRET:-}" ]; then
-            echo "Missing OFFICE_RELAY_URL / SUPABASE_PUBLISHABLE_KEY / OFFICE_QUEUE_SECRET"
-            exit 1
+            echo "::notice::Office deterministic queue is idle: relay URL, publishable key, or OFFICE_QUEUE_SECRET is not configured."
+            echo "No task was claimed."
+            exit 0
           fi
 
           status=$(curl -sS -o "$RESPONSE_FILE" -w '%{http_code}' \
@@ -36,6 +39,11 @@ jobs:
             --data '{"action":"queue_run"}')
 
           echo "Relay HTTP $status"
+          if [ "$status" = "503" ] && [ "$(jq -r '.error // ""' "$RESPONSE_FILE")" = "queue secret not configured" ]; then
+            echo "::notice::Office deterministic queue is idle: OFFICE_QUEUE_SECRET is not configured on the Cloudflare relay."
+            echo "No task was claimed."
+            exit 0
+          fi
           if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
             echo "Queue run failed (HTTP $status)"
             exit 1
