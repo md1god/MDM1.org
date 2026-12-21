@@ -262,7 +262,7 @@
     try {
       if (sec === 'cymatics' || sec === 'sono') {
         var Resonance = window.MufassirResonance;
-        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa303');
+        if (!Resonance) Resonance = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261222pwa304');
         return Resonance.mount(content, sec, {
         surahs: SURAH_NAMES,
         playerElement: function () { return recitation && !recitation.bar.hidden ? recitation.audio : null; },
@@ -453,34 +453,21 @@
     if (!state.project) return needProject(content);
     try {
       await Promise.all([
-        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa303'),
-        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261220pwa303')
+        loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261222pwa304'),
+        loadResearchModule('ExplorerNovaRuntime', 'research/nova-runtime-client.js?v=20261222pwa304')
       ]);
     } catch (loadError) {
       content.innerHTML = '<div class="mf-empty"><h2>تعذر تحميل مختبر NOVA</h2><p class="mf-muted">' + esc(loadError && loadError.message ? loadError.message : 'فشل تحميل ملفات المختبر') + '</p></div>';
       return;
     }
     var bridge = window.ExplorerNovaBridge.create({ store: state.store, projectId: state.project.id });
-    var example = {
-      format: 'nova.graph/0.1',
-      module: 'explorer_demo',
-      graphs: [{ name: 'main', nodes: [
-        { id: 'left', op: 'core.const', version: 1, inputs: {}, outputs: { value: 'i32' }, attributes: { value: 19 } },
-        { id: 'right', op: 'core.const', version: 1, inputs: {}, outputs: { value: 'i32' }, attributes: { value: 23 } },
-        { id: 'sum', op: 'core.i32.add.checked', version: 1, inputs: { left: 'left.value', right: 'right.value' }, outputs: { value: 'i32' }, attributes: {} }
-      ], outputs: { answer: 'sum.value' } }]
-    };
     content.innerHTML =
       '<h2>مختبر NOVA</h2><p class="mf-muted">المشروع الحالي: ' + esc(state.project.name) + '</p>' +
-      '<section class="mf-card"><h3>الاتصال بالمفسّر المحلي</h3>' +
-      '<p class="mf-muted">الخدمة تعمل على جهازك فقط عبر 127.0.0.1. الرمز يبقى في ذاكرة هذه الصفحة ولا يُحفظ في المشروع أو المتصفح.</p>' +
-      '<label>عنوان الخدمة<input id="novaEndpoint" value="http://127.0.0.1:8765" dir="ltr" autocomplete="off"></label>' +
-      '<label>رمز الوصول المحلي<input id="novaToken" type="password" autocomplete="off" spellcheck="false"></label>' +
-      '<div class="mf-row-actions"><button class="mf-btn" type="button" id="novaHealth">فحص الاتصال</button><span id="novaStatus" class="mf-muted" role="status" aria-live="polite">لم يتم الاتصال بعد.</span></div></section>' +
-      '<section class="mf-card"><h3>تنفيذ رسم NOVA</h3><p class="mf-muted">مثال أولي يحسب 19 + 23. عدّل الرسم إذا أردت تجربة عمليات NOVA المدعومة.</p>' +
-      '<label>وحدة NOVA بصيغة JSON<textarea id="novaGraph" rows="16" dir="ltr" spellcheck="false"></textarea></label>' +
-      '<div class="mf-row-actions"><button class="mf-btn primary" type="button" id="novaRun">تنفيذ وحفظ النتيجة</button></div>' +
-      '<pre id="novaResult" class="mf-code" aria-live="polite">لم يتم تنفيذ أي رسم.</pre></section>' +
+      '<section class="mf-card"><h3>التحقق من إيصال NOVA</h3>' +
+      '<p class="mf-muted">الصق إيصالاً بصيغة nova.receipt/0.1 (ينتجه الأمر nova-receipt make). يُعاد تنفيذ البرنامج داخل هذه الصفحة فقط، دون خادم أو رمز وصول أو إرسال بيانات. «متحقَّق» تعني أن النتيجة قابلة لإعادة الإنتاج من البرنامج والمدخلات المضمّنة؛ لا تثبت من أنشأ الإيصال ولا أن البرنامج يختبر الفرضية المقصودة. الأعداد العشرية والأنواع غير i32/bool تظهر «غير مدعوم» ولا تُعد متحققة.</p>' +
+      '<label>إيصال NOVA بصيغة JSON<textarea id="novaReceipt" rows="12" dir="ltr" spellcheck="false"></textarea></label>' +
+      '<div class="mf-row-actions"><button class="mf-btn primary" type="button" id="novaVerify">تحقق وحفظ النتيجة</button><span id="novaStatus" class="mf-muted" role="status" aria-live="polite">لم يتم التحقق من أي إيصال.</span></div>' +
+      '<pre id="novaResult" class="mf-code" aria-live="polite"></pre></section>' +
       '<section class="mf-card"><h3>حفظ ملاحظة خام</h3><p class="mf-muted">احفظ القياسات كما وردت دون إسناد معنى مسبق لها. أضف الوحدات ومصدر القياس داخل البيانات الوصفية.</p>' +
       '<label>عنوان الملاحظة<input id="novaObservationTitle" value="ملاحظة إشارة خام"></label>' +
       '<label>مصدر القياس<input id="novaObservationSource" value="manual-observation"></label>' +
@@ -488,17 +475,12 @@
       '<button class="mf-btn" type="button" id="novaSaveObservation">حفظ الملاحظة في المشروع</button></section>' +
       '<section class="mf-card"><h3>سجل تجارب هذا المشروع</h3><div id="novaRecords" class="mf-list"><p class="mf-muted">جارٍ تحميل السجل…</p></div></section>';
 
-    var graphInput = document.getElementById('novaGraph');
-    graphInput.value = JSON.stringify(example, null, 2);
-    var endpointInput = document.getElementById('novaEndpoint');
-    var tokenInput = document.getElementById('novaToken');
+    var receiptInput = document.getElementById('novaReceipt');
     var status = document.getElementById('novaStatus');
     var result = document.getElementById('novaResult');
-    var healthButton = document.getElementById('novaHealth');
-    var runButton = document.getElementById('novaRun');
+    var verifyButton = document.getElementById('novaVerify');
     var saveButton = document.getElementById('novaSaveObservation');
 
-    function config() { return { endpoint: endpointInput.value.trim(), token: tokenInput.value }; }
     function busy(button, value) { button.disabled = value; }
     async function refreshRecords() {
       var records = await bridge.list();
@@ -518,29 +500,21 @@
       });
     }
 
-    healthButton.addEventListener('click', async function () {
-      busy(healthButton, true); status.textContent = 'جارٍ فحص الخدمة…';
+    verifyButton.addEventListener('click', async function () {
+      busy(verifyButton, true); result.textContent = 'جارٍ التحقق…';
+      var labels = { verified: 'متحقَّق (قابل لإعادة الإنتاج)', failed: 'فشل التحقق', unsupported: 'غير مدعوم (لم يُتحقق منه)' };
       try {
-        var health = await window.ExplorerNovaRuntime.health(config());
-        status.textContent = 'متصل — ' + String(health.service || 'NOVA') + ' v' + String(health.version || '?');
-      } catch (error) { status.textContent = 'تعذر الاتصال: ' + String(error.message || error); }
-      finally { busy(healthButton, false); }
-    });
-
-    runButton.addEventListener('click', async function () {
-      busy(runButton, true); result.textContent = 'جارٍ التنفيذ…';
-      try {
-        var module = JSON.parse(graphInput.value);
-        var saved = await window.ExplorerNovaRuntime.runAndSave({
-          endpoint: endpointInput.value.trim(), token: tokenInput.value, module: module, graph: 'main',
-          title: 'تنفيذ NOVA — ' + state.project.name, bridge: bridge
+        var saved = await window.ExplorerNovaRuntime.verifyAndSave({
+          receiptText: receiptInput.value, title: 'تحقق إيصال NOVA — ' + state.project.name, bridge: bridge
         });
-        result.textContent = JSON.stringify(saved.result, null, 2);
-        status.textContent = 'اكتمل التنفيذ وحُفظ السجل داخل المشروع.';
+        var outcome = saved.outcome;
+        status.textContent = labels[outcome.status] || outcome.status;
+        result.textContent = outcome.problems.length ? outcome.problems.join('\n') : 'النتيجة تتطابق مع إعادة التنفيذ المحلية.';
         await refreshRecords();
       } catch (error) {
-        result.textContent = 'فشل التنفيذ أو الحفظ: ' + String(error.message || error);
-      } finally { busy(runButton, false); }
+        status.textContent = 'تعذر التحقق';
+        result.textContent = 'فشل التحقق أو الحفظ: ' + String(error.message || error);
+      } finally { busy(verifyButton, false); }
     });
 
     saveButton.addEventListener('click', async function () {
@@ -1623,8 +1597,8 @@
 
   async function getNovaBridge() {
     try {
-      await loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261220pwa303');
-      return await loadResearchModule('MufassirNovaBridge', 'research/nova-obs.js?v=20261220pwa303');
+      await loadResearchModule('ExplorerNovaBridge', 'research/nova-bridge.js?v=20261222pwa304');
+      return await loadResearchModule('MufassirNovaBridge', 'research/nova-obs.js?v=20261222pwa304');
     }
     catch (error) { if (window.console && console.warn) console.warn('[NOVA] جسر الأرشفة غير متاح', error); return null; }
   }
@@ -1859,7 +1833,7 @@
   /* Disconnected letters: a statistical lab. Tests; never interprets. */
   async function renderMuqattaat(content) {
     var MQ = window.MufassirMuqattaat, RS = window.MufassirResonance;
-    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261220pwa303'); } catch (error) { console.warn('Resonance module unavailable', error); } }
+    if (!RS) { try { RS = await loadResearchModule('MufassirResonance', 'research/resonance.js?v=20261222pwa304'); } catch (error) { console.warn('Resonance module unavailable', error); } }
     if (!MQ) {
       try { MQ = await loadResearchModule('MufassirMuqattaat', 'research/muqattaat.js?v=20261219pwa267'); }
       catch (error) { console.warn('Muqattaat module unavailable', error); }
