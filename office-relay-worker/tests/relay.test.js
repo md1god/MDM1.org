@@ -98,6 +98,16 @@ class FakeDB {
       });
       return done(1);
     }
+    if (sql.includes("office_ai_task_queue") && sql.includes("SET status = 'pending'") && sql.includes("attempts < 3")) {
+      const rows = this.aiQueue.filter((x) => x.user_id === a[1] && x.status === 'running' && x.updated_at < a[2] && x.attempts < 3);
+      for (const row of rows) { row.status = 'pending'; row.result = null; row.updated_at = a[0]; }
+      return done(rows.length);
+    }
+    if (sql.includes("office_ai_task_queue") && sql.includes("SET status = 'failed'") && sql.includes("attempts >= 3")) {
+      const rows = this.aiQueue.filter((x) => x.user_id === a[2] && x.status === 'running' && x.updated_at < a[3] && x.attempts >= 3);
+      for (const row of rows) { row.status = 'failed'; row.result = a[0]; row.updated_at = a[1]; }
+      return done(rows.length);
+    }
     if (sql.includes("office_ai_task_queue") && sql.includes("SET status = 'running'")) {
       const r = this.aiQueue.find((x) => x.id === a[1] && x.user_id === a[2] && x.status === 'pending');
       if (!r) return done(0);
@@ -305,6 +315,32 @@ test('AI queue dedupes by taskRef and worker claim/finish needs the worker secre
   const list = await json(await call(env, { action: 'queue_ai_list' }));
   assert.equal(list.tasks[0].status, 'done');
   assert.equal(list.tasks[0].result.text, 'done text');
+});
+
+test('AI worker reclaims stale leases and exhausts the retry limit', async () => {
+  const env = makeEnv();
+  const stale = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  env.DB.aiQueue.push(
+    {
+      id: 'stale-retry-id', user_id: OWNER_ID, task_ref: 'stale-retry',
+      agent_id: 'ceo', title: 'Retry me', description: 'Recover interrupted work',
+      status: 'running', attempts: 1, result: null, created_at: stale, updated_at: stale
+    },
+    {
+      id: 'stale-exhausted-id', user_id: OWNER_ID, task_ref: 'stale-exhausted',
+      agent_id: 'ceo', title: 'Stop retrying', description: 'Already exhausted',
+      status: 'running', attempts: 3, result: null, created_at: stale, updated_at: stale
+    }
+  );
+  const claimed = await json(await call(env, {
+    action: 'queue_ai_claim', ownerId: OWNER_ID, limit: 3
+  }, { headers: { 'x-office-ai-worker-secret': 'worker-secret-placeholder' } }));
+  assert.equal(claimed.recovered, 1);
+  assert.equal(claimed.exhausted, 1);
+  assert.equal(claimed.tasks.length, 1);
+  assert.equal(claimed.tasks[0].taskRef, 'stale-retry');
+  assert.equal(claimed.tasks[0].attempts, 2);
+  assert.equal(env.DB.aiQueue.find((x) => x.id === 'stale-exhausted-id').status, 'failed');
 });
 
 test('quota reserve/release track usage against the daily limit', async () => {
