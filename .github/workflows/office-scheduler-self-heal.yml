@@ -7,6 +7,9 @@ on:
       - '.github/workflows/office-ai-task-worker-scheduled.yml'
       - '.github/workflows/office-task-queue-scheduled.yml'
       - '.github/workflows/office-night-shift.yml'
+      - '.github/workflows/office-shift.yml'
+      - '.github/workflows/office-asset-monitor.yml'
+      - '.github/workflows/office-security-audit.yml'
       - '.github/workflows/auto-fix-alerts.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
   workflow_run:
@@ -32,7 +35,7 @@ jobs:
       actions: write
       contents: read
     steps:
-      - name: Re-enable the Office task worker, night shift and doctor schedules if disabled
+      - name: Re-enable the safe Office background schedules if disabled
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -70,8 +73,11 @@ jobs:
           ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"
           ensure_active ".github/workflows/office-task-queue-scheduled.yml"
           ensure_active ".github/workflows/office-night-shift.yml"
+          ensure_active ".github/workflows/office-shift.yml"
+          ensure_active ".github/workflows/office-asset-monitor.yml"
+          ensure_active ".github/workflows/office-security-audit.yml"
           ensure_active ".github/workflows/auto-fix-alerts.yml"
-          echo "All three scheduled Office/doctor workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
+          echo "All safe scheduled Office background workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Run the doctor once after its workflow is re-enabled
         if: github.event_name == 'workflow_run' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor'))
