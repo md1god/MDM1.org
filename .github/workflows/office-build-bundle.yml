@@ -60,5 +60,7 @@ jobs:
             echo "Office bundle already matches its source fragments."
           else
             git commit -m "chore(office): regenerate standalone runtime bundle"
+            git fetch origin main
+            git rebase origin/main
             git push origin HEAD:main
           fi
