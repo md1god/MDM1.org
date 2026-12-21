@@ -276,13 +276,14 @@ export function createStore(db) {
     },
 
     async stats() {
-      const [leads, needsOwner, queued, posted, sites, checks, emailsDrafted] = await Promise.all([
+      const [leads, needsOwner, queued, posted, sites, checks, emails, emailsDrafted] = await Promise.all([
         db.prepare('SELECT COUNT(*) AS n FROM agent_leads').first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_replies WHERE status = 'needs_owner'").first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_replies WHERE status = 'queued'").first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_replies WHERE status = 'posted'").first(),
         db.prepare('SELECT COUNT(*) AS n FROM sitecheck_sites WHERE active = 1 AND verified = 1').first(),
         db.prepare('SELECT COUNT(*) AS n FROM sitecheck_checks').first(),
+        db.prepare('SELECT COUNT(*) AS n FROM agent_emails').first(),
         db.prepare("SELECT COUNT(*) AS n FROM agent_emails WHERE status = 'drafted'").first(),
       ]);
       return {
@@ -292,6 +293,7 @@ export function createStore(db) {
         posted: (posted && Number(posted.n)) || 0,
         sites: (sites && Number(sites.n)) || 0,
         checks: (checks && Number(checks.n)) || 0,
+        emails: (emails && Number(emails.n)) || 0,
         emailsDrafted: (emailsDrafted && Number(emailsDrafted.n)) || 0,
       };
     },
