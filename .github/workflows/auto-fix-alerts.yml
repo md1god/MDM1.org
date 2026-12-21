@@ -99,11 +99,17 @@ jobs:
           echo "total=$total" >> "$GITHUB_OUTPUT"
           echo "todo=$todo" >> "$GITHUB_OUTPUT"
           echo "alerts=$alerts" >> "$GITHUB_OUTPUT"
-          # Collect only failures attached to this exact main commit. This avoids
-          # repeatedly reprocessing old failures after a later commit has fixed them.
+          # Collect recent main-branch failures across commits. A newer push must
+          # not hide an earlier failed run while a recovery dispatch waits in queue.
           failed=0
-          if gh run list --repo "$REPO" --branch main --commit "$GITHUB_SHA" --status failure --limit 10 \
-            --json databaseId,name,workflowName,createdAt,headSha,url > .autofix/failed-runs.json 2> .autofix/failed-runs.err; then
+          if gh run list --repo "$REPO" --branch main --status failure --limit 100 \
+            --json databaseId,name,workflowName,createdAt,headSha,url > .autofix/failed-runs-all.json 2> .autofix/failed-runs.err; then
+            since_epoch=$(( $(date -u +%s) - 86400 ))
+            jq --argjson since "$since_epoch" '
+              [ .[]
+                | select((.createdAt | fromdateiso8601) >= $since)
+                | select(.workflowName != "🛡️ Auto-fix alerts and failures")
+              ]' .autofix/failed-runs-all.json > .autofix/failed-runs.json
             failed=$(jq 'length' .autofix/failed-runs.json)
             : > .autofix/failure.log
             while IFS= read -r run_id; do
