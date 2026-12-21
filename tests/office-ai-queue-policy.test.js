@@ -631,21 +631,22 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('Office queue workflows are manual only while the relay is disconnected', () => {
-  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-worker-background.yml', 'utf8');
-  const aiManual = fs.readFileSync('.github/workflows/office-ai-task-worker.yml', 'utf8');
-  const aiLegacyManual = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
-  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-background.yml', 'utf8');
+test('Office AI worker is scheduled but fail-closed; legacy queue runners remain manual', () => {
+  const aiScheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
+  const queueBackground = fs.readFileSync('.github/workflows/office-task-queue-background.yml', 'utf8');
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  const queueLegacyManual = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
-  for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) {
+  const queueRecovery = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
+
+  assert.match(aiScheduled, /schedule:\\s*\\n\\s*- cron: ['"]\\*\\/15 \\* \\* \\* \\*['"]/);
+  assert.match(aiScheduled, /Verify Cloudflare worker readiness without claiming a task/);
+  assert.match(aiScheduled, /steps\\.preflight\\.outputs\\.ready == 'true'/);
+  assert.match(aiScheduled, /no task was claimed/);
+
+  for (const workflow of [queueBackground, queueManual, queueRecovery]) {
     assert.match(workflow, /workflow_dispatch:/);
+    assert.doesNotMatch(workflow, /schedule:/);
+    assert.match(workflow, /group: mdm1-office-task-queue/);
   }
-  for (const workflow of [aiScheduled, aiManual, aiLegacyManual, queueScheduled, queueManual, queueLegacyManual]) assert.doesNotMatch(workflow, /schedule:/);
-  assert.match(aiScheduled, /group: mdm1-office-ai-task-worker/);
-  assert.match(aiManual, /group: mdm1-office-ai-task-worker/);
-  assert.match(queueScheduled, /group: mdm1-office-task-queue/);
-  assert.match(queueManual, /group: mdm1-office-task-queue/);
 });
 
 test('official connector documentation distinguishes applied migrations from Edge Function deployment', () => {
