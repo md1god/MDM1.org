@@ -144,14 +144,14 @@ curl -X POST https://shift-agent.dido599999.workers.dev/agent/queue \
 | إرسال الرد بعد موافقتك | ✅ Resend من النطاق | — |
 | فحص الموقع + تقارير | ✅ Worker cron | — |
 | فحص صحة الموصلات | ✅ كل 6 ساعات | — |
-| نشر رد ForoBeta | — | ✅ منفّذ متصفح (انظر أسفل) |
+| نشر رد ForoBeta | — | يدوي فقط بعد موافقة المالك وتشغيل Workflow صريح |
 
 **Hugging Face Spaces:** وثائق HF الحالية تقول إن إنشاء Space حسابي جديد
 (Gradio/Docker) يتطلب خطة مدفوعة؛ المجاني للجديد Static فقط. لذلك لم يُبنَ
 Space. البديل المجاني المبني فعلًا: `.github/workflows/forum-executor.yml`
-(Playwright على عدّاءات GitHub المجانية للمستودع العام) يسحب الطابور وينشر
-بعد فحص التكرار، بجلسة مخزّنة في سرّActions ‏`FOROBETA_STORAGE_STATE_B64`
-(تصديرها بـ `scripts/make_storage_state.py`). بدون الجلسة يخرج بتحذير وينشر صفرًا.
+(Playwright على عدّاءات GitHub المجانية للمستودع العام) يدوي فقط؛ يشترط
+`owner_approved=true`، ويتيح `dry_run=true` للمعاينة بلا نشر. يستخدم جلسة
+`FOROBETA_STORAGE_STATE_B64` (تصديرها بـ `scripts/make_storage_state.py`).
 
 ## الأسرار (أسماء فقط، تُضبط تفاعليًا)
 
@@ -185,14 +185,12 @@ curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
   -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
 ```
 
-## التشغيل
+## التشغيل والنشر
 
-```bash
-cd shift-agent
-npx wrangler d1 migrations apply shift-agent-db --remote
-npm test
-npx wrangler deploy
-```
+- اختبارات العامل: `npm --prefix shift-agent test`.
+- النشر التلقائي عند تعديل `shift-agent/**` عبر `.github/workflows/deploy-cloudflare-workers.yml`.
+- يلزم ضبط Actions secret باسم `CLOUDFLARE_API_TOKEN` وActions variable باسم `CLOUDFLARE_ACCOUNT_ID`؛ إن غاب أحدهما يتخطى النشر ويظهر السبب بوضوح.
+- النشر اليدوي الاحتياطي: `npx wrangler d1 migrations apply shift-agent-db --remote && npx wrangler deploy` من مجلد `shift-agent`.
 
 ## ما ينقص بصراحة
 
@@ -203,4 +201,4 @@ npx wrangler deploy
 - رابط PayPal الشهري 9 USD موجود ومُختبر (انظر أعلى الملف)؛ زر الصفحة يعتمد على ضبط `SITECHECK_PAYPAL_URL`.
 - Workana/Reddit قد يرفضان قراءة الخادم؛ الحل عبر المتصفح وليس Worker.
 - نشر ForoBeta يحتاج جلسة: صدّرها مرة (`scripts/make_storage_state.py`) وضعها سرّ Actions.
-- الـWorker لا يستطيع النشر في ForoBeta بنفسه (لا متصفح)؛ المنفّذ هو Actions executor.
+- لا يوجد نشر تلقائي: يلزم زر موافقة المالك ثم تشغيل Workflow يدوي مع `owner_approved=true`.
