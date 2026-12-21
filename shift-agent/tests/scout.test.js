@@ -134,7 +134,7 @@ test('the daily approved-reply cap turns new requests into drafts, not queue ite
   assert.equal(run.queued, 0);
   const lead = [...store.leads.values()][0];
   assert.equal(lead.status, 'drafted');
-  assert.match(lead.reason, /daily auto-reply limit/);
+  assert.match(lead.reason, /daily approved-reply limit/);
 });
 
 test('an already answered thread is never queued twice', async () => {
