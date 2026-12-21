@@ -631,11 +631,11 @@ test('office-relay deployment pins its own project and preserves function-level 
   assert.match(workflow, /SUPABASE_PUBLISHABLE_KEY/);
 });
 
-test('Office AI worker is scheduled but fail-closed; legacy queue runners remain manual', () => {
+test('Office AI worker and deterministic queue are scheduled but fail-closed; recovery runners remain manual', () => {
   const aiScheduled = fs.readFileSync('.github/workflows/office-ai-task-worker-scheduled.yml', 'utf8');
   const queueBackground = fs.readFileSync('.github/workflows/office-task-queue-background.yml', 'utf8');
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
-  const queueRecovery = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
+  const queueScheduled = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
 
   assert.ok(aiScheduled.includes("schedule:"));
   assert.ok(aiScheduled.includes("cron: '7/15 * * * *'"));
@@ -643,7 +643,14 @@ test('Office AI worker is scheduled but fail-closed; legacy queue runners remain
   assert.ok(aiScheduled.includes("steps.preflight.outputs.ready == 'true'"));
   assert.ok(aiScheduled.includes("no task was claimed"));
 
-  for (const workflow of [queueBackground, queueManual, queueRecovery]) {
+  assert.ok(queueScheduled.includes("schedule:"));
+  assert.ok(queueScheduled.includes("cron: '*/5 * * * *'"));
+  assert.ok(queueScheduled.includes("OFFICE_QUEUE_AUTO_RUN_ENABLED"));
+  assert.ok(queueScheduled.includes('No task was claimed or external message sent.'));
+  assert.ok(queueScheduled.includes('fail-closed'));
+  assert.match(queueScheduled, /group: mdm1-office-task-queue/);
+
+  for (const workflow of [queueBackground, queueManual]) {
     assert.match(workflow, /workflow_dispatch:/);
     assert.doesNotMatch(workflow, /schedule:/);
     assert.match(workflow, /group: mdm1-office-task-queue/);
