@@ -61,6 +61,10 @@ KV نهائي الاتساق (eventual) فلا يضمن ذلك؛ أما
 `wrangler secret put WHATSAPP_PHONE_NUMBER_ID`
 (واختياريًا كمتغيرات غير سرية: `OFFICE_TELEGRAM_CHAT_ID`، `OFFICE_WHATSAPP_TO`)
 
+## النشر التلقائي
+
+عند تعديل ملفات `shift-agent/**` أو `office-relay-worker/**` يعمل Workflow موحد لاختبار العاملين وتطبيق D1 migrations ثم نشرهما. يحتاج GitHub Actions secret `CLOUDFLARE_API_TOKEN` وvariable `CLOUDFLARE_ACCOUNT_ID`. إذا غاب أحدهما يتخطى النشر ولا يطبع أي قيمة سرية. أسرار التطبيق نفسها تظل في Cloudflare Worker secrets.
+
 ## التشغيل والنشر
 
 ```bash
