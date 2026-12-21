@@ -8,6 +8,8 @@ on:
       - 'tests/**'
       - 'Explorer/**'
       - 'edge/**'
+      - 'office-relay-worker/**'
+      - 'scripts/office_ai_worker.py'
       - '.github/workflows/repo-security-tests.yml'
   pull_request:
     paths:
@@ -32,8 +34,13 @@ jobs:
         with:
           node-version: 22
 
-      - name: Run app safety-gate regression tests
-        run: python3 -m unittest discover -s tests -p 'add_app_gates_test.py' -v
+      - name: Run Office worker and app safety-gate regression tests
+        run: |
+          python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
+          python3 -m unittest discover -s tests -p 'add_app_gates_test.py' -v
+
+      - name: Test the Cloudflare Office Relay Worker
+        run: npm --prefix office-relay-worker test
 
       - name: Run root security regression tests
         run: >-
@@ -42,6 +49,7 @@ jobs:
           tests/services-order-path.test.js
           tests/office-night-shift-workflow.test.js
           tests/autofix-workflow.test.js
+          tests/office-ai-worker-schedule.test.js
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
