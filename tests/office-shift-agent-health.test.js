@@ -13,6 +13,7 @@ const config = fs.readFileSync(path.join(root, 'shift-agent/wrangler.toml'), 'ut
 test('Office cloud monitor reads the live Shift Agent health endpoint', () => {
   assert.match(ui, /https:\/\/shift-agent\.dido599999\.workers\.dev\/health/);
   assert.match(ui, /shiftAgentPromise/);
+  assert.match(ui, /shift-agent\\.dido599999\\.workers\\.dev\\/public-summary/);
   assert.match(ui, /shiftAgent: shiftAgent/);
 });
 
