@@ -13,6 +13,16 @@ on:
         type: choice
         options: [auto, game, tool, improvement, scout]
         default: auto
+      approve_prs:
+        description: 'Allow this manual run to open a review PR; never merge or publish automatically'
+        type: boolean
+        required: false
+        default: false
+      send_telegram:
+        description: 'Allow this manual run to send a Telegram summary'
+        type: boolean
+        required: false
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/office-night-shift.yml']
@@ -175,8 +185,8 @@ jobs:
       TARGET: ${{ needs.agent.outputs.target }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      OFFICE_SHIFT_AUTOCREATE_PR_APPROVED: ${{ vars.OFFICE_SHIFT_AUTOCREATE_PR_APPROVED }}
-      OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED: ${{ vars.OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED }}
+      OFFICE_SHIFT_AUTOCREATE_PR_APPROVED: ${{ inputs.approve_prs }}
+      OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED: ${{ inputs.send_telegram }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
