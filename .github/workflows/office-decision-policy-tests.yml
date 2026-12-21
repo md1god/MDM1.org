@@ -59,7 +59,7 @@ jobs:
       - name: Test Office end-to-end task and department safeguards
         run: node --test tests/office-e2e-hardening.test.js
       - name: Test provider health, vault and account link
-        run: node --test tests/office-provider-health.test.js tests/office-account-link-and-vault.test.js tests/office-vault-persist.test.js
+        run: node --test tests/office-provider-health.test.js tests/office-account-link-and-vault.test.js tests/office-vault-persist.test.js tests/office-snapshot-restore.test.js
 
       - name: Committed bundle matches its sources
         run: node scripts/build-office-standalone.js && git diff --exit-code office/standalone-bundle.js
