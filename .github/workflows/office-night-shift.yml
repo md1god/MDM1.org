@@ -217,12 +217,16 @@ jobs:
               result="PR محسّن: $TARGET"
             fi
           elif { [ "$ROLE" = game ] || [ "$ROLE" = tool ]; } && [ -f "$in/docs/shift/app.json" ]; then
-            APP_JSON="$(cat "$in/docs/shift/app.json")" python3 scripts/add_app.py > /tmp/app.log 2>&1 && app_rc=0 || app_rc=$?
+            APP_JSON="$(cat "$in/docs/shift/app.json")" python3 scripts/add_app.py > /tmp/app.log 2>&1; app_rc=$?
             tail -3 /tmp/app.log
-            if [ "$app_rc" -ne 0 ]; then
-              note="رفض المصنع التطبيق الجديد (تحقق من التقرير). $note"
+            rejection="$(grep -m1 '^handed-over app rejected:' /tmp/app.log || true)"
+            if [ -n "$rejection" ]; then
+              note="رفض بوابة الأمان التطبيق ولم يُنشر: $rejection. $note"
               result="رفض المصنع"
-            elif [ -n "$(git status --porcelain)" ]; then
+            elif [ "$app_rc" -ne 0 ]; then
+              note="تعطل فحص التطبيق قبل النشر (exit $app_rc). $note"
+              result="فشل فحص المصنع"
+            elif [ -n "$(git status --porcelain -- apps data/apps.json sitemap-apps.xml robots.txt)" ]; then
               branch="shift/app-$(date -u +%Y%m%d-%H%M)"
               git checkout -q -b "$branch"
               git add -- apps data/apps.json sitemap-apps.xml robots.txt
@@ -231,6 +235,9 @@ jobs:
               url=$(gh pr create --base main --head "$branch" --title "[hold] shift: new $ROLE app" --body "${note:-no report}")
               git checkout -q "$GITHUB_SHA"
               result="PR تطبيق جديد ($ROLE)"
+            else
+              note="لم ينتج المصنع تطبيقًا جديدًا صالحًا للنشر. $note"
+              result="لا تغيير منشور"
             fi
           fi
           if git fetch -q origin shift/log 2>/dev/null; then git checkout -q -B shift/log FETCH_HEAD; else git checkout -q -B shift/log "$GITHUB_SHA"; fi
@@ -244,6 +251,7 @@ jobs:
             python3 scripts/shift_metrics.py --role "$ROLE" --result "$result" ${url:+--url "$url"} --report "$in/docs/shift/report.md" || echo "metrics update failed"
           fi
           git add -- docs/shift
+          if [ -f docs/shift/deferred-apps.md ]; then git add -f -- docs/shift/deferred-apps.md; fi
           git diff --cached --quiet || { git commit -q -m "shift: $ROLE report"; git push -q origin shift/log; }
           text="وردية المكتب ($ROLE)
           ${url:+للمراجعة: $url
