@@ -554,7 +554,7 @@ export default {
     const hour = at.getUTCHours();
     const day = at.getUTCDay();
 
-    // One cron trigger, routed by UTC time (see wrangler.toml).
+    // Cron triggers are routed by UTC time (see wrangler.toml).
     if (minute === 0 && hour % 4 === 0) {
       ctx.waitUntil(runScout(env, store).catch((e) => console.log(JSON.stringify({ evt: 'scout_failed', error: String((e && e.message) || e).slice(0, 200) }))));
     }
