@@ -43,6 +43,23 @@ test('every tool an agent can use exists in the runtime', () => {
   }
 });
 
+test('existing roles carry UX design and implementation skills without adding duplicate agents', () => {
+  const byId = Object.fromEntries(data.agents.map((a) => [a.id, a]));
+  assert.match(byId['product-manager'].skillsMd, /RTL/);
+  assert.match(byId['product-manager'].skillsMd, /WCAG 2\.2 AA/);
+  assert.match(byId['customization-dev'].skillsMd, /HTML دلالي/);
+  assert.match(byId['customization-dev'].skillsMd, /تقليل الحركة/);
+  assert.match(core, /بنية المعلومات ورحلات المستخدم/);
+  assert.match(core, /HTML دلالي ولوحة المفاتيح/);
+});
+
+test('the existing web research role qualifies leads with evidence and never contacts prospects', () => {
+  const byId = Object.fromEntries(data.agents.map((a) => [a.id, a]));
+  assert.match(byId['web-research-team'].skillsMd, /درجة تأهيل/);
+  assert.match(byId['web-research-team'].skillsMd, /لا تتواصل/);
+  assert.match(core, /تأهيل العميل والميزانية والحداثة وملاءمة الخدمة/);
+});
+
 test('the full roster is 19 base + 18 QA trios + special agents = 43', () => {
   const qaCount = (core.match(/qaAgent\('/g) || []).length;
   assert.equal(qaCount, 18, 'six departments x monitor/auditor/corrector');
