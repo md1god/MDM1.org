@@ -23,15 +23,19 @@ jobs:
 
           # The commercial-roadmap branch is stale only if its exact tip is
           # the reviewed PR #698 head and that PR is already merged.
-          roadmap_sha="$(gh api "repos/$REPO/branches/docs%2Foffice-commercial-roadmap" --jq .commit.sha)"
-          roadmap_pr="$(gh api "repos/$REPO/pulls/698")"
-          roadmap_merged="$(printf '%s' "$roadmap_pr" | jq -r .merged)"
-          open_refs="$(gh api "repos/$REPO/pulls?state=open&head=md1god:docs/office-commercial-roadmap" --jq length)"
-          if [ "$roadmap_sha" = "6e33f502cc925fb45f2b4cc01de60df6e02dec0f" ] && [ "$roadmap_merged" = "true" ] && [ "$open_refs" = "0" ]; then
-            gh api -X DELETE "repos/$REPO/git/refs/heads/docs%2Foffice-commercial-roadmap"
-            echo "Deleted docs/office-commercial-roadmap: exact reviewed head of merged PR #698, no open PR references it."
+          roadmap_sha="$(gh api "repos/$REPO/branches/docs%2Foffice-commercial-roadmap" --jq .commit.sha 2>/dev/null || true)"
+          if [ -z "$roadmap_sha" ]; then
+            echo "docs/office-commercial-roadmap is already absent."
           else
-            echo "::notice::Kept docs/office-commercial-roadmap: its tip or PR state changed."
+            roadmap_pr="$(gh api "repos/$REPO/pulls/698")"
+            roadmap_merged="$(printf '%s' "$roadmap_pr" | jq -r .merged)"
+            open_refs="$(gh api "repos/$REPO/pulls?state=open&head=md1god:docs/office-commercial-roadmap" --jq length)"
+            if [ "$roadmap_sha" = "6e33f502cc925fb45f2b4cc01de60df6e02dec0f" ] && [ "$roadmap_merged" = "true" ] && [ "$open_refs" = "0" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/docs%2Foffice-commercial-roadmap"
+              echo "Deleted docs/office-commercial-roadmap: exact reviewed head of merged PR #698, no open PR references it."
+            else
+              echo "::notice::Kept docs/office-commercial-roadmap: its tip or PR state changed."
+            fi
           fi
 
           # These two branches are stale snapshots: all their project files are
@@ -43,7 +47,11 @@ jobs:
             branch="${spec%%:*}"
             expected="${spec#*:}"
             encoded="${branch//\//%2F}"
-            actual="$(gh api "repos/$REPO/branches/$encoded" --jq .commit.sha)"
+            actual="$(gh api "repos/$REPO/branches/$encoded" --jq .commit.sha 2>/dev/null || true)"
+            if [ -z "$actual" ]; then
+              echo "$branch is already absent."
+              continue
+            fi
             open_refs="$(gh api "repos/$REPO/pulls?state=open&head=md1god:$branch" --jq length)"
             if [ "$actual" = "$expected" ] && [ "$open_refs" = "0" ]; then
               gh api -X DELETE "repos/$REPO/git/refs/heads/$encoded"
