@@ -38,12 +38,13 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "::notice::Cloudflare auto-deploy is ready but idle. Configure Actions secret CLOUDFLARE_API_TOKEN and variable CLOUDFLARE_ACCOUNT_ID."
+            echo "::error::Cloudflare deployment blocked: this workflow did not receive CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID."
             {
-              echo "## Cloudflare deployment not run"
-              echo "The worker tests passed, but deployment was skipped because CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured."
+              echo "## Cloudflare deployment FAILED — credentials unavailable"
+              echo "Worker tests may have passed, but no deployment was attempted. The required Cloudflare credential(s) were empty in this workflow run."
+              echo "Check repository, organization, and environment secret/variable scopes and access policies. Do not paste credential values into logs."
             } >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            exit 1
           fi
 
           npx --yes wrangler@4 d1 migrations apply shift-agent-db --remote --config shift-agent/wrangler.toml
