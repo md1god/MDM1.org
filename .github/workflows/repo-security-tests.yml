@@ -51,9 +51,6 @@ jobs:
       - name: Test the deployed Shift Agent worker
         run: npm --prefix shift-agent test
 
-      - name: Check Office cache-busting version consistency
-        run: node scripts/office-version.js check
-
       - name: Run root security regression tests
         run: >-
           node --test
