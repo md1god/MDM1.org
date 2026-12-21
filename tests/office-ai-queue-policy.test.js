@@ -799,7 +799,10 @@ test('Office scheduler self-heal can enable only the named safe cron workflows',
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-night-shift.yml"'));
   for (const name of ['office-shift.yml', 'office-asset-monitor.yml', 'office-security-audit.yml']) assert.ok(workflow.includes('ensure_active ".github/workflows/' + name + '"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/auto-fix-alerts.yml"'));
-  assert.ok(workflow.includes("github.event_name == 'workflow_run' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor'))"));
+  assert.ok(workflow.includes('Check for failed Office workflows on this exact main commit'));
+  assert.ok(workflow.includes('--commit "$TARGET_SHA" --status failure'));
+  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(workflow.includes("steps.failures.outputs.failed == 'yes'"));
   assert.ok(workflow.includes('gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main'));
 
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
