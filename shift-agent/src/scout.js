@@ -217,7 +217,7 @@ export async function scoutOnce({ store, now = new Date(), fetchers = sources, a
         threadId,
         text,
         lang: cls.lang,
-        status: status === 'queued' ? 'queued' : 'draft',
+        status: status === 'queued' ? 'queued' : status === 'needs_owner' ? 'needs_owner' : 'draft',
         createdAt: now.toISOString(),
       });
     }
