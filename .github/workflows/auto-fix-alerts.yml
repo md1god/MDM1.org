@@ -268,7 +268,7 @@ jobs:
           done < .autofix/changed.txt
       - name: Commit verified repair directly to main
         id: direct_commit
-        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'
+        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && steps.smoke.outputs.result != 'failed' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -303,7 +303,7 @@ jobs:
 
       - name: Open a PR with the reason (manual approval only)
         id: pr
-        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr == true
+        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && steps.smoke.outputs.result != 'failed' && inputs.open_pr == true
         run: |
           gh label create autofix --color 0E8A16 --description "Opened by the auto-fix workflow" 2>/dev/null || true
           branch="autofix/$(date -u +%Y%m%d-%H%M%S)"
