@@ -790,7 +790,7 @@ test('Office scheduler self-heal can enable only the named safe cron workflows',
   assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
   assert.ok(workflow.includes("cron: '*/10 * * * *'"), 'the watchdog must run every 10 minutes');
   assert.ok(workflow.includes('Cancel a stalled doctor agent without interrupting verification'));
-  assert.ok(workflow.includes('age -ge 1500'));
+  assert.ok(workflow.includes('[ "$age" -ge 1500 ]'));
   assert.ok(workflow.includes('Let the agent fix the scoped alerts'));
   assert.ok(workflow.includes('gh run cancel "$run_id" --repo "$REPO"'));
   assert.ok(workflow.includes('Recover missed scheduled worker ticks'));
