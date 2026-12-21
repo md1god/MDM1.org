@@ -119,7 +119,7 @@ test('a second run does not duplicate or re-draft the same requests', async () =
   assert.equal(store.replies.length, replies);
 });
 
-test('the daily auto-reply cap turns new requests into drafts, not queue items', async () => {
+test('the daily approved-reply cap turns new requests into drafts, not queue items', async () => {
   const store = new FakeStore();
   const day = toIsoDay(now);
   for (let i = 0; i < 5; i += 1) {
