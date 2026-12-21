@@ -1,0 +1,45 @@
+name: Cleanup verified obsolete branches
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-obsolete-branches.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete only branches proven to contain no unique work
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          # The roadmap branch is removable only while its README blob is
+          # byte-for-byte identical to main (the roadmap was already merged).
+          main_blob="$(gh api "repos/$REPO/contents/office/README.md" --jq .sha)"
+          roadmap_blob="$(gh api "repos/$REPO/contents/office/README.md?ref=docs%2Foffice-commercial-roadmap" --jq .sha)"
+          if [ "$main_blob" = "$roadmap_blob" ]; then
+            gh api -X DELETE "repos/$REPO/git/refs/heads/docs%2Foffice-commercial-roadmap"
+            echo "Deleted docs/office-commercial-roadmap (README identical to main)."
+          else
+            echo "::notice::Kept docs/office-commercial-roadmap because its README differs from main."
+          fi
+
+          # The explorer branch is removable only if it is strictly behind
+          # main and contributes zero unique commits.
+          explorer_sha="$(gh api "repos/$REPO/branches/explorer%2Fletter-systems-next" --jq .commit.sha)"
+          compare="$(gh api "repos/$REPO/compare/main...$explorer_sha")"
+          ahead="$(printf '%s' "$compare" | jq -r .ahead_by)"
+          status="$(printf '%s' "$compare" | jq -r .status)"
+          if [ "$ahead" = "0" ] && [ "$status" = "behind" ]; then
+            gh api -X DELETE "repos/$REPO/git/refs/heads/explorer%2Fletter-systems-next"
+            echo "Deleted explorer/letter-systems-next (zero unique commits; behind main)."
+          else
+            echo "::notice::Kept explorer/letter-systems-next because it is not a pure behind branch."
+          fi
