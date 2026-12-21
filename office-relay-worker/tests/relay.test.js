@@ -181,7 +181,6 @@ function makeEnv(db) {
     ALLOWED_EMAIL: OWNER_EMAIL,
     GROQ_DAILY_LIMIT: '3',
     OPENROUTER_DAILY_LIMIT: '200',
-    OFFICE_AI_OWNER_USER_ID: OWNER_ID,
     OFFICE_AI_WORKER_SECRET: 'worker-secret-placeholder'
   };
 }
