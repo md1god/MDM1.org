@@ -1,4 +1,6 @@
 name: MDM1 Office — scheduled worker recovery
+# Re-enable safe schedules; dispatch the doctor only for real failures or explicit requests.
+# Per-workflow concurrency and same-commit deduplication preserve pending failure recovery.
 
 on:
   schedule:
