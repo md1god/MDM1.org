@@ -1,3 +1,8 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
 test('service page is discoverable and has consistent public-service metadata', () => {
   const html = fs.readFileSync('services/index.html', 'utf8');
   assert.match(html, /name="robots" content="index,follow"/);
@@ -9,10 +14,6 @@ test('service page is discoverable and has consistent public-service metadata', 
   assert.match(html, /href="#orderForm"/);
 });
 
-'use strict';
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
 
 test('service landing page states an offer, a price and honest limits', () => {
   const html = fs.readFileSync('services/index.html', 'utf8');
