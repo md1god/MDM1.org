@@ -777,10 +777,12 @@ test('Office scheduler self-heal can enable only the two named cron workflows', 
   assert.ok(workflow.includes('select(.path =='), 'scheduler self-heal filters workflows by exact path');
   assert.ok(workflow.includes('.github/workflows/office-ai-task-worker-scheduled.yml'));
   assert.ok(workflow.includes('.github/workflows/office-night-shift.yml'));
+  assert.ok(workflow.includes('.github/workflows/auto-fix-alerts.yml'));
   assert.ok(workflow.includes('.github/workflows/office-task-queue-scheduled.yml') === false);
   assert.ok(workflow.includes('actions/workflows/${id}/enable'));
   assert.ok(workflow.includes('"$after" != "active"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-night-shift.yml"'));
+  assert.ok(workflow.includes('ensure_active ".github/workflows/auto-fix-alerts.yml"'));
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
 });
