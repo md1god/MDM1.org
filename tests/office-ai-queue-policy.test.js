@@ -777,7 +777,7 @@ test('cloud monitor follows the active background worker and exposes review stat
   assert.match(ui, /result\.taskStatus/);
 });
 
-test('Office scheduler self-heal can enable only the named cron workflows', () => {
+test('Office scheduler self-heal can enable only the named safe cron workflows', () => {
   const workflow = fs.readFileSync('.github/workflows/office-scheduler-self-heal.yml', 'utf8');
   assert.match(workflow, /workflow_run:\s*\n?\s*workflows:[\s\S]*Office decision policy tests/);
   assert.match(workflow, /actions: write/);
@@ -786,12 +786,15 @@ test('Office scheduler self-heal can enable only the named cron workflows', () =
   assert.ok(workflow.includes('.github/workflows/office-night-shift.yml'));
   assert.ok(workflow.includes('.github/workflows/auto-fix-alerts.yml'));
   assert.ok(workflow.includes('.github/workflows/office-task-queue-scheduled.yml'));
+  for (const name of ['office-shift.yml', 'office-asset-monitor.yml', 'office-security-audit.yml']) assert.ok(workflow.includes('.github/workflows/' + name));
+  assert.ok(!workflow.includes('.github/workflows/office-web-push.yml'), 'self-heal must not enable scheduled external notifications');
 
   assert.ok(workflow.includes('actions/workflows/${id}/enable'));
   assert.ok(workflow.includes('"$after" != "active"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-task-queue-scheduled.yml"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-night-shift.yml"'));
+  for (const name of ['office-shift.yml', 'office-asset-monitor.yml', 'office-security-audit.yml']) assert.ok(workflow.includes('ensure_active ".github/workflows/' + name + '"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/auto-fix-alerts.yml"'));
   assert.ok(workflow.includes("github.event_name == 'workflow_run' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor'))"));
   assert.ok(workflow.includes('gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main'));
