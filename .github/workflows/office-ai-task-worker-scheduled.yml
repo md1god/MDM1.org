@@ -1,6 +1,12 @@
 name: MDM1 Office — AI task worker (15-minute schedule)
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/office-ai-task-worker-scheduled.yml'
+      - 'scripts/office_ai_worker.py'
+      - 'tests/test_office_ai_worker.py'
   schedule:
     - cron: '7/15 * * * *'
   workflow_dispatch:
