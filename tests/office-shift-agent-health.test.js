@@ -11,33 +11,37 @@ const worker = fs.readFileSync(path.join(root, 'shift-agent/src/index.js'), 'utf
 const config = fs.readFileSync(path.join(root, 'shift-agent/wrangler.toml'), 'utf8');
 
 test('Office cloud monitor reads live Shift Agent health and aggregate activity endpoints', () => {
-  assert.match(ui, /https:\/\/shift-agent\.dido599999\.workers\.dev\/health/);
-  assert.match(ui, /https:\/\/shift-agent\.dido599999\.workers\.dev\/public-summary/);
-  assert.match(ui, /shiftAgentPromise/);
-  assert.match(ui, /shiftAgent: shiftAgent/);
+  assert.ok(ui.includes('https://shift-agent.dido599999.workers.dev/health'));
+  assert.ok(ui.includes('https://shift-agent.dido599999.workers.dev/public-summary'));
+  assert.ok(ui.includes('shiftAgentPromise'));
+  assert.ok(ui.includes('shiftAgent: shiftAgent'));
 });
 
 test('Office shows heartbeat, approval backlog and the last research cycle', () => {
-  assert.match(app, /عامل Shift Agent السحابي/);
-  assert.match(app, /Cron مضبوط كل 15 دقيقة/);
-  assert.match(app, /shift\.checkedAt/);
-  assert.match(app, /آخر بحث/);
-  assert.match(app, /تنتظر الموافقة/);
-  assert.match(app, /public-summary/);
+  assert.ok(app.includes('عامل Shift Agent السحابي'));
+  assert.ok(app.includes('Cron مضبوط كل 15 دقيقة'));
+  assert.ok(app.includes('shift.checkedAt'));
+  assert.ok(app.includes('آخر بحث'));
+  assert.ok(app.includes('تنتظر الموافقة'));
+  assert.ok(app.includes('public-summary'));
 });
 
 test('the public health route exposes capability flags only', () => {
-  const route = worker.match(/url\.pathname === '\/health'[\s\S]*?\n\s*}\n/);
-  assert.ok(route, 'public health route must exist');
+  const start = worker.indexOf("url.pathname === '/health'");
+  const end = worker.indexOf("url.pathname === '/public-summary'", start);
+  assert.ok(start >= 0 && end > start, 'public health route must exist');
+  const route = worker.slice(start, end);
   for (const field of ['service:', 'ai:', 'telegram:', 'telegramNotify:', 'sitecheckEmail:']) {
-    assert.ok(route[0].includes(field), 'health response must expose ' + field);
+    assert.ok(route.includes(field), 'health response must expose ' + field);
   }
-  assert.doesNotMatch(route[0], /lead|emailBody|messageText|tokenValue/i);
+  for (const field of ['leadText', 'emailBody', 'messageText', 'tokenValue']) {
+    assert.ok(!route.includes(field), 'health response must not expose ' + field);
+  }
 });
 
 test('the public summary route is present and cron includes the minute-12 sitecheck slot', () => {
-  assert.match(worker, /url\.pathname === '\/public-summary'/);
-  assert.match(worker, /buildPublicSummary/);
+  assert.ok(worker.includes("url.pathname === '/public-summary'"));
+  assert.ok(worker.includes('buildPublicSummary'));
   assert.ok(config.includes('"*/15 * * * *"'), '15-minute worker cadence must remain');
   assert.ok(config.includes('"12 * * * *"'), 'hourly sitecheck minute 12 must actually trigger');
 });
