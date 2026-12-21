@@ -13919,10 +13919,21 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           updatedAt: String(night.updated_at || ''),
           summary: String(night.summary || '')
         } : null;
-        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
-        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
+        var doctorRuns = Array.isArray(j && j.doctor_runs) ? j.doctor_runs : [];
+        var doctorRunsError = String(j && j.doctor_runs_error || '');
+        if (j && j.worker_runs_error) return {
+          ok: false, error: String(j.worker_runs_error), runs: [], doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError, nightShift: nightShift
+        };
+        return {
+          ok: true,
+          runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [],
+          doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError,
+          nightShift: nightShift
+        };
       })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], doctorRuns: [], doctorRunsError: '', nightShift: null }; });
     /* The Shift Agent is a separate Cloudflare Cron Worker. Its public health
        endpoint exposes capability booleans only, never lead or email content. */
     var shiftAgentHealthPromise = Promise.resolve()
@@ -14019,6 +14030,16 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         createdAt: firstScheduledRun.created_at,
         htmlUrl: firstScheduledRun.html_url
       } : null;
+      var doctorRuns = Array.isArray(runReply.doctorRuns) ? runReply.doctorRuns : [];
+      var latestDoctor = doctorRuns.length ? doctorRuns[0] : null;
+      var lastDoctorRun = latestDoctor ? {
+        id: latestDoctor.id,
+        status: latestDoctor.status,
+        conclusion: latestDoctor.conclusion,
+        event: latestDoctor.event,
+        createdAt: latestDoctor.created_at,
+        htmlUrl: latestDoctor.html_url
+      } : null;
       return {
         ok: true,
         tasks: rows,
@@ -14030,13 +14051,17 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         nightShift: runReply.nightShift || null,
         shiftAgent: shiftAgent,
         lastScheduledRun: lastScheduledRun,
+        lastDoctorRun: lastDoctorRun,
+        doctorRunsScanned: doctorRuns.length,
+        doctorRunsError: runReply.doctorRunsError || '',
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
         providerLabel: providerLabel,
         errors: {
           tasks: taskReply.error || '',
           state: stateReply.error || '',
-          runs: runReply.error || ''
+          runs: runReply.error || '',
+          doctorRuns: runReply.doctorRunsError || ''
         }
       };
     });
