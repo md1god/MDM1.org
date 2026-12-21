@@ -4,6 +4,13 @@ on:
   schedule:
     - cron: '7/15 * * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/office-ai-task-worker-scheduled.yml"
+      - "scripts/office_ai_worker.py"
+      - "office-relay-worker/src/index.js"
+      - "office-relay-worker/wrangler.toml"
 
 permissions:
   contents: read
