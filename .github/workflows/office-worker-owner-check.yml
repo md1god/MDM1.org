@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Verify a wrong owner id is rejected using the configured worker secret
         env:
-          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_RELAY_URL: https://office-relay.dido599999.workers.dev
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           INTENT_ID: ${{ github.event.inputs.intentId }}
           OFFICE_PUBLISHABLE_KEY: sb_publishable_fFnLwsu5bB3w-WRSsYoPWw_M3iLhDS-
