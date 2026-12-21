@@ -14,7 +14,6 @@ on:
       - '.github/workflows/office-security-audit.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
       - '.github/workflows/auto-fix-alerts.yml'
-      - '.github/workflows/office-scheduler-self-heal.yml'
   workflow_run:
     workflows:
       - 'Office decision policy tests'
