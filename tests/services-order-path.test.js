@@ -35,6 +35,21 @@ test('the PayPal payment link is a safe external link and the page asks for no c
   assert.match(html, /تُخصم من السعر النهائي/);
 });
 
+test('order intake qualifies the request and requires customer authorization without transmitting data', () => {
+  const html = fs.readFileSync('services/index.html', 'utf8');
+  const js = fs.readFileSync('services/order.js', 'utf8');
+  assert.match(html, /id="issueType"/);
+  assert.match(html, /id="timeline"/);
+  assert.match(html, /id="authorization" type="checkbox" required/);
+  assert.match(html, /لا ترسل كلمات مرور أو مفاتيح API/);
+  assert.match(js, /var issueType = val\('issueType'\)/);
+  assert.match(js, /var timeline = val\('timeline'\)/);
+  assert.match(js, /authorization\.checked/);
+  assert.match(js, /new URL\(site\)/);
+  assert.match(js, /encodeURIComponent\(body\)/);
+  assert.doesNotMatch(js, /fetch\(|localStorage|XMLHttpRequest/, 'the order is not sent or stored automatically');
+});
+
 test('order form prepares a mailto message and never posts customer data', () => {
   const html = fs.readFileSync('services/index.html', 'utf8');
   const js = fs.readFileSync('services/order.js', 'utf8');
