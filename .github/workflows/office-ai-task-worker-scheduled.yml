@@ -84,12 +84,24 @@ jobs:
           error = str(payload.get("error") or "")
           if status == 503 and "not configured" in error:
               output("ready", "false")
-              print("::notice::Cloudflare Office Relay is missing OFFICE_AI_WORKER_SECRET; no task was claimed.")
+              print("::notice::AI worker BLOCKED: Cloudflare Relay has no OFFICE_AI_WORKER_SECRET; no task was claimed.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("**AI worker readiness: BLOCKED** — Cloudflare worker secret is not configured.\\n")
           elif status == 401:
-              raise SystemExit("Cloudflare OFFICE_AI_WORKER_SECRET does not match the GitHub Actions secret.")
+              output("ready", "false")
+              print("::notice::AI worker BLOCKED: Cloudflare and GitHub worker secrets do not match; no task was claimed.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("**AI worker readiness: BLOCKED** — Cloudflare worker secret mismatch; no task was claimed.\\n")
+          elif status in (400, 404) and ("unknown action" in error.lower() or "unsupported action" in error.lower()):
+              output("ready", "false")
+              print("::notice::AI worker BLOCKED: live Relay does not yet expose the multi-account queue endpoint; deploy the updated Worker.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("**AI worker readiness: BLOCKED** — live Relay code is older than the multi-account worker.\\n")
           elif status == 200 and payload.get("ok") is True and isinstance(payload.get("users"), list):
               output("ready", "true")
               print("Cloudflare worker-secret preflight passed; enumerated isolated user queues without claiming tasks.")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+                  f.write("**AI worker readiness: READY** — authenticated multi-account queues enumerated without claiming tasks.\\n")
           else:
               raise SystemExit("Cloudflare worker preflight failed: HTTP %s %s" % (status, error[:160]))
           PY
