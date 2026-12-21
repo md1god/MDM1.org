@@ -22,11 +22,24 @@ jobs:
       - name: Test the owner-scoped text-only worker
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
+      - name: Load the canonical owner ID from the verified relay config
+        run: |
+          python3 - <<'PY'
+          import os
+          import tomllib
+          with open("office-relay-worker/wrangler.toml", "rb") as f:
+              owner = tomllib.load(f).get("vars", {}).get("OFFICE_AI_OWNER_USER_ID", "").strip()
+          if not owner:
+              raise SystemExit("Relay owner ID is missing.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write("OFFICE_AI_OWNER_USER_ID=" + owner + "\\n")
+          PY
+
       - name: Verify Cloudflare worker readiness without claiming a task
         id: preflight
         env:
           OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://office-relay.dido599999.workers.dev' }}
-          OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_AI_OWNER_USER_ID: ${{ env.OFFICE_AI_OWNER_USER_ID }}
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY || secrets.OPENCODE }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ }}
@@ -103,7 +116,7 @@ jobs:
         if: steps.preflight.outputs.ready == 'true'
         env:
           OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://office-relay.dido599999.workers.dev' }}
-          OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
+          OFFICE_AI_OWNER_USER_ID: ${{ env.OFFICE_AI_OWNER_USER_ID }}
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY || secrets.OPENCODE }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY || secrets.GROQ }}
