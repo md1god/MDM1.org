@@ -80,6 +80,15 @@ class AddAppGatesTest(unittest.TestCase):
             '<input id="t" type="text"><button id="b" type="button">أضف</button>'))
         self.assertTrue(rejected(thin))
 
+    def test_safe_data_attributes_are_allowed(self):
+        ok = base_spec(script_js="var e=document.getElementById('out');e.setAttribute('data-state','ready');")
+        self.assertFalse(rejected(ok))
+
+    def test_dangerous_setattribute_names_remain_blocked(self):
+        for attr in ("onclick", "src", "srcdoc", "formaction", "action", "data"):
+            with self.subTest(attr=attr):
+                bad = base_spec(script_js="document.getElementById('out').setAttribute('" + attr + "','x');")
+                self.assertTrue(rejected(bad))
     def test_storage_apis_are_rejected(self):
         bad = base_spec(script_js="localStorage.setItem('draft','1');")
         self.assertTrue(rejected(bad))
