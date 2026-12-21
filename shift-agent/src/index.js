@@ -152,6 +152,41 @@ async function sendDaily(env, store) {
   return { sent: sent.ok, skipped: sent.skipped || sent.error || '' };
 }
 
+async function buildPublicSummary(store) {
+  const [stats, runs, health] = await Promise.all([
+    store.stats(),
+    store.lastRuns(1),
+    store.listHealth(),
+  ]);
+  const last = Array.isArray(runs) && runs.length ? runs[0] : null;
+  return {
+    ok: true,
+    service: 'shift-agent',
+    stats: {
+      leads: Number(stats.leads) || 0,
+      needsOwner: Number(stats.needsOwner) || 0,
+      queued: Number(stats.queued) || 0,
+      posted: Number(stats.posted) || 0,
+      sites: Number(stats.sites) || 0,
+      checks: Number(stats.checks) || 0,
+      emailsDrafted: Number(stats.emailsDrafted) || 0,
+    },
+    lastScout: last ? {
+      at: String(last.at || ''),
+      found: Number(last.found) || 0,
+      drafted: Number(last.drafted) || 0,
+      queued: Number(last.queued) || 0,
+      needsOwner: Number(last.needs_owner) || 0,
+      hasErrors: !!String(last.errors || '').trim(),
+    } : null,
+    health: (Array.isArray(health) ? health : []).map((item) => ({
+      service: String(item.service || ''),
+      status: String(item.status || ''),
+      checkedAt: String(item.checked_at || ''),
+    })),
+  };
+}
+
 async function applyDecision(store, leadId, decision) {
   const lead = await store.getLead(leadId);
   if (!lead) return { ok: false, error: 'lead not found' };
@@ -364,6 +399,14 @@ export default {
       }, 200, origin);
     }
 
+    if (request.method === 'GET' && url.pathname === '/public-summary') {
+      try {
+        return json(await buildPublicSummary(store), 200, origin);
+      } catch (error) {
+        return json({ ok: false, service: 'shift-agent', error: 'summary_unavailable' }, 503, origin);
+      }
+    }
+
     if (request.method === 'GET' && url.pathname === '/sitecheck/verify') {
       return verifyPage(env, store, url.searchParams.get('token'));
     }
@@ -538,7 +581,7 @@ export default {
 };
 
 export const _internals = {
-  buildDailyReport, applyDecision, decideEmail, runScout, siteTick, weeklyTick, missingSecrets, sameSecret, hostFromUrl,
+  buildDailyReport, buildPublicSummary, applyDecision, decideEmail, runScout, siteTick, weeklyTick, missingSecrets, sameSecret, hostFromUrl,
 };
 
 export { missingSecrets, sameSecret };
