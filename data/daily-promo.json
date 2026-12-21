@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-20T13:07:47+00:00",
+ "updated": "2026-12-21T16:45:20+00:00",
  "items": [
   {
    "date": "2026-11-28",
@@ -1196,6 +1196,107 @@
    },
    "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
    "outreach": "مرحباً، أشارك أداة FacelessFlow لتخطيط فيديوهات طويلة بدون وجه، تعمل داخل المتصفح بلا خادم: قوالب سيناريو محسّنة للسيو، مخطط زمني على Canvas، محرر ترجمات، حفظ محلي وتصدير JSON. إن كان نشاطكم يعمل على هذا النوع من المحتوى، يمكنني تجهيز نسخة باسم نشاطكم مع تركيب وتدريب ودعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "slot": 1,
+   "url": "https://mdm1.org/apps/record-similarity-search.html",
+   "title": "أداة جدول بيانات تفاعلية للفرز والبحث وحساب التقارب",
+   "description": "حوّل بيانات JSON أو CSV إلى جدول تفاعلي قابل للتحرير مع فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.",
+   "image": "https://mdm1.org/images/og-card.jpg",
+   "posts": {
+    "x": "SimilarSheet: حوّل JSON أو CSV إلى جدول تفاعلي قابل للتحرير، مع فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية. https://mdm1.org/apps/record-similarity-search.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "SimilarSheet يحوّل بيانات JSON أو CSV إلى جدول تفاعلي قابل للتحرير: إدخال البيانات، ثم فرز وتصفية وبحث فوري، ثم ترتيب السجلات حسب التقارب داخل جلستك الحالية.\n\nhttps://mdm1.org/apps/record-similarity-search.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "عندك JSON أو CSV؟ حوّلها إلى جدول تفاعلي قابل للتحرير في SimilarSheet: فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.\n\nhttps://mdm1.org/apps/record-similarity-search.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "SimilarSheet يحوّل JSON أو CSV إلى جدول تفاعلي قابل للتحرير مع فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.\n\nhttps://mdm1.org/apps/record-similarity-search.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "بيانات JSON أو CSV؟ جدول تفاعلي قابل للتحرير فرز وتصفية وبحث فوري ترتيب السجلات حسب التقارب داخل جلستك الحالية\n\nhttps://mdm1.org/apps/record-similarity-search.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "SimilarSheet: تحويل JSON أو CSV إلى جدول تفاعلي قابل للتحرير، مع فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.\n\nhttps://mdm1.org/apps/record-similarity-search.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "على بروفايلي الشخصي u/mdm111000000 أشارك SimilarSheet: أداة تحوّل JSON أو CSV إلى جدول تفاعلي قابل للتحرير مع فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.",
+    "tiktok": {
+     "caption": "من JSON أو CSV إلى جدول تفاعلي قابل للتحرير: فرز وتصفية وبحث فوري وترتيب السجلات حسب التقارب داخل جلستك الحالية.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#SimilarSheet",
+      "#البحث_بالتقارب"
+     ],
+     "link": "https://mdm1.org/apps/record-similarity-search.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، لو لديك بيانات JSON أو CSV، يمكن تجهيز SimilarSheet باسم نشاطك مع تركيب وتدريب ودعم، لتحويلها إلى جدول تفاعلي للفرز والتصفية والبحث الفوري والترتيب حسب التقارب.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "slot": 2,
+   "url": "https://mdm1.org/apps/smart-shopping-list.html",
+   "title": "قائمة تسوق تعمل داخل المتصفح: إجمالي تلقائي وميزانية ومقارنة…",
+   "description": "أضف منتجاتك وأسعارها واحسب الإجمالي تلقائيًا، راقب ميزانيتك، قارن سعر الوحدة لاختيار العرض الأوفر، ونظّم مشترياتك حسب الأقسام واحفظ قوائمك محليًا للطباعة.",
+   "image": "https://mdm1.org/images/apps/apps-smart-shopping-list-card.png",
+   "posts": {
+    "x": "قائمة تسوق داخل المتصفح: أضف منتجاتك وأسعارها ليُحسب الإجمالي تلقائيًا، راقب ميزانيتك، قارن سعر الوحدة لاختيار العرض الأوفر، ونظّم مشترياتك حسب الأقسام مع ح https://mdm1.org/apps/smart-shopping-list.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "إذا كنت ترتب مشترياتك يدويًا، BudgetBasket قائمة تسوق تعمل داخل المتصفح تساعدك على التنظيم بخطوات واضحة. تستطيع إضافة المنتجات والأسعار ليظهر الإجمالي تلقائيًا، ومتابعة الميزانية أثناء الشراء، ومقارنة سعر الوحدة لاختيار العرض الأوفر. كما يمكنك تنظيم المشتريات حسب الأقسام، ثم حفظ القوائم محليًا واستعادتها لاحقًا للطباعة.\n\nhttps://mdm1.org/apps/smart-shopping-list.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "رتّب مشترياتك بسهولة مع BudgetBasket، قائمة تسوق تعمل داخل المتصفح. أضف المنتجات والأسعار وشاهد الإجمالي تلقائيًا، وراقب ميزانيتك أثناء التسوق. ويمكنك أيضًا مقارنة سعر الوحدة لاختيار العرض الأوفر، وتنظيم المشتريات حسب الأقسام، وحفظ قائمتك محليًا للطباعة.\n\nhttps://mdm1.org/apps/smart-shopping-list.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "BudgetBasket — قائمة تسوق تعمل داخل المتصفح: • إضافة منتجات وأسعار مع حساب الإجمالي تلقائيًا • متابعة الميزانية • مقارنة سعر الوحدة لاختيار العرض الأوفر • تنظيم المشتريات حسب الأقسام • حفظ القوائم محليًا واستعادتها للطباعة\n\nhttps://mdm1.org/apps/smart-shopping-list.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "قائمة تسوق تعمل داخل المتصفح تساعدك تنظم مشترياتك بسهولة. أضف المنتجات والأسعار ليظهر الإجمالي تلقائيًا، وراقب ميزانيتك، وقارن سعر الوحدة لاختيار العرض الأوفر. وبعدها رتّب مشترياتك حسب الأقسام واحفظ القائمة محليًا للطباعة.\n\nhttps://mdm1.org/apps/smart-shopping-list.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "BudgetBasket: قائمة تسوق تعمل داخل المتصفح. تتيح إضافة المنتجات والأسعار لحساب الإجمالي تلقائيًا، متابعة الميزانية، مقارنة سعر الوحدة لاختيار العرض الأوفر، تنظيم المشتريات حسب الأقسام، وحفظ القوائم محليًا واستعادتها للطباعة.\n\nhttps://mdm1.org/apps/smart-shopping-list.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "BudgetBasket قائمة تسوق تعمل داخل المتصفح. يمكنك إضافة المنتجات والأسعار ليظهر الإجمالي تلقائيًا، ومتابعة الميزانية، ومقارنة سعر الوحدة لاختيار العرض الأوفر. كما تدعم تنظيم المشتريات حسب الأقسام وحفظ القوائم محليًا للطباعة.",
+    "tiktok": {
+     "caption": "نظّم مشترياتك بقائمة تسوق داخل المتصفح: إجمالي تلقائي، متابعة الميزانية، مقارنة سعر الوحدة، وتنظيم حسب الأقسام مع حفظ محلي للطباعة.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#قائمة_تسوق",
+      "#تنظيم_المشتريات",
+      "#ميزانية",
+      "#BudgetBasket"
+     ],
+     "link": "https://mdm1.org/apps/smart-shopping-list.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، إذا كنت تريد تنظيم مشتريات نشاطك بشكل أوضح، لدي قائمة تسوق تعمل داخل المتصفح: تضيف المنتجات والأسعار ويظهر الإجمالي تلقائيًا مع متابعة الميزانية ومقارنة سعر الوحدة وحفظ القائمة محليًا للطباعة. إذا يناسبك أجهّز لك نسخة مخصصة باسم نشاطك.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-21",
+   "slot": 3,
+   "url": "https://mdm1.org/apps/image-format-converter.html",
+   "title": "محول صيغ الصور PNG وJPG وWebP مع ضغط وجودة محلي",
+   "description": "حوّل صورك بين صيغ PNG وJPG وWebP مباشرة في متصفحك، مع اختيار جودة الضغط ومعاينة الحجم قبل وبعد، وتنزيل فردي أو جماعي، دون رفع أي ملف إلى خادم.",
+   "image": "https://mdm1.org/images/apps/apps-image-format-converter-card.png",
+   "posts": {
+    "x": "حوّل صورك بين PNG وJPG وWebP مباشرة من المتصفح. اختر جودة الضغط، عاين الحجم قبل وبعد، ونزّل الصور فرديًا أو دفعة واحدة دون رفع أي ملف إلى خادم. https://mdm1.org/apps/image-format-converter.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "إذا كنت تتعامل مع صور بصيغ مختلفة، جرّب FormatSwap لتحويل الصور بين PNG وJPG وWebP مباشرة داخل المتصفح. يمكنك اختيار جودة الضغط، ومعاينة حجم الصورة قبل وبعد، ثم تنزيل الصور بشكل فردي أو جماعي، دون رفع ملفاتك إلى خادم.\n\nhttps://mdm1.org/apps/image-format-converter.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "تحتاج تحويل صورة من PNG إلى JPG أو WebP؟ مع FormatSwap تقدر تحوّل صورك بين PNG وJPG وWebP مباشرة من المتصفح. اختر جودة الضغط، شوف حجم الصورة قبل وبعد، ونزّلها بصورة فردية أو ضمن مجموعة، بدون رفع أي ملف إلى خادم.\n\nhttps://mdm1.org/apps/image-format-converter.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "أداة بسيطة لتحويل صيغ الصور: • تحويل بين PNG وJPG وWebP • اختيار جودة الضغط • معاينة الحجم قبل وبعد • تنزيل فردي أو جماعي كل ذلك مباشرة في المتصفح، دون رفع الملفات إلى خادم.\n\nhttps://mdm1.org/apps/image-format-converter.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "حوّل صورك بين PNG وJPG وWebP بسهولة من المتصفح. حدد جودة الضغط، عاين الحجم قبل وبعد، ثم نزّل صورك بشكل فردي أو جماعي بدون رفعها إلى أي خادم.\n\nhttps://mdm1.org/apps/image-format-converter.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "FormatSwap أداة ويب لتحويل الصور بين PNG وJPG وWebP داخل المتصفح. تدعم اختيار جودة الضغط، ومعاينة الحجم قبل وبعد، والتنزيل الفردي أو الجماعي، مع معالجة محلية دون رفع الملفات إلى خادم.\n\nhttps://mdm1.org/apps/image-format-converter.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "أشارك أداة بسيطة لتحويل صيغ الصور داخل المتصفح: تحويل بين PNG وJPG وWebP، مع اختيار جودة الضغط ومعاينة الحجم قبل وبعد، ثم تنزيل فردي أو جماعي. تعمل دون رفع الملفات إلى خادم.",
+    "tiktok": {
+     "caption": "حوّل صورك بين PNG وJPG وWebP من المتصفح مباشرة. اختر جودة الضغط، واعرف حجم الصورة قبل وبعد، ثم نزّلها فرديًا أو ضمن مجموعة بدون رفع الملفات.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#تحويل_الصور",
+      "#PNG",
+      "#JPG",
+      "#WebP",
+      "#أدوات_ويب"
+     ],
+     "link": "https://mdm1.org/apps/image-format-converter.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، إذا كنت تحتاج تحويل صور بين PNG وJPG وWebP مع التحكم بجودة الضغط ومعاينة الحجم قبل وبعد، أقدر أجهز لك نسخة مخصصة باسم نشاطك مع تركيب وتدريب ودعم.",
    "source": "ai",
    "telegram": {
     "owner": "skipped",
