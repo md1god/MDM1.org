@@ -10,6 +10,7 @@ on:
       - 'edge/**'
       - 'office/**'
       - 'office-relay-worker/**'
+      - 'shift-agent/**'
       - 'scripts/office_ai_worker.py'
       - '.github/workflows/repo-security-tests.yml'
   pull_request:
@@ -46,6 +47,9 @@ jobs:
       - name: Test the Cloudflare Office Relay Worker
         run: npm --prefix office-relay-worker test
 
+      - name: Test the deployed Shift Agent worker
+        run: npm --prefix shift-agent test
+
       - name: Check Office cache-busting version consistency
         run: node scripts/office-version.js check
 
@@ -58,6 +62,7 @@ jobs:
           tests/autofix-workflow.test.js
           tests/office-ai-worker-schedule.test.js
           tests/office-agent-roster.test.js
+          tests/office-shift-agent-health.test.js
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
