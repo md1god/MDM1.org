@@ -104,10 +104,10 @@ jobs:
           failed=0
           if gh run list --repo "$REPO" --branch main --status failure --limit 100 \
             --json databaseId,name,workflowName,createdAt,headSha,url > .autofix/failed-runs-all.json 2> .autofix/failed-runs.err; then
-            since_epoch=$(( $(date -u +%s) - 86400 ))
-            jq --argjson since "$since_epoch" '
+            current_sha=$(git rev-parse HEAD)
+            jq --arg sha "$current_sha" '
               [ .[]
-                | select((.createdAt | fromdateiso8601) >= $since)
+                | select(.headSha == $sha)
                 | select(.workflowName != "🛡️ Auto-fix alerts and failures")
               ]' .autofix/failed-runs-all.json > .autofix/failed-runs.json
             failed=$(jq 'length' .autofix/failed-runs.json)
