@@ -1348,8 +1348,33 @@
         return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
       })
       .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
-    return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
-      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
+    /* The Shift Agent is a separate Cloudflare Cron Worker. Its public health
+       endpoint exposes capability booleans only, never lead or email content. */
+    var shiftAgentPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('https://shift-agent.dido599999.workers.dev/health', { cache: 'no-store' });
+      })
+      .then(function (r) {
+        return r.ok ? r.json() : Promise.reject(new Error('Shift Agent HTTP ' + r.status));
+      })
+      .then(function (j) {
+        if (!j || j.service !== 'shift-agent') throw new Error('استجابة Shift Agent غير متوقعة');
+        return {
+          ok: j.ok === true,
+          ai: j.ai === true,
+          telegram: j.telegram === true,
+          telegramNotify: j.telegramNotify === true,
+          sitecheckEmail: j.sitecheckEmail === true,
+          checkedAt: new Date().toISOString()
+        };
+      })
+      .catch(function (e) {
+        return { ok: false, error: (e && e.message) || String(e), checkedAt: new Date().toISOString() };
+      });
+    return Promise.all([tasksPromise, statePromise, runsPromise, shiftAgentPromise]).then(function (all) {
+      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {}, shiftAgent = all[3] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
       var counts = { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0 };
       rows.forEach(function (t) {
@@ -1407,6 +1432,7 @@
         lastFailRun: runShape(lastFailRun),
         failStale: Boolean(failOlderThan24h && !failSuperseded),
         nightShift: runReply.nightShift || null,
+        shiftAgent: shiftAgent,
         lastScheduledRun: lastScheduledRun,
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
