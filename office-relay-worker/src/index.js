@@ -367,9 +367,16 @@ async function handleQueueRun(send, env, suppliedSecret) {
         status = 'archived';
         result = { action, ok: true, note: 'archived by queue runner' };
       } else if (action === 'notify') {
-        const delivery = await deliverNotification(payload, env);
-        status = delivery.ok ? 'done' : 'failed';
-        result = { action, ok: delivery.ok, channel: delivery.channel, error: delivery.error || null };
+        // Scheduled queue execution must never send a message without an
+        // explicit owner approval recorded on the queued payload.
+        if (payload.approved !== true) {
+          status = 'failed';
+          result = { action, ok: false, error: 'explicit owner approval required; notification was not sent' };
+        } else {
+          const delivery = await deliverNotification(payload, env);
+          status = delivery.ok ? 'done' : 'failed';
+          result = { action, ok: delivery.ok, channel: delivery.channel, error: delivery.error || null };
+        }
       } else {
         counts.unknown++;
       }
