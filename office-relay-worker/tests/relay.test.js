@@ -349,7 +349,7 @@ test('AI worker reclaims stale leases and exhausts the retry limit', async () =>
   assert.equal(claimed.recovered, 1);
   assert.equal(claimed.exhausted, 1);
   assert.equal(claimed.tasks.length, 1);
-  assert.equal(claimed.tasks[0].taskRef, 'stale-retry');
+  assert.equal(claimed.tasks[0].task_ref, 'stale-retry');
   assert.equal(claimed.tasks[0].attempts, 2);
   assert.equal(env.DB.aiQueue.find((x) => x.id === 'stale-exhausted-id').status, 'failed');
   assert.equal(env.DB.aiQueue.find((x) => x.id === 'fresh-running-id').status, 'running');
