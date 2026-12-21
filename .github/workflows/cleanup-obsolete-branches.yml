@@ -8,38 +8,44 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read
 
 jobs:
   cleanup:
     runs-on: ubuntu-latest
     steps:
-      - name: Delete only branches proven to contain no unique work
+      - name: Delete only merged or fully superseded branches
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
 
-          # The roadmap branch is removable only while its README blob is
-          # byte-for-byte identical to main (the roadmap was already merged).
-          main_blob="$(gh api "repos/$REPO/contents/office/README.md" --jq .sha)"
-          roadmap_blob="$(gh api "repos/$REPO/contents/office/README.md?ref=docs%2Foffice-commercial-roadmap" --jq .sha)"
-          if [ "$main_blob" = "$roadmap_blob" ]; then
+          # The commercial-roadmap branch is stale only if its exact tip is
+          # the reviewed PR #698 head and that PR is already merged.
+          roadmap_sha="$(gh api "repos/$REPO/branches/docs%2Foffice-commercial-roadmap" --jq .commit.sha)"
+          roadmap_pr="$(gh api "repos/$REPO/pulls/698")"
+          roadmap_merged="$(printf '%s' "$roadmap_pr" | jq -r .merged)"
+          open_refs="$(gh api "repos/$REPO/pulls?state=open&head=md1god:docs/office-commercial-roadmap" --jq length)"
+          if [ "$roadmap_sha" = "6e33f502cc925fb45f2b4cc01de60df6e02dec0f" ] && [ "$roadmap_merged" = "true" ] && [ "$open_refs" = "0" ]; then
             gh api -X DELETE "repos/$REPO/git/refs/heads/docs%2Foffice-commercial-roadmap"
-            echo "Deleted docs/office-commercial-roadmap (README identical to main)."
+            echo "Deleted docs/office-commercial-roadmap: exact reviewed head of merged PR #698, no open PR references it."
           else
-            echo "::notice::Kept docs/office-commercial-roadmap because its README differs from main."
+            echo "::notice::Kept docs/office-commercial-roadmap: its tip or PR state changed."
           fi
 
-          # The explorer branch is removable only if it is strictly behind
-          # main and contributes zero unique commits.
-          explorer_sha="$(gh api "repos/$REPO/branches/explorer%2Fletter-systems-next" --jq .commit.sha)"
-          compare="$(gh api "repos/$REPO/compare/main...$explorer_sha")"
-          ahead="$(printf '%s' "$compare" | jq -r .ahead_by)"
-          status="$(printf '%s' "$compare" | jq -r .status)"
-          if [ "$ahead" = "0" ] && [ "$status" = "behind" ]; then
-            gh api -X DELETE "repos/$REPO/git/refs/heads/explorer%2Fletter-systems-next"
-            echo "Deleted explorer/letter-systems-next (zero unique commits; behind main)."
+          # The explorer branch was verified as zero-ahead/behind main.
+          explorer_sha="$(gh api "repos/$REPO/branches/explorer%2Fletter-systems-next" --jq .commit.sha 2>/dev/null || true)"
+          if [ -n "$explorer_sha" ]; then
+            compare="$(gh api "repos/$REPO/compare/main...$explorer_sha")"
+            ahead="$(printf '%s' "$compare" | jq -r .ahead_by)"
+            status="$(printf '%s' "$compare" | jq -r .status)"
+            if [ "$ahead" = "0" ] && [ "$status" = "behind" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/explorer%2Fletter-systems-next"
+              echo "Deleted explorer/letter-systems-next (zero unique commits; behind main)."
+            else
+              echo "::notice::Kept explorer/letter-systems-next because it is not a pure behind branch."
+            fi
           else
-            echo "::notice::Kept explorer/letter-systems-next because it is not a pure behind branch."
+            echo "explorer/letter-systems-next is already absent."
           fi
