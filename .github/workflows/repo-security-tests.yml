@@ -36,6 +36,7 @@ jobs:
         run: >-
           node --test
           tests/security-headers.test.js
+          tests/services-order-path.test.js
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
