@@ -28,6 +28,8 @@ test('no Office source file calls the GitHub API from the browser (asset centre 
   const ui = fs.readFileSync('office/standalone-ui.part.js', 'utf8');
   assert.match(ui, /\/data\/asset-status\.json/, 'the cloud monitor reads the committed report');
   assert.match(collector, /office-ai-task-worker-scheduled\.yml\/runs/, 'the collector fetches the scheduled AI worker runs server-side');
+  assert.match(collector, /auto-fix-alerts\.yml\/runs/, 'the collector fetches doctor runs server-side');
+  assert.ok(app.includes('lastDoctorRun') && app.includes('طبيب الأخطاء'), 'the monitor displays the doctor run status');
 });
 
 test('completed runs come first and worker runs are present in the committed report', () => {
@@ -38,12 +40,16 @@ test('completed runs come first and worker runs are present in the committed rep
     }
   }
   assert.ok(Array.isArray(report.worker_runs), 'worker_runs must be collected');
+  assert.ok(Array.isArray(report.doctor_runs), 'doctor_runs must be collected');
+  assert.equal(typeof report.doctor_runs_error, 'string');
   assert.ok(report.worker_runs.length > 0, 'worker_runs must not be empty');
   for (const run of report.worker_runs.slice(0, 10)) {
     assert.ok(run.id && run.status && run.created_at, 'each worker run needs id, status and created_at');
   }
   const times = report.worker_runs.map((r) => r.created_at).filter(Boolean);
   for (let i = 1; i < times.length; i++) assert.ok(times[i - 1] >= times[i], 'worker runs stay newest-first');
+  const doctorTimes = report.doctor_runs.map((r) => r.created_at).filter(Boolean);
+  for (let i = 1; i < doctorTimes.length; i++) assert.ok(doctorTimes[i - 1] >= doctorTimes[i], 'doctor runs stay newest-first');
 });
 
 test('deploy-time currency scrubbing exempts the functional asset files', () => {
