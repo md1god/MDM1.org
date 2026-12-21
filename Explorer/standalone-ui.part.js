@@ -1344,12 +1344,69 @@
           updatedAt: String(night.updated_at || ''),
           summary: String(night.summary || '')
         } : null;
-        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
-        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
+        var doctorRuns = Array.isArray(j && j.doctor_runs) ? j.doctor_runs : [];
+        var doctorRunsError = String(j && j.doctor_runs_error || '');
+        if (j && j.worker_runs_error) return {
+          ok: false, error: String(j.worker_runs_error), runs: [], doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError, nightShift: nightShift
+        };
+        return {
+          ok: true,
+          runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [],
+          doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError,
+          nightShift: nightShift
+        };
       })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
-    return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
-      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], doctorRuns: [], doctorRunsError: '', nightShift: null }; });
+    /* The Shift Agent is a separate Cloudflare Cron Worker. Its public health
+       endpoint exposes capability booleans only, never lead or email content. */
+    var shiftAgentHealthPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('https://shift-agent.dido599999.workers.dev/health', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Shift Agent HTTP ' + r.status)); })
+      .then(function (j) {
+        if (!j || j.service !== 'shift-agent') throw new Error('استجابة Shift Agent غير متوقعة');
+        return j;
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var shiftAgentSummaryPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('https://shift-agent.dido599999.workers.dev/public-summary', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Shift Agent summary HTTP ' + r.status)); })
+      .then(function (j) {
+        if (!j || j.service !== 'shift-agent') throw new Error('ملخص Shift Agent غير متوقع');
+        return j;
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var shiftAgentPromise = Promise.all([shiftAgentHealthPromise, shiftAgentSummaryPromise])
+      .then(function (parts) {
+        var h = parts[0] || {}, summary = parts[1] || {};
+        return {
+          ok: h.ok === true,
+          ai: h.ai === true,
+          telegram: h.telegram === true,
+          telegramNotify: h.telegramNotify === true,
+          sitecheckEmail: h.sitecheckEmail === true,
+          checkedAt: new Date().toISOString(),
+          stats: summary.stats || {},
+          lastScout: summary.lastScout || null,
+          healthChecks: Array.isArray(summary.health) ? summary.health : [],
+          summaryOk: summary.ok === true,
+          summaryError: summary.error || ''
+        };
+      })
+      .catch(function (e) {
+        return { ok: false, error: (e && e.message) || String(e), checkedAt: new Date().toISOString(), stats: {}, lastScout: null, summaryOk: false };
+      });
+    return Promise.all([tasksPromise, statePromise, runsPromise, shiftAgentPromise]).then(function (all) {
+      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {}, shiftAgent = all[3] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
       var counts = { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0 };
       rows.forEach(function (t) {
@@ -1398,6 +1455,16 @@
         createdAt: firstScheduledRun.created_at,
         htmlUrl: firstScheduledRun.html_url
       } : null;
+      var doctorRuns = Array.isArray(runReply.doctorRuns) ? runReply.doctorRuns : [];
+      var latestDoctor = doctorRuns.length ? doctorRuns[0] : null;
+      var lastDoctorRun = latestDoctor ? {
+        id: latestDoctor.id,
+        status: latestDoctor.status,
+        conclusion: latestDoctor.conclusion,
+        event: latestDoctor.event,
+        createdAt: latestDoctor.created_at,
+        htmlUrl: latestDoctor.html_url
+      } : null;
       return {
         ok: true,
         tasks: rows,
@@ -1407,14 +1474,19 @@
         lastFailRun: runShape(lastFailRun),
         failStale: Boolean(failOlderThan24h && !failSuperseded),
         nightShift: runReply.nightShift || null,
+        shiftAgent: shiftAgent,
         lastScheduledRun: lastScheduledRun,
+        lastDoctorRun: lastDoctorRun,
+        doctorRunsScanned: doctorRuns.length,
+        doctorRunsError: runReply.doctorRunsError || '',
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
         providerLabel: providerLabel,
         errors: {
           tasks: taskReply.error || '',
           state: stateReply.error || '',
-          runs: runReply.error || ''
+          runs: runReply.error || '',
+          doctorRuns: runReply.doctorRunsError || ''
         }
       };
     });

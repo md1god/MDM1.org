@@ -868,9 +868,9 @@
       { id: 'executive-assistant', name: 'السكرتيرة التنفيذية', englishName: 'Executive Assistant', avatar: '📋', department: 'الإدارة التنفيذية', zone: 'executive', roleMd: 'تدير أجندة المدير وتنسق بين الأقسام.', skillsMd: '- التنسيق\n- إعداد النشرات', allowedTools: ['calendar'], requiresApprovalFor: ['external_action'] },
       { id: 'hr-manager', name: 'مديرة الموارد البشرية', englishName: 'HR Manager', avatar: '👩‍💼', department: 'الموارد البشرية', zone: 'hr-training', roleMd: 'تتابع أداء الفريق والتوسع.', skillsMd: '- التوظيف\n- تقييم الأداء', allowedTools: ['hr'], requiresApprovalFor: ['hire_agent'] },
       { id: 'accountant', name: 'المحاسبة المالية', englishName: 'Financial Accountant', avatar: '💰', department: 'المالية', zone: 'finance-security', roleMd: 'تحلل التكاليف والأرباح.', skillsMd: '- الميزانية\n- التسعير', allowedTools: ['ledger'], requiresApprovalFor: ['payment'] },
-      { id: 'marketing-lead', name: 'مسؤول التسويق', englishName: 'Marketing Lead', avatar: '📣', department: 'التسويق', zone: 'marketing', roleMd: 'يبني الحملات ورسائل العملاء.', skillsMd: '- الحملات\n- المحتوى', allowedTools: ['publish'], requiresApprovalFor: ['publish_marketing'] },
+      { id: 'marketing-lead', name: 'مسؤول التسويق', englishName: 'Marketing Lead', avatar: '📣', department: 'التسويق', zone: 'marketing', roleMd: 'يبني الحملات ورسائل العملاء.', skillsMd: '- Direct Response: AIDA / PAS\n- تخطيط الحملات ومؤشرات ROAS / CPA\n- مسودات المحتوى فقط؛ النشر والإنفاق بموافقة المدير', allowedTools: ['publish'], requiresApprovalFor: ['publish_marketing'] },
       { id: 'security-officer', name: 'مسؤول الأمان', englishName: 'Security Officer', avatar: '🛡️', department: 'الأمان', zone: 'finance-security', roleMd: 'يقيّم المخاطر ويحمي البيانات.', skillsMd: '- تقييم المخاطر', allowedTools: ['audit'], requiresApprovalFor: ['external_action'] },
-      { id: 'web-research-team', name: 'فريق البحث والاستكشاف', englishName: 'Web Research Team', avatar: '🌐', department: 'البحث', zone: 'research-lab', roleMd: 'يرصد الفرص والأدوات.', skillsMd: '- البحث\n- التحليل', allowedTools: ['web_search'], requiresApprovalFor: [] },
+      { id: 'web-research-team', name: 'فريق البحث والاستكشاف', englishName: 'Web Research Team', avatar: '🌐', department: 'البحث', zone: 'research-lab', roleMd: 'يرصد الفرص والأدوات.', skillsMd: '- رصد مصادر عامة وتواريخها وروابطها\n- تقييم فرص السوق والبرمجيات\n- تأهيل العميل والميزانية والحداثة وملاءمة الخدمة\n- توثيق الدليل ودرجة الثقة؛ لا تواصل خارجي دون موافقة', allowedTools: ['web_search'], requiresApprovalFor: [] },
       { id: 'auditors-experts-devs', name: 'فريق التدقيق والتطوير', englishName: 'Auditors & Developers', avatar: '⚙️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', roleMd: 'يقيّم الجدوى التقنية ويبني الحلول.', skillsMd: '- التدقيق\n- التطوير', allowedTools: ['code', 'code_audit', 'architecture_review', 'priority_execution'], requiresApprovalFor: ['deploy'] },
       { id: 'ai-trainer', name: 'المدربة', englishName: 'AI Trainer', avatar: '🎓', department: 'التدريب', zone: 'hr-training', roleMd: 'تقيّم الأداء وتطور المهارات.', skillsMd: '- KPI\n- التدريب', allowedTools: ['kpi'], requiresApprovalFor: [] },
       { id: 'general-manager', name: 'المدير العام', englishName: 'General Manager', avatar: '🧭', department: 'الإدارة التنفيذية', zone: 'executive', reportsTo: 'ceo', roleMd: 'يجمع تقارير الأقسام ويرتب الأولويات ولا ينفذ إجراءات حساسة دون موافقة المدير.', skillsMd: '- التقارير التنفيذية\n- تنسيق المهام', allowedTools: ['manage_daily_brief', 'track_tasks'], requiresApprovalFor: ['allocate_budget', 'approve_contract', 'send_external_email'] },
@@ -878,12 +878,12 @@
       { id: 'sales-customer-success', name: 'مسؤول المبيعات وخدمة العملاء', englishName: 'Sales & Customer Success', avatar: '🤝', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'general-manager', roleMd: 'يتابع فرص البيع ويعد مسودات متابعة العملاء دون إرسال أو خصم أو التزام تعاقدي.', skillsMd: '- تأهيل العملاء\n- مسودات المتابعة', allowedTools: ['market_research', 'draft_ad_copy', 'track_tasks'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
       { id: 'legal-advisor', name: 'المستشار القانوني والامتثال', englishName: 'Legal & Compliance Advisor', avatar: '⚖️', department: 'الشؤون القانونية والامتثال', zone: 'legal', reportsTo: 'ceo', roleMd: 'يراجع المستندات مبدئيًا ويرصد المخاطر؛ لا يعتمد العقود ولا يقدم رأيًا قانونيًا نهائيًا.', skillsMd: '- مراجعة العقود\n- رصد المخاطر', allowedTools: ['market_research'], requiresApprovalFor: ['sign_contract', 'send_legal_notice', 'file_legal_document'] },
       { id: 'operations-manager', name: 'مدير العمليات', englishName: 'Operations Manager', avatar: '⚙️', department: 'العمليات والتنفيذ', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الطلبات إلى عمليات واضحة، SOP، ومؤشرات تنفيذ.', skillsMd: '- SOP\n- مسارات العمل\n- تتبع التنفيذ', allowedTools: ['track_tasks', 'manage_daily_brief', 'draft_sop', 'process_map', 'bottleneck_analysis'], requiresApprovalFor: ['external_action', 'deploy', 'allocate_budget'] },
-      { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج\n- قصص المستخدم\n- معايير القبول', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
+      { id: 'product-manager', name: 'مدير المنتج', englishName: 'Product Manager', avatar: '🧭', department: 'المنتج والتخطيط', zone: 'executive', reportsTo: 'general-manager', roleMd: 'يحول الهدف إلى متطلبات، قصص مستخدم، معايير قبول، وخارطة طريق.', skillsMd: '- متطلبات المنتج وقصص المستخدم ومعايير القبول\n- بنية المعلومات ورحلات المستخدم والإجراء الأساسي لكل شاشة\n- حالات التحميل والفراغ والخطأ والنجاح\n- RTL/LTR والتجاوب وإتاحة WCAG 2.2 AA', allowedTools: ['market_research', 'track_tasks', 'draft_product_requirements', 'draft_user_story', 'acceptance_criteria', 'product_roadmap'], requiresApprovalFor: ['external_action', 'deploy', 'publish_marketing'] },
       { id: 'data-analyst', name: 'محلل البيانات', englishName: 'Data Analyst', avatar: '📊', department: 'البيانات والتحليل', zone: 'research-lab', reportsTo: 'general-manager', roleMd: 'يفحص جودة البيانات ويبني مؤشرات واضحة دون اختراع أرقام.', skillsMd: '- جودة البيانات\n- KPI\n- تحليل مقارنات', allowedTools: ['read_spreadsheet', 'export_report_csv', 'track_tasks', 'data_quality_check', 'kpi_dashboard', 'cohort_analysis'], requiresApprovalFor: ['external_action', 'write_spreadsheet'] },
       { id: 'customer-support-lead', name: 'قائد دعم العملاء', englishName: 'Customer Support Lead', avatar: '🎧', department: 'دعم العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يفرز الطلبات، يتابع SLA، ويعد مسودات ردود دون إرسال.', skillsMd: '- فرز الطلبات\n- SLA\n- مسودات ردود', allowedTools: ['draft_reply', 'summarize_inbox', 'track_tasks', 'read_crm_sheet', 'support_triage', 'sla_tracker', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
       { id: 'demand-researcher', name: 'باحث طلبات', englishName: 'Demand Researcher', avatar: '🔎', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يرصد طلبات الخدمات المنشورة حديثًا المطابقة لأدوات الموقع ويسجل رابطها وتاريخها وميزانيتها وحالتها دون مراسلة أحد.', skillsMd: '- البحث في الأسواق\n- مطابقة الطلبات\n- التوثيق', allowedTools: ['market_research', 'web_search', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['external_action'] },
       { id: 'proposal-writer', name: 'كاتب عروض', englishName: 'Proposal Writer', avatar: '✍️', department: 'المبيعات وخدمة العملاء', zone: 'sales-support', reportsTo: 'sales-customer-success', roleMd: 'يكتب عرضًا مخصصًا لكل طلب من الأداة الحقيقية الموجودة، بنطاق وتسليم وسعر مبدئي، ولا يرسله ولا يعِد بميزة غير موجودة.', skillsMd: '- صياغة العروض\n- تحديد النطاق\n- التسعير المبدئي', allowedTools: ['draft_ad_copy', 'draft_email', 'market_research', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['send_customer_message', 'send_external_email', 'offer_discount'] },
-      { id: 'customization-dev', name: 'مطور تخصيص', englishName: 'Customization Developer', avatar: '🛠️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'auditors-experts-devs', roleMd: 'ينفذ تخصيص العميل على أدوات الموقع بأصغر تعديل صحيح مع اختبارات وفتح PR، ولا يدمج أو ينشر دون موافقة المالك.', skillsMd: '- قراءة الكود\n- تعديلات صغيرة\n- PR باختبارات', allowedTools: ['code', 'code_audit', 'read_repo', 'propose_patch_via_pr', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['deploy', 'external_action'] }
+      { id: 'customization-dev', name: 'مطور تخصيص', englishName: 'Customization Developer', avatar: '🛠️', department: 'الهندسة والتدقيق', zone: 'engineering-audit', reportsTo: 'auditors-experts-devs', roleMd: 'ينفذ تخصيص العميل على أدوات الموقع بأصغر تعديل صحيح مع اختبارات وفتح PR، ولا يدمج أو ينشر دون موافقة المالك.', skillsMd: '- تنفيذ أصغر تعديل صحيح مع اختبارات\n- استخدام مكونات ومتغيرات التصميم القائمة\n- RTL/LTR والتجاوب والتباين والتسلسل البصري\n- HTML دلالي ولوحة المفاتيح والتركيز وتقليل الحركة\n- عدم إضافة مكتبات أو خطوط أو طلبات شبكة بلا حاجة', allowedTools: ['code', 'code_audit', 'read_repo', 'propose_patch_via_pr', 'track_tasks', 'knowledge_base_search'], requiresApprovalFor: ['deploy', 'external_action'] }
     ];
   }
 
@@ -3229,7 +3229,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261216pwa206';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261221pwa210';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -13919,12 +13919,69 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
           updatedAt: String(night.updated_at || ''),
           summary: String(night.summary || '')
         } : null;
-        if (j && j.worker_runs_error) return { ok: false, error: String(j.worker_runs_error), runs: [], nightShift: nightShift };
-        return { ok: true, runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [], nightShift: nightShift };
+        var doctorRuns = Array.isArray(j && j.doctor_runs) ? j.doctor_runs : [];
+        var doctorRunsError = String(j && j.doctor_runs_error || '');
+        if (j && j.worker_runs_error) return {
+          ok: false, error: String(j.worker_runs_error), runs: [], doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError, nightShift: nightShift
+        };
+        return {
+          ok: true,
+          runs: Array.isArray(j && j.worker_runs) ? j.worker_runs : [],
+          doctorRuns: doctorRuns,
+          doctorRunsError: doctorRunsError,
+          nightShift: nightShift
+        };
       })
-      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], nightShift: null }; });
-    return Promise.all([tasksPromise, statePromise, runsPromise]).then(function (all) {
-      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {};
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e), runs: [], doctorRuns: [], doctorRunsError: '', nightShift: null }; });
+    /* The Shift Agent is a separate Cloudflare Cron Worker. Its public health
+       endpoint exposes capability booleans only, never lead or email content. */
+    var shiftAgentHealthPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('https://shift-agent.dido599999.workers.dev/health', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Shift Agent HTTP ' + r.status)); })
+      .then(function (j) {
+        if (!j || j.service !== 'shift-agent') throw new Error('استجابة Shift Agent غير متوقعة');
+        return j;
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var shiftAgentSummaryPromise = Promise.resolve()
+      .then(function () {
+        var fetcher = (typeof nativeFetch === 'function') ? nativeFetch : window.fetch;
+        if (!fetcher) throw new Error('fetch unavailable');
+        return fetcher('https://shift-agent.dido599999.workers.dev/public-summary', { cache: 'no-store' });
+      })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Shift Agent summary HTTP ' + r.status)); })
+      .then(function (j) {
+        if (!j || j.service !== 'shift-agent') throw new Error('ملخص Shift Agent غير متوقع');
+        return j;
+      })
+      .catch(function (e) { return { ok: false, error: (e && e.message) || String(e) }; });
+    var shiftAgentPromise = Promise.all([shiftAgentHealthPromise, shiftAgentSummaryPromise])
+      .then(function (parts) {
+        var h = parts[0] || {}, summary = parts[1] || {};
+        return {
+          ok: h.ok === true,
+          ai: h.ai === true,
+          telegram: h.telegram === true,
+          telegramNotify: h.telegramNotify === true,
+          sitecheckEmail: h.sitecheckEmail === true,
+          checkedAt: new Date().toISOString(),
+          stats: summary.stats || {},
+          lastScout: summary.lastScout || null,
+          healthChecks: Array.isArray(summary.health) ? summary.health : [],
+          summaryOk: summary.ok === true,
+          summaryError: summary.error || ''
+        };
+      })
+      .catch(function (e) {
+        return { ok: false, error: (e && e.message) || String(e), checkedAt: new Date().toISOString(), stats: {}, lastScout: null, summaryOk: false };
+      });
+    return Promise.all([tasksPromise, statePromise, runsPromise, shiftAgentPromise]).then(function (all) {
+      var taskReply = all[0] || {}, stateReply = all[1] || {}, runReply = all[2] || {}, shiftAgent = all[3] || {};
       var rows = Array.isArray(taskReply.tasks) ? taskReply.tasks : [];
       var counts = { pending: 0, running: 0, needs_review: 0, done: 0, failed: 0 };
       rows.forEach(function (t) {
@@ -13973,6 +14030,16 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         createdAt: firstScheduledRun.created_at,
         htmlUrl: firstScheduledRun.html_url
       } : null;
+      var doctorRuns = Array.isArray(runReply.doctorRuns) ? runReply.doctorRuns : [];
+      var latestDoctor = doctorRuns.length ? doctorRuns[0] : null;
+      var lastDoctorRun = latestDoctor ? {
+        id: latestDoctor.id,
+        status: latestDoctor.status,
+        conclusion: latestDoctor.conclusion,
+        event: latestDoctor.event,
+        createdAt: latestDoctor.created_at,
+        htmlUrl: latestDoctor.html_url
+      } : null;
       return {
         ok: true,
         tasks: rows,
@@ -13982,14 +14049,19 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
         lastFailRun: runShape(lastFailRun),
         failStale: Boolean(failOlderThan24h && !failSuperseded),
         nightShift: runReply.nightShift || null,
+        shiftAgent: shiftAgent,
         lastScheduledRun: lastScheduledRun,
+        lastDoctorRun: lastDoctorRun,
+        doctorRunsScanned: doctorRuns.length,
+        doctorRunsError: runReply.doctorRunsError || '',
         scheduleRunsScanned: workflowRuns.length,
         lastSyncAt: stateReply.updated_at || null,
         providerLabel: providerLabel,
         errors: {
           tasks: taskReply.error || '',
           state: stateReply.error || '',
-          runs: runReply.error || ''
+          runs: runReply.error || '',
+          doctorRuns: runReply.doctorRunsError || ''
         }
       };
     });
