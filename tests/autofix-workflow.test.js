@@ -32,6 +32,7 @@ test('scheduled auto-fix runs cannot open PRs, merge, dismiss alerts or send Tel
   assert.ok(workflow.includes('vars.AUTOFIX_DISMISS') && workflow.includes('= "true"'));
   assert.ok(workflow.includes('actions/upload-artifact'));
   assert.ok(workflow.includes('if [ -s .autofix/alerts.err ]; then'), 'empty alert error file must not fail the doctor run');
+  assert.ok(workflow.includes('cat .autofix/failure.log 2>/dev/null || true'), 'an absent failure log must not fail an empty doctor run');
   assert.ok(workflow.includes("cron: '15 3,15 * * *'"), 'doctor schedule must remain twice daily');
   assert.ok(workflow.includes('workflow_dispatch:'));
   assert.ok(!workflow.includes('\n  push:\n'), 'doctor must be dispatched through the guarded self-heal path, not duplicate push triggers');
