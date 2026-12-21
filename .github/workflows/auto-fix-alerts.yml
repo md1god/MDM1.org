@@ -1,5 +1,5 @@
 name: 🛡️ Auto-fix alerts and failures
-# Scans CodeQL alerts twice daily (or manually). Scheduled runs prepare review artifacts only; self-heal dispatches a review-only pass after re-enabling.
+# Scans CodeQL alerts twice daily (or manually). Scheduled runs prepare review artifacts only; self-heal dispatches one guarded review-only run after re-enabling.
 # PR creation, merging, Telegram messages and alert dismissal require explicit manual-run approval.
 # AUTOFIX_AUTOMERGE=true is an additional repository-level merge gate.
 on:
