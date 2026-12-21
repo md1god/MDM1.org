@@ -14,7 +14,11 @@ test('Code Scanning API failures are visible and do not become a false zero-aler
 });
 
 test('the doctor collects failed workflows for the exact main commit and redacts diagnostics', () => {
-  assert.ok(workflow.includes('--branch main --commit "$GITHUB_SHA" --status failure'));
+  assert.ok(workflow.includes('--branch main --status failure --limit 100'));
+  assert.ok(workflow.includes('since_epoch=$(( $(date -u +%s) - 86400 ))'));
+  assert.ok(workflow.includes('fromdateiso8601'));
+  assert.ok(workflow.includes('select(.workflowName != "🛡️ Auto-fix alerts and failures")'));
+  assert.ok(workflow.includes('failed-runs-all.json'));
   assert.ok(workflow.includes('--json databaseId,name,workflowName,createdAt,headSha,url'));
   assert.ok(workflow.includes('gh run view "$run_id" --repo "$REPO" --log-failed'));
   assert.ok(workflow.includes('grep -Ei'));
