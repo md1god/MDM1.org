@@ -34,6 +34,25 @@ jobs:
             echo "::notice::Kept docs/office-commercial-roadmap: its tip or PR state changed."
           fi
 
+          # These two branches are stale snapshots: all their project files are
+          # already present on main; their only branch-only paths are the two
+          # duplicate AI-worker workflows removed during consolidation.
+          for spec in \
+            "fix/email-agent:2d03fbbe26e67abd1c8408e50ef11e828a15d53f" \
+            "shift/agent-factory:c0d8bb976fceb6fa5162f67ebc97a7b9fc95c6f4"; do
+            branch="${spec%%:*}"
+            expected="${spec#*:}"
+            encoded="${branch//\//%2F}"
+            actual="$(gh api "repos/$REPO/branches/$encoded" --jq .commit.sha)"
+            open_refs="$(gh api "repos/$REPO/pulls?state=open&head=md1god:$branch" --jq length)"
+            if [ "$actual" = "$expected" ] && [ "$open_refs" = "0" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$encoded"
+              echo "Deleted $branch: exact reviewed tip; all useful files are already on main."
+            else
+              echo "::notice::Kept $branch: its tip changed or an open PR still references it."
+            fi
+          done
+
           # The explorer branch was verified as zero-ahead/behind main.
           explorer_sha="$(gh api "repos/$REPO/branches/explorer%2Fletter-systems-next" --jq .commit.sha 2>/dev/null || true)"
           if [ -n "$explorer_sha" ]; then
