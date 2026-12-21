@@ -320,6 +320,7 @@ test('AI queue dedupes by taskRef and worker claim/finish needs the worker secre
 test('AI worker reclaims stale leases and exhausts the retry limit', async () => {
   const env = makeEnv();
   const stale = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const fresh = new Date().toISOString();
   env.DB.aiQueue.push(
     {
       id: 'stale-retry-id', user_id: OWNER_ID, task_ref: 'stale-retry',
@@ -330,6 +331,16 @@ test('AI worker reclaims stale leases and exhausts the retry limit', async () =>
       id: 'stale-exhausted-id', user_id: OWNER_ID, task_ref: 'stale-exhausted',
       agent_id: 'ceo', title: 'Stop retrying', description: 'Already exhausted',
       status: 'running', attempts: 3, result: null, created_at: stale, updated_at: stale
+    },
+    {
+      id: 'fresh-running-id', user_id: OWNER_ID, task_ref: 'fresh-running',
+      agent_id: 'ceo', title: 'Still active', description: 'Do not reclaim yet',
+      status: 'running', attempts: 1, result: null, created_at: fresh, updated_at: fresh
+    },
+    {
+      id: 'other-owner-id', user_id: OTHER_ID, task_ref: 'other-owner',
+      agent_id: 'ceo', title: 'Other account', description: 'Never touch another owner',
+      status: 'running', attempts: 1, result: null, created_at: stale, updated_at: stale
     }
   );
   const claimed = await json(await call(env, {
@@ -341,6 +352,8 @@ test('AI worker reclaims stale leases and exhausts the retry limit', async () =>
   assert.equal(claimed.tasks[0].taskRef, 'stale-retry');
   assert.equal(claimed.tasks[0].attempts, 2);
   assert.equal(env.DB.aiQueue.find((x) => x.id === 'stale-exhausted-id').status, 'failed');
+  assert.equal(env.DB.aiQueue.find((x) => x.id === 'fresh-running-id').status, 'running');
+  assert.equal(env.DB.aiQueue.find((x) => x.id === 'other-owner-id').status, 'running');
 });
 
 test('quota reserve/release track usage against the daily limit', async () => {
