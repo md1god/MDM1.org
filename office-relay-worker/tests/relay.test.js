@@ -343,6 +343,27 @@ test('AI queue dedupes by taskRef and worker claim/finish needs the worker secre
   assert.equal(first.ok, true);
   assert.equal(second.id, first.id);
   assert.equal(second.deduplicated, true);
+  const otherTask = await json(await call(env, {
+    action: 'queue_ai_add', taskRef: 'tsk-other', agentId: 'ceo', title: 'Other account task'
+  }, { token: 'other-token' }));
+  assert.equal(otherTask.ok, true);
+
+  const users = await json(await call(env, { action: 'queue_ai_users', limit: 50 }, {
+    headers: { 'x-office-ai-worker-secret': 'worker-secret-placeholder' }
+  }));
+  assert.deepEqual(new Set(users.users), new Set([OWNER_ID, OTHER_ID]));
+
+  const otherClaim = await json(await call(env, { action: 'queue_ai_claim', userId: OTHER_ID, limit: 1 }, {
+    headers: { 'x-office-ai-worker-secret': 'worker-secret-placeholder' }
+  }));
+  assert.equal(otherClaim.tasks.length, 1);
+  const otherFinish = await json(await call(env, {
+    action: 'queue_ai_finish', id: otherTask.id, userId: OTHER_ID, status: 'done',
+    result: { taskStatus: 'needs_review', text: 'other account draft' }
+  }, { headers: { 'x-office-ai-worker-secret': 'worker-secret-placeholder' } }));
+  assert.equal(otherFinish.ok, true);
+  const otherList = await json(await call(env, { action: 'queue_ai_list' }, { token: 'other-token' }));
+  assert.equal(otherList.tasks[0].status, 'done');
 
   const claimNoSecret = await call(env, { action: 'queue_ai_claim', ownerId: OWNER_ID, limit: 3 }, { headers: { 'x-office-ai-worker-secret': 'wrong' } });
   assert.equal(claimNoSecret.status, 401);
