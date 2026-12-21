@@ -1,16 +1,195 @@
 {
-  "generated_at": "2026-12-14T19:33:24Z",
+  "generated_at": "2026-12-21T14:34:19Z",
   "repo": "md1god/MDM1.org",
   "summary": {
-    "code_scanning_open": 0,
-    "branches_ahead": 0,
-    "open_prs": 0,
-    "failed_workflows": 0,
-    "monitor_issues": 0
+    "code_scanning_open": 11,
+    "branches_ahead": 7,
+    "open_prs": 4,
+    "failed_workflows": 3,
+    "monitor_issues": 1
   },
-  "code_scanning_open": [],
-  "branches_ahead": [],
-  "open_prs": [],
-  "failed_workflows": [],
-  "monitor_issues": []
+  "code_scanning_open": [
+    {
+      "number": 4993,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4992,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4991,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4990,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4989,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4988,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4987,
+      "rule": "js/insecure-randomness",
+      "severity": "high",
+      "path": "js/mdm1-3d.js",
+      "line": 2,
+      "created_at": "2026-12-18T05:32:20Z"
+    },
+    {
+      "number": 4985,
+      "rule": "js/incomplete-url-substring-sanitization",
+      "severity": "high",
+      "path": "shift-agent/tests/email.test.js",
+      "line": 200,
+      "created_at": "2026-12-17T08:46:16Z"
+    },
+    {
+      "number": 4984,
+      "rule": "js/functionality-from-untrusted-source",
+      "severity": "medium",
+      "path": "games/egypt-race-3d/index.html",
+      "line": 148,
+      "created_at": "2026-12-16T19:47:00Z"
+    },
+    {
+      "number": 4982,
+      "rule": "js/incomplete-url-substring-sanitization",
+      "severity": "high",
+      "path": "tests/office-social-growth.test.js",
+      "line": 79,
+      "created_at": "2026-12-16T16:37:10Z"
+    },
+    {
+      "number": 4981,
+      "rule": "js/incomplete-url-substring-sanitization",
+      "severity": "high",
+      "path": "tests/office-social-growth.test.js",
+      "line": 79,
+      "created_at": "2026-12-16T16:37:10Z"
+    }
+  ],
+  "branches_ahead": [
+    {
+      "name": "shift/log",
+      "ahead_by": 37,
+      "behind_by": 537
+    },
+    {
+      "name": "fix/email-agent",
+      "ahead_by": 2,
+      "behind_by": 469
+    },
+    {
+      "name": "shift/agent-factory",
+      "ahead_by": 2,
+      "behind_by": 473
+    },
+    {
+      "name": "dependabot/github_actions/actions/setup-python-7.1.0",
+      "ahead_by": 1,
+      "behind_by": 2
+    },
+    {
+      "name": "dependabot/github_actions/actions/upload-pages-artifact-5.0.1",
+      "ahead_by": 1,
+      "behind_by": 2
+    },
+    {
+      "name": "shift/app-20261220-2029",
+      "ahead_by": 1,
+      "behind_by": 7
+    },
+    {
+      "name": "shift/app-20261220-2357",
+      "ahead_by": 1,
+      "behind_by": 6
+    }
+  ],
+  "open_prs": [
+    {
+      "number": 697,
+      "title": "Bump actions/setup-python from 5.6.0 to 7.1.0",
+      "draft": false,
+      "created_at": "2026-12-21T08:56:07Z"
+    },
+    {
+      "number": 696,
+      "title": "Bump actions/upload-pages-artifact from 5.0.0 to 5.0.1",
+      "draft": false,
+      "created_at": "2026-12-21T08:55:58Z"
+    },
+    {
+      "number": 695,
+      "title": "[hold] shift: improve apps/nabd-flashcards.html",
+      "draft": false,
+      "created_at": "2026-12-20T23:57:35Z"
+    },
+    {
+      "number": 694,
+      "title": "[hold] shift: improve apps/nabd-flashcards.html",
+      "draft": false,
+      "created_at": "2026-12-20T20:29:23Z"
+    }
+  ],
+  "failed_workflows": [
+    {
+      "name": "🛡️ Auto-fix alerts and failures",
+      "branch": "main",
+      "conclusion": "failure",
+      "url": "https://github.com/md1god/MDM1.org/actions/runs/50782867147",
+      "updated_at": "2026-12-21T10:43:10Z"
+    },
+    {
+      "name": "Smoke test all apps",
+      "branch": "shift/app-20261220-2357",
+      "conclusion": "action_required",
+      "url": "https://github.com/md1god/MDM1.org/actions/runs/50697702482",
+      "updated_at": "2026-12-20T23:57:38Z"
+    },
+    {
+      "name": "Smoke test all apps",
+      "branch": "shift/app-20261220-2029",
+      "conclusion": "action_required",
+      "url": "https://github.com/md1god/MDM1.org/actions/runs/50676065501",
+      "updated_at": "2026-12-20T20:29:27Z"
+    }
+  ],
+  "monitor_issues": [
+    {
+      "number": 687,
+      "title": "🛡️ GitHub Monitor: repository health alert",
+      "updated_at": "2026-12-21T08:35:02Z",
+      "body": "# تقرير مراقبة المستودع — UNHEALTHY\nالفحص: 2026-12-21 08:34 UTC\nالتشغيل: https://github.com/md1god/MDM1.org/actions/runs/50761320875\n\n## GitHub Actions\n- فُحصت أحدث 100 عملية تشغيل، مع اعتماد أحدث نتيجة لكل Workflow وفرع.\n## Pull Requests\n- فُحصت 2 طلبات مفتوحة و12 نتيجة فحص.\n- لا توجد فحوص فاشلة في طلبات الدمج المفتوحة.\n## Office PWA\n- ملفات النسخة: 9/9؛ الإصدارات: 20261216pwa206.\n- جميع الملفات متطابقة.\n## الموقع المنشور\n- https://mdm1.org/: HTTP 200\n- https://mdm1.org/office/: HTTP 200\n\n## المشكلات\n- Workflow فشل في أحدث تشغيل: Office night shift | الفرع: main | https://github.com/md1god/MDM1.org/actions/runs/50742184262\n- Workflow فشل في أحدث تشغيل: Smoke test all apps | الفرع: shift/app-20261220-2357 | https://github.com/md1god/MDM1.org/actions/runs/50697702482\n- Workflow فشل في أحدث تشغيل: Smoke test all apps | الفرع: shift/app-20261220-2029 | https://github.com/md1god/MDM1.org/actions/runs/50676065501\n- Workflow فشل في أحدث تشغيل: 🛡️ Auto-fix alerts and failures | الفرع: main | https://github.com/md1god/MDM1.org/actions/runs/50668969012\n\n> رصد للقراءة فقط؛ لا يعدّل الملفات ولا يدمج طلبات الدمج ولا يغيّر بيانات المكتب."
+    }
+  ]
 }
