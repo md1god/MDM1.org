@@ -90,8 +90,8 @@ test('scout queues one public ForoBeta request, flags owner decisions, skips sal
   }];
   const run = await scoutOnce({ store, now, fetchers: fakeFetchers(items, hn), ai: null });
   assert.equal(run.found, 5);
-  assert.equal(run.queued, 1, 'only the clean ForoBeta request is auto-queued');
-  assert.equal(run.needsOwner, 2, 'KYC and $500 go to the owner');
+  assert.equal(run.queued, 0, 'the scout must never auto-queue a public reply');
+  assert.equal(run.needsOwner, 3, 'KYC, $500 and clean public replies all require owner approval');
   assert.equal(run.drafted, 4, 'every fitting request gets an honest draft');
 
   const queued = store.replies.find((r) => r.status === 'queued');
@@ -101,7 +101,7 @@ test('scout queues one public ForoBeta request, flags owner decisions, skips sal
 
   const leads = [...store.leads.values()];
   assert.equal(leads.filter((l) => l.status === 'skipped').length, 1, 'sales post skipped');
-  assert.equal(leads.filter((l) => l.status === 'needs_owner').length, 2);
+  assert.equal(leads.filter((l) => l.status === 'needs_owner').length, 3);
   assert.ok(leads.some((l) => l.status === 'drafted' && l.source === 'hn'));
 });
 
