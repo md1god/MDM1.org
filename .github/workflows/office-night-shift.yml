@@ -1,5 +1,5 @@
 # Unattended shifts use a free model and create review artifacts only.
-# PR creation and Telegram notifications require explicit repository variables.
+# PR creation and Telegram notifications require explicit per-run manual inputs.
 # No public app is merged or published automatically. See docs/shift/README.md.
 name: Office night shift
 
