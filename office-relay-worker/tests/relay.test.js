@@ -264,6 +264,24 @@ test('deterministic queue add/list/complete round-trips payloads', async () => {
   assert.equal(after.tasks[0].result.secretStuff, undefined, 'sensitive keys are dropped');
 });
 
+test('scheduled queue runner never sends unapproved notifications', async () => {
+  const env = makeEnv();
+  env.OFFICE_QUEUE_SECRET = 'queue-secret';
+  const added = await json(await call(env, {
+    action: 'queue_add', kind: 'notification',
+    payload: { action: 'notify', channel: 'telegram', text: 'must not send' }
+  }));
+  assert.equal(added.ok, true);
+
+  const result = await json(await call(env, { action: 'queue_run' }, {
+    headers: { 'x-office-queue-secret': 'queue-secret' }
+  }));
+  assert.equal(result.ok, true);
+  assert.equal(result.failed, 1);
+  assert.equal(env.DB.queue[0].status, 'failed');
+  assert.match(JSON.parse(env.DB.queue[0].result).error, /approval required/);
+});
+
 test('AI queue dedupes by taskRef and worker claim/finish needs the worker secret', async () => {
   const env = makeEnv();
   const task = { taskRef: 'tsk-1', agentId: 'ceo', title: 'Write', description: 'body' };
