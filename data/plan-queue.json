@@ -865,6 +865,186 @@
    "detail": "no model answer",
    "date": "2026-12-20",
    "title": "StudioShot — خطة مشروع كاملة"
+  },
+  "280": {
+   "status": "skipped",
+   "detail": "الخطة لمنصة مجتمعية لنشر الروابط والتصويت والتعليقات تتطلب خادمًا وحسابات وتسجيل دخول وتخزينًا وإشرافًا وبريدًا، ولا يمكن تشغيل جوهرها كصفحة تعمل بالكامل داخل المتصفح.",
+   "date": "2026-12-21",
+   "title": "TechFocus — خطة مشروع كاملة"
+  },
+  "282": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "DataSnap — خطة مشروع كاملة"
+  },
+  "302": {
+   "status": "skipped",
+   "detail": "المشروع تطبيق أندرويد أصلي يحتاج روت، مزامنة سحابية، حسابات مستخدمين، دفع اشتراكات، وتخزين بيانات شخصية — لا شيء منها يمكن أن يعمل كصفحة عميل واحدة",
+   "date": "2026-12-21",
+   "title": "DataKeep — خطة مشروع كاملة"
+  },
+  "320": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "SentenceTrim — خطة مشروع كاملة"
+  },
+  "340": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "ShelfSure — خطة مشروع كاملة"
+  },
+  "353": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "VoiceLoop — خطة مشروع كاملة"
+  },
+  "362": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "NoteAnchor — خطة مشروع كاملة"
+  },
+  "391": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "SwiftOpen — خطة مشروع كاملة"
+  },
+  "395": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Adswarm — خطة مشروع كاملة"
+  },
+  "413": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "WireBeat — خطة مشروع كاملة"
+  },
+  "476": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "BankTable — خطة مشروع كاملة"
+  },
+  "501": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "PhotoSculpt — خطة مشروع كاملة"
+  },
+  "507": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Qaid — خطة مشروع كاملة"
+  },
+  "530": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Visora — خطة مشروع كاملة"
+  },
+  "544": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "SwipePlace — خطة مشروع كاملة"
+  },
+  "564": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Nuqta — خطة مشروع كاملة"
+  },
+  "575": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "VentureCanvas — خطة مشروع كاملة"
+  },
+  "589": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "ThreadMap — خطة مشروع كاملة"
+  },
+  "595": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "SongSpark — خطة مشروع كاملة"
+  },
+  "752": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "IntelliCanvas — خطة مشروع كاملة"
+  },
+  "757": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "SpendScribe — خطة مشروع كاملة"
+  },
+  "778": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Knotiva — خطة مشروع كاملة"
+  },
+  "826": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "TrendDeck — خطة مشروع كاملة"
+  },
+  "853": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "ScreenScribe — خطة مشروع كاملة"
+  },
+  "876": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "ClipLingo — خطة مشروع كاملة"
+  },
+  "897": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "PressReady — خطة مشروع كاملة"
+  },
+  "448": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Zaytoon — خطة مشروع كاملة"
+  },
+  "505": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "LatAmScout — خطة مشروع كاملة"
+  },
+  "112": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "Yusr Calendar — خطة مشروع كاملة"
+  },
+  "120": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-21",
+   "title": "ShopSprout — خطة مشروع كاملة"
   }
  },
  "failed": {
