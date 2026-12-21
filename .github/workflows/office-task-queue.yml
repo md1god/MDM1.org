@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Claim and run due office tasks
         env:
-          RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL }}
+          RELAY_URL: https://office-relay.dido599999.workers.dev
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
           RESPONSE_FILE: ${{ runner.temp }}/office-task-queue-response.json
