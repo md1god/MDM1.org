@@ -214,12 +214,21 @@ async function renderCloudMonitor(){
       'بريد Sitecheck '+(shift.sitecheckEmail?'مهيأ':'غير مهيأ')
     ].join(' · ');
     const shiftError=shift.error?'<div style="font-size:11px;color:#ff9b9b">'+esc(shift.error)+'</div>':'';
+    const shiftStats=shift.stats||{};
+    const shiftMetrics=shift.summaryOk
+      ? `الفرص ${Number(shiftStats.leads)||0} · تنتظر الموافقة ${Number(shiftStats.needsOwner)||0} · معتمدة بالطابور ${Number(shiftStats.queued)||0} · مسودات البريد ${Number(shiftStats.emailsDrafted)||0} · المواقع ${Number(shiftStats.sites)||0} · الفحوص ${Number(shiftStats.checks)||0}`
+      : 'ملخص النشاط غير متاح';
+    const scout=shift.lastScout;
+    const scoutLine=scout
+      ? `آخر بحث: ${fmtWhen(scout.at)} · نتائج ${Number(scout.found)||0} · مسودات ${Number(scout.drafted)||0} · تنتظر قرارك ${Number(scout.needsOwner)||0}${scout.hasErrors?' · توجد أخطاء':''}`
+      : 'لا توجد جولة بحث مسجلة بعد';
+    const summaryError=shift.summaryError?'<div style="font-size:11px;color:#ff9b9b">'+esc(shift.summaryError)+'</div>':'';
     summary.innerHTML=`<div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
       <div><small style="color:var(--muted)">حالة آخر تشغيل للعامل</small><div style="font-weight:700">${runLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(eventLabel)} · ${esc(fmtWhen(run.createdAt))}</div></div>
       <div><small style="color:var(--muted)">آخر نجاح</small><div style="font-weight:700">${okRun?'✅ ناجح':'—'}</div><div style="font-size:11px;color:var(--muted)">${esc(okRun?fmtWhen(okRun.createdAt):'لا يوجد')}</div></div>
       <div><small style="color:var(--muted)">آخر فشل</small><div style="font-weight:700">${failRun?('❌ فاشل'+(m.failStale?' (قديم)':'')):'لا يوجد'}</div><div style="font-size:11px;color:var(--muted)">${esc(failRun?fmtWhen(failRun.createdAt):'—')}</div>${failWhy}</div>
       <div><small style="color:var(--muted)">التشغيل التلقائي لطابور المكتب</small><div style="font-weight:700">${scheduledLabel}</div><div style="font-size:11px;color:var(--muted)">${esc(scheduledAt)}</div></div>
-      <div><small style="color:var(--muted)">عامل Shift Agent السحابي</small><div style="font-weight:700">${shiftState}</div><div style="font-size:11px;color:var(--muted)">Cron مضبوط كل 15 دقيقة · فحص حي: ${esc(fmtWhen(shift.checkedAt))}</div><div style="font-size:11px;margin-top:3px">${esc(shiftCaps)}</div>${shiftError}<div><a href="https://shift-agent.dido599999.workers.dev/health" target="_blank" rel="noopener noreferrer" style="font-size:11px">فتح فحص الخدمة</a></div></div>
+      <div><small style="color:var(--muted)">عامل Shift Agent السحابي</small><div style="font-weight:700">${shiftState}</div><div style="font-size:11px;color:var(--muted)">Cron مضبوط كل 15 دقيقة · فحص حي: ${esc(fmtWhen(shift.checkedAt))}</div><div style="font-size:11px;margin-top:3px">${esc(shiftCaps)}</div><div style="font-size:11px;margin-top:4px">${esc(shiftMetrics)}</div><div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(scoutLine)}</div>${shiftError}${summaryError}<div><a href="https://shift-agent.dido599999.workers.dev/health" target="_blank" rel="noopener noreferrer" style="font-size:11px">فحص الخدمة</a> · <a href="https://shift-agent.dido599999.workers.dev/public-summary" target="_blank" rel="noopener noreferrer" style="font-size:11px">ملخص النشاط</a></div></div>
       <div><small style="color:var(--muted)">المهام</small><div>منتظرة ${esc(c.pending||0)} · قيد التنفيذ ${esc(c.running||0)} · بانتظار مراجعة المدير ${esc(c.needs_review||0)} · معتمدة/منفذة ${esc(c.done||0)} · فاشلة ${esc(c.failed||0)}</div><small style="color:var(--muted);font-size:11px">انتهاء العامل لا يعني الاعتماد: المسودة بحالة needs_review تنتظر قرارك.</small></div>
       <div><small style="color:var(--muted)">آخر مزامنة</small><div>${esc(m.lastSyncAt?fmtWhen(m.lastSyncAt):'—')}</div></div>
       <div><small style="color:var(--muted)">الوردية الليلية</small><div style="font-size:12px">${nightLine}</div></div>
