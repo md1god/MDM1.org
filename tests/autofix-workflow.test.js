@@ -37,6 +37,10 @@ test('scheduled auto-fix runs cannot open PRs, merge, dismiss alerts or send Tel
   assert.ok(workflow.includes('workflow_dispatch:'));
   assert.ok(!workflow.includes('\n  push:\n'), 'doctor must be dispatched through the guarded self-heal path, not duplicate push triggers');
   assert.ok(workflow.includes('autofix-review-'));
+  assert.ok(workflow.includes('id: final_scope'), 'the final file list must be rechecked after smoke tests');
+  assert.ok(workflow.includes('Recheck final diff stays inside the verified file list'));
+  assert.ok(workflow.includes('git diff --binary HEAD -- "$p"'), 'review artifacts may contain only guarded files');
+  assert.ok(workflow.includes("steps.final_scope.outputs.ok == 'yes'"), 'unexpected post-guard changes must block artifacts and PRs');
   assert.ok(!workflow.includes('vars.AUTOFIX_AUTOMERGE }}" != "false"'));
   assert.ok(!workflow.includes('vars.AUTOFIX_DISMISS }}" != "false"'));
 });
