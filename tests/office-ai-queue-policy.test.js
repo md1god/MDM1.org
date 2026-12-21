@@ -638,7 +638,7 @@ test('Office AI worker is scheduled but fail-closed; legacy queue runners remain
   const queueRecovery = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
 
   assert.ok(aiScheduled.includes("schedule:"));
-  assert.ok(aiScheduled.includes("cron: '*/15 * * * *'"));
+  assert.ok(aiScheduled.includes("cron: '7/15 * * * *'"));
   assert.ok(aiScheduled.includes("Verify Cloudflare worker readiness without claiming a task"));
   assert.ok(aiScheduled.includes("steps.preflight.outputs.ready == 'true'"));
   assert.ok(aiScheduled.includes("no task was claimed"));
