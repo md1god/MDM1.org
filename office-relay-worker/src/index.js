@@ -455,6 +455,21 @@ async function handleQueueAiClaim(send, body, env, supplied) {
   if (!UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
     return send({ ok: false, error: 'owner id is not authorized for this worker' }, 403);
   }
+  // A worker run is capped at 15 minutes. Reclaim only leases older than
+  // 30 minutes so an interrupted runner cannot strand tasks in "running".
+  const now = nowIso();
+  const staleBefore = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const recoveredOut = await env.DB.prepare(
+    "UPDATE office_ai_task_queue SET status = 'pending', result = NULL, updated_at = ? WHERE user_id = ? AND status = 'running' AND updated_at < ? AND attempts < 3"
+  ).bind(now, ownerId, staleBefore).run();
+  const exhaustedOut = await env.DB.prepare(
+    "UPDATE office_ai_task_queue SET status = 'failed', result = ?, updated_at = ? WHERE user_id = ? AND status = 'running' AND updated_at < ? AND attempts >= 3"
+  ).bind(JSON.stringify({
+    taskStatus: 'failed',
+    text: 'The worker stopped before finishing this task and the automatic retry limit was reached.'
+  }), now, ownerId, staleBefore).run();
+  const recovered = recoveredOut && recoveredOut.meta ? Number(recoveredOut.meta.changes || 0) : 0;
+  const exhausted = exhaustedOut && exhaustedOut.meta ? Number(exhaustedOut.meta.changes || 0) : 0;
   const limit = Math.max(1, Math.min(Number(body.limit) || 3, 5));
   const { results } = await env.DB.prepare(
     "SELECT id, task_ref, agent_id, title, description, status, attempts, result, created_at, updated_at FROM office_ai_task_queue WHERE user_id = ? AND status = 'pending' ORDER BY created_at ASC LIMIT ?"
@@ -468,7 +483,7 @@ async function handleQueueAiClaim(send, body, env, supplied) {
       tasks.push(aiRow({ ...row, status: 'running', attempts: Number(row.attempts || 0) + 1 }));
     }
   }
-  return send({ ok: true, action: 'queue_ai_claim', tasks });
+  return send({ ok: true, action: 'queue_ai_claim', recovered, exhausted, tasks });
 }
 
 async function handleQueueAiFinish(send, body, env, supplied) {
