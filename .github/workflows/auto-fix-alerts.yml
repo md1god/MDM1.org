@@ -5,6 +5,12 @@ name: 🛡️ Auto-fix alerts and failures
 on:
   schedule:
     - cron: '15 3,15 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/auto-fix-alerts.yml'
+      - 'scripts/autofix/**'
+      - 'scripts/autofix*.js'
   workflow_dispatch:
     inputs:
       open_pr:
@@ -110,7 +116,10 @@ jobs:
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
           if [ "$alerts" = "0" ] && [ "$failed" = "0" ]; then
             echo "work=no" >> "$GITHUB_OUTPUT"
-            [ -s .autofix/alerts.err ] && { echo "Alert API said:"; cat .autofix/alerts.err; }
+            if [ -s .autofix/alerts.err ]; then
+              echo "Alert API said:"
+              cat .autofix/alerts.err
+            fi
           else
             echo "work=yes" >> "$GITHUB_OUTPUT"
           fi
