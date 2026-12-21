@@ -52,7 +52,9 @@ class FakeDB {
       return this.queue.filter((r) => r.user_id === a[0]).slice().reverse();
     }
     if (sql.includes('FROM office_ai_task_queue') && sql.includes("status = 'pending'")) {
-      return this.aiQueue.filter((r) => r.user_id === a[0] && r.status === 'pending').slice(0, a[1]);
+      // D1 returns row snapshots; don't let a later UPDATE mutate the selected result.
+      return this.aiQueue.filter((r) => r.user_id === a[0] && r.status === 'pending')
+        .slice(0, a[1]).map((r) => ({ ...r }));
     }
     if (sql.includes('FROM office_ai_task_queue')) {
       return this.aiQueue.filter((r) => r.user_id === a[0]).slice().reverse();
