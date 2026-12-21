@@ -50,7 +50,7 @@ jobs:
       - name: Test the automatic doctor guard and workflow policy
         run: node --test tests/autofix-guard.test.js tests/autofix-workflow.test.js
 
-      - name: Test owner-scoped Office AI worker
+      - name: Test multi-account Office AI worker
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
       - name: Test office decision and conversation policies
