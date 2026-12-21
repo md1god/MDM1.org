@@ -111,9 +111,9 @@ async function verifyUser(request, env, apikey) {
   const id = String(j.sub || j.id || '');
   if (!UUID_RE.test(id)) return { ok: false, status: 401, error: 'invalid user subject' };
   const allowed = String(env.ALLOWED_EMAIL || '').trim().toLowerCase();
-  if (!allowed) return { ok: false, status: 503, error: 'owner email not configured' };
-  if (email !== allowed) return { ok: false, status: 403, error: 'account is not the office owner' };
-  return { ok: true, user: { id, email } };
+  // Any verified Google account gets an isolated user_id workspace. The
+  // allow-listed owner identity is retained only for privileged side effects.
+  return { ok: true, user: { id, email, isOwner: Boolean(allowed && email === allowed) } };
 }
 
 /* Port of the old relay sanitizers: summaries shown elsewhere must never
@@ -242,6 +242,9 @@ async function handleQueueAdd(send, body, env, user) {
     return send({ ok: false, error: 'payload object required' }, 400);
   }
   if (JSON.stringify(payload).length > 20000) return send({ ok: false, error: 'payload too large' }, 400);
+  if (String(payload.action || '') === 'notify' && !user.isOwner) {
+    return send({ ok: false, error: 'owner approval required for external notifications' }, 403);
+  }
   let runAfter = new Date();
   if (body.runAfter) {
     runAfter = new Date(body.runAfter);
@@ -447,53 +450,77 @@ function checkWorkerSecret(send, env, supplied) {
   return null;
 }
 
+async function handleQueueAiUsers(send, body, env, supplied) {
+  const denied = checkWorkerSecret(send, env, supplied);
+  if (denied) return denied;
+  // Recover interrupted leases across all isolated accounts before listing work.
+  const now = nowIso();
+  const staleBefore = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+  const recoveredOut = await env.DB.prepare(
+    "UPDATE office_ai_task_queue SET status = 'pending', result = NULL, updated_at = ? WHERE status = 'running' AND updated_at < ? AND attempts < 3"
+  ).bind(now, staleBefore).run();
+  const exhaustedOut = await env.DB.prepare(
+    "UPDATE office_ai_task_queue SET status = 'failed', result = ?, updated_at = ? WHERE status = 'running' AND updated_at < ? AND attempts >= 3"
+  ).bind(JSON.stringify({
+    taskStatus: 'failed',
+    text: 'The worker stopped before finishing this task and the automatic retry limit was reached.'
+  }), now, staleBefore).run();
+  const recovered = recoveredOut && recoveredOut.meta ? Number(recoveredOut.meta.changes || 0) : 0;
+  const exhausted = exhaustedOut && exhaustedOut.meta ? Number(exhaustedOut.meta.changes || 0) : 0;
+  const limit = Math.max(1, Math.min(Number(body.limit) || 50, 100));
+  const { results } = await env.DB.prepare(
+    "SELECT user_id, MIN(created_at) AS first_created FROM office_ai_task_queue WHERE status = 'pending' GROUP BY user_id ORDER BY first_created ASC LIMIT ?"
+  ).bind(limit).all();
+  const users = (results || []).map((row) => String(row.user_id || '')).filter((id) => UUID_RE.test(id));
+  return send({ ok: true, users, recovered, exhausted });
+}
+
 async function handleQueueAiClaim(send, body, env, supplied) {
   const denied = checkWorkerSecret(send, env, supplied);
   if (denied) return denied;
-  const ownerId = String(body.ownerId || '');
-  const configuredOwner = String(env.OFFICE_AI_OWNER_USER_ID || '');
-  if (!UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
-    return send({ ok: false, error: 'owner id is not authorized for this worker' }, 403);
-  }
+  // The worker secret is server-only; userId selects an isolated account queue.
+  // ownerId remains accepted for one compatibility window with older runners.
+  const userId = String(body.userId || body.ownerId || '');
+  if (!UUID_RE.test(userId)) return send({ ok: false, error: 'valid user id required' }, 400);
   // A worker run is capped at 15 minutes. Reclaim only leases older than
   // 30 minutes so an interrupted runner cannot strand tasks in "running".
   const now = nowIso();
   const staleBefore = new Date(Date.now() - 30 * 60 * 1000).toISOString();
   const recoveredOut = await env.DB.prepare(
     "UPDATE office_ai_task_queue SET status = 'pending', result = NULL, updated_at = ? WHERE user_id = ? AND status = 'running' AND updated_at < ? AND attempts < 3"
-  ).bind(now, ownerId, staleBefore).run();
+  ).bind(now, userId, staleBefore).run();
   const exhaustedOut = await env.DB.prepare(
     "UPDATE office_ai_task_queue SET status = 'failed', result = ?, updated_at = ? WHERE user_id = ? AND status = 'running' AND updated_at < ? AND attempts >= 3"
   ).bind(JSON.stringify({
     taskStatus: 'failed',
     text: 'The worker stopped before finishing this task and the automatic retry limit was reached.'
-  }), now, ownerId, staleBefore).run();
+  ]), now, userId, staleBefore).run();
   const recovered = recoveredOut && recoveredOut.meta ? Number(recoveredOut.meta.changes || 0) : 0;
   const exhausted = exhaustedOut && exhaustedOut.meta ? Number(exhaustedOut.meta.changes || 0) : 0;
   const limit = Math.max(1, Math.min(Number(body.limit) || 3, 5));
   const { results } = await env.DB.prepare(
     "SELECT id, task_ref, agent_id, title, description, status, attempts, result, created_at, updated_at FROM office_ai_task_queue WHERE user_id = ? AND status = 'pending' ORDER BY created_at ASC LIMIT ?"
-  ).bind(ownerId, limit).all();
+  ).bind(userId, limit).all();
   const tasks = [];
   for (const row of results || []) {
     const out = await env.DB.prepare(
       "UPDATE office_ai_task_queue SET status = 'running', attempts = attempts + 1, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'pending'"
-    ).bind(nowIso(), row.id, ownerId).run();
+    ).bind(nowIso(), row.id, userId).run();
     if (out && out.meta && Number(out.meta.changes || 0) === 1) {
       tasks.push(aiRow({ ...row, status: 'running', attempts: Number(row.attempts || 0) + 1 }));
     }
   }
-  return send({ ok: true, action: 'queue_ai_claim', recovered, exhausted, tasks });
+  return send({ ok: true, action: 'queue_ai_claim', userId, recovered, exhausted, tasks });
 }
 
 async function handleQueueAiFinish(send, body, env, supplied) {
   const denied = checkWorkerSecret(send, env, supplied);
   if (denied) return denied;
-  const id = String(body.id || ''), ownerId = String(body.ownerId || '');
+  const id = String(body.id || '');
+  const userId = String(body.userId || body.ownerId || '');
   const status = String(body.status || '');
-  const configuredOwner = String(env.OFFICE_AI_OWNER_USER_ID || '');
-  if (!UUID_RE.test(id) || !UUID_RE.test(ownerId) || !configuredOwner || ownerId !== configuredOwner) {
-    return send({ ok: false, error: 'task id or owner is not authorized' }, 403);
+  if (!UUID_RE.test(id) || !UUID_RE.test(userId)) {
+    return send({ ok: false, error: 'task id and valid user id are required' }, 400);
   }
   if (['done', 'failed', 'pending'].indexOf(status) === -1) {
     return send({ ok: false, error: 'status must be done, failed, or pending' }, 400);
@@ -504,10 +531,10 @@ async function handleQueueAiFinish(send, body, env, supplied) {
   }
   const out = await env.DB.prepare(
     "UPDATE office_ai_task_queue SET status = ?, result = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status = 'running'"
-  ).bind(status, JSON.stringify(safe), nowIso(), id, ownerId).run();
+  ).bind(status, JSON.stringify(safe), nowIso(), id, userId).run();
   const changes = out && out.meta ? Number(out.meta.changes || 0) : 0;
   if (changes !== 1) return send({ ok: false, error: 'task not found, not owned, or not running' }, 404);
-  return send({ ok: true, action: 'queue_ai_finish', id, status });
+  return send({ ok: true, action: 'queue_ai_finish', id, userId, status });
 }
 
 /* ── daily model quota counters ──────────────────────────────────────────── */
@@ -619,8 +646,9 @@ export default {
       if (action === 'queue_run') {
         return await handleQueueRun(send, env, request.headers.get('x-office-queue-secret') || '');
       }
-      if (action === 'queue_ai_claim' || action === 'queue_ai_finish') {
+      if (action === 'queue_ai_users' || action === 'queue_ai_claim' || action === 'queue_ai_finish') {
         const supplied = request.headers.get('x-office-ai-worker-secret') || '';
+        if (action === 'queue_ai_users') return await handleQueueAiUsers(send, body, env, supplied);
         return action === 'queue_ai_claim'
           ? await handleQueueAiClaim(send, body, env, supplied)
           : await handleQueueAiFinish(send, body, env, supplied);
@@ -662,6 +690,7 @@ export default {
           return send({ ok: false, error: 'OTP linking is not configured on this relay; use Google sign-in' }, 503);
         }
         case 'message': {
+          if (!user.isOwner) return send({ ok: false, error: 'owner approval required for direct external messages' }, 403);
           const payload = {
             text: String(body.text || '').slice(0, 4000),
             channel: body.channel,
