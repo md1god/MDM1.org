@@ -32,7 +32,7 @@ jobs:
           if not owner:
               raise SystemExit("Relay owner ID is missing.")
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
-              f.write("OFFICE_AI_OWNER_USER_ID=" + owner + "\\n")
+              f.write("OFFICE_AI_OWNER_USER_ID=" + owner + "\n")
           PY
 
       - name: Verify Cloudflare worker readiness without claiming a task
