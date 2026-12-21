@@ -20,6 +20,7 @@ on:
       - 'edge/**'
       - 'office/**'
       - 'office-relay-worker/**'
+      - 'shift-agent/**'
       - 'scripts/office_ai_worker.py'
       - '.github/workflows/repo-security-tests.yml'
 
