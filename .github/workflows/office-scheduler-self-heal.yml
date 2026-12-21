@@ -35,7 +35,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mdm1-office-scheduler-recovery
+  group: mdm1-office-scheduler-recovery-${{ github.event.workflow_run.name || github.event_name }}
   cancel-in-progress: false
 
 jobs:
@@ -109,8 +109,26 @@ jobs:
             echo "failed=no" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Run the doctor only for a real failure or an explicit request
+      - name: Deduplicate doctor dispatches for the same commit
+        id: doctor_gate
         if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor')) || steps.failures.outputs.failed == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          active="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow auto-fix-alerts.yml --branch main --limit 20 --json headSha,status \
+            | jq --arg sha "$TARGET_SHA" '[.[] | select(.headSha == $sha and (.status == "queued" or .status == "in_progress"))] | length')"
+          if [ "$active" -gt 0 ]; then
+            echo "dispatch=no" >> "$GITHUB_OUTPUT"
+            echo "A doctor run is already queued or active for this commit."
+          else
+            echo "dispatch=yes" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run the doctor only for a real failure or an explicit request
+        if: steps.doctor_gate.outputs.dispatch == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main
