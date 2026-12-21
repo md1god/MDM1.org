@@ -1,5 +1,6 @@
-# Unattended shifts for the Office: a free model, no secrets in the agent job,
-# nothing merged, nothing sent. See docs/shift/README.md.
+# Unattended shifts use a free model and create review artifacts only.
+# PR creation and Telegram notifications require explicit repository variables.
+# No public app is merged or published automatically. See docs/shift/README.md.
 name: Office night shift
 
 on:
@@ -174,6 +175,8 @@ jobs:
       TARGET: ${{ needs.agent.outputs.target }}
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      OFFICE_SHIFT_AUTOCREATE_PR_APPROVED: ${{ vars.OFFICE_SHIFT_AUTOCREATE_PR_APPROVED }}
+      OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED: ${{ vars.OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -205,7 +208,7 @@ jobs:
             if [ -n "$added" ]; then
               note="تم رفض التعديل: أضاف اتصالا خارجيا. $note"
               result="رفض: اتصال خارجي"
-            else
+            elif [ "$OFFICE_SHIFT_AUTOCREATE_PR_APPROVED" = "true" ]; then
               branch="shift/app-$(date -u +%Y%m%d-%H%M)"
               git checkout -q -b "$branch"
               take "$TARGET"; take apps/README.md
@@ -215,6 +218,12 @@ jobs:
               url=$(gh pr create --base main --head "$branch" --title "[hold] shift: improve $TARGET" --body "${note:-no report}")
               git checkout -q "$GITHUB_SHA"
               result="PR محسّن: $TARGET"
+            else
+              mkdir -p "$in/docs/shift/review"
+              review_file="$in/docs/shift/review/$(basename "$TARGET").patch"
+              diff -u --label "a/$TARGET" --label "b/$TARGET" "$TARGET" "$in/$TARGET" > "$review_file" || true
+              note="اقتراح التحسين محفوظ للمراجعة في shift/log/docs/shift/review/$(basename "$TARGET").patch؛ لم يُفتح PR ولم يُنشر. $note"
+              result="مسودة تحسين للمراجعة"
             fi
           elif { [ "$ROLE" = game ] || [ "$ROLE" = tool ]; } && [ -f "$in/docs/shift/app.json" ]; then
             APP_JSON="$(cat "$in/docs/shift/app.json")" python3 scripts/add_app.py > /tmp/app.log 2>&1; app_rc=$?
@@ -227,14 +236,22 @@ jobs:
               note="تعطل فحص التطبيق قبل النشر (exit $app_rc). $note"
               result="فشل فحص المصنع"
             elif [ -n "$(git status --porcelain -- apps data/apps.json sitemap-apps.xml robots.txt)" ]; then
-              branch="shift/app-$(date -u +%Y%m%d-%H%M)"
-              git checkout -q -b "$branch"
-              git add -- apps data/apps.json sitemap-apps.xml robots.txt
-              git commit -q -m "shift: new $ROLE app"
-              git push -q origin "$branch"
-              url=$(gh pr create --base main --head "$branch" --title "[hold] shift: new $ROLE app" --body "${note:-no report}")
-              git checkout -q "$GITHUB_SHA"
-              result="PR تطبيق جديد ($ROLE)"
+              if [ "$OFFICE_SHIFT_AUTOCREATE_PR_APPROVED" = "true" ]; then
+                branch="shift/app-$(date -u +%Y%m%d-%H%M)"
+                git checkout -q -b "$branch"
+                git add -- apps data/apps.json sitemap-apps.xml robots.txt
+                git commit -q -m "shift: new $ROLE app"
+                git push -q origin "$branch"
+                url=$(gh pr create --base main --head "$branch" --title "[hold] shift: new $ROLE app" --body "${note:-no report}")
+                git checkout -q "$GITHUB_SHA"
+                result="PR تطبيق جديد ($ROLE)"
+              else
+                mkdir -p "$in/docs/shift/review"
+                cp "$in/docs/shift/app.json" "$in/docs/shift/review/app-$ROLE-$(date -u +%Y%m%d-%H%M).json"
+                git checkout -- apps data/apps.json sitemap-apps.xml robots.txt
+                note="تم حفظ التطبيق المقترح للمراجعة في shift/log/docs/shift/review؛ لم يُفتح PR ولم يُنشر. $note"
+                result="مسودة تطبيق للمراجعة"
+              fi
             else
               note="لم ينتج المصنع تطبيقًا جديدًا صالحًا للنشر. $note"
               result="لا تغيير منشور"
@@ -242,6 +259,10 @@ jobs:
           fi
           if git fetch -q origin shift/log 2>/dev/null; then git checkout -q -B shift/log FETCH_HEAD; else git checkout -q -B shift/log "$GITHUB_SHA"; fi
           take docs/shift/report.md; take docs/shift/opportunities.md
+          if [ -d "$in/docs/shift/review" ]; then
+            mkdir -p docs/shift/review
+            cp -a "$in/docs/shift/review/." docs/shift/review/
+          fi
           # Private source record for a newly built app: shift/log only, never
           # the public site (docs/ is excluded from the deploy artifact).
           if [ -n "$url" ] && [ -f "$in/docs/shift/app.json" ]; then
@@ -258,7 +279,9 @@ jobs:
           }$note
           التقارير: https://github.com/$GITHUB_REPOSITORY/tree/shift/log/docs/shift"
           echo "$text" >> "$GITHUB_STEP_SUMMARY"
-          if [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
+          if [ "$OFFICE_SHIFT_TELEGRAM_NOTIFICATIONS_APPROVED" = "true" ] && [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ]; then
             curl -s -m 30 -o /dev/null "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/sendMessage" \
               --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=${text:0:3900}" || echo "Telegram failed"
+          else
+            echo "Telegram notification skipped: explicit owner approval variable is not enabled."
           fi
