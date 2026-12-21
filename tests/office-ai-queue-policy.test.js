@@ -784,7 +784,7 @@ test('Office scheduler self-heal can enable only the two named cron workflows', 
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-ai-task-worker-scheduled.yml"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/office-night-shift.yml"'));
   assert.ok(workflow.includes('ensure_active ".github/workflows/auto-fix-alerts.yml"'));
-  assert.ok(workflow.includes("contains(github.event.head_commit.message, 'doctor')"));
+  assert.ok(workflow.includes("github.event_name == 'workflow_run' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor'))"));
   assert.ok(workflow.includes('gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main'));
 
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
