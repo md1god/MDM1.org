@@ -4,7 +4,7 @@ name: MDM1 Office — scheduled worker recovery
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    - cron: '*/10 * * * *'
   push:
     branches: [main]
     paths:
@@ -93,6 +93,40 @@ jobs:
           ensure_active ".github/workflows/office-scheduler-self-heal.yml"
           ensure_active ".github/workflows/auto-fix-alerts.yml"
           echo "All safe scheduled Office background workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Recover missed scheduled worker ticks
+        id: missed_ticks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ensure_recent_tick() {
+            local workflow="$1" max_age="$2" runs active last last_epoch now age
+            runs="$(gh run list --repo "$REPO" --workflow "$workflow" --branch main --limit 100 --json status,createdAt)"
+            active="$(jq '[.[] | select(.status == "queued" or .status == "in_progress" or .status == "pending")] | length' <<<"$runs")"
+            if [ "$active" -gt 0 ]; then
+              echo "::notice::$workflow already has an active or queued run."
+              return 0
+            fi
+            last="$(jq -r 'sort_by(.createdAt) | last | .createdAt // ""' <<<"$runs")"
+            now="$(date -u +%s)"
+            if [ -z "$last" ]; then
+              age=999999
+            else
+              last_epoch="$(date -u -d "$last" +%s)"
+              age=$((now - last_epoch))
+            fi
+            if [ "$age" -gt "$max_age" ]; then
+              echo "::warning::$workflow has no run within $max_age seconds; dispatching a recovery tick."
+              gh workflow run "$workflow" --repo "$REPO" --ref main
+            else
+              echo "::notice::$workflow last ran $age seconds ago."
+            fi
+          }
+          ensure_recent_tick office-ai-task-worker-scheduled.yml 1500
+          ensure_recent_tick office-task-queue-scheduled.yml 600
 
       - name: Check for failed Office workflows on this exact main commit
         id: failures
