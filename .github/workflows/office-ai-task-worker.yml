@@ -22,7 +22,7 @@ jobs:
 
       - name: Claim and execute one AI task
         env:
-          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://fksjltytevcmpjxzamhp.supabase.co/functions/v1/office-relay' }}
+          OFFICE_RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://office-relay.dido599999.workers.dev' }}
           OFFICE_AI_OWNER_USER_ID: ${{ secrets.OFFICE_AI_OWNER_USER_ID }}
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY || secrets.OPENCODE }}
