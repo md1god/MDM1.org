@@ -9,7 +9,7 @@ const workflow = fs.readFileSync(path.join(root, '.github/workflows/office-ai-ta
 const worker = fs.readFileSync(path.join(root, 'scripts/office_ai_worker.py'), 'utf8');
 
 test('Office AI queue has a real 15-minute schedule and a manual recovery trigger', () => {
-  assert.match(workflow, /schedule:\s*\n\s+- cron: '\*\/15 \* \* \* \*'/);
+  assert.match(workflow, /schedule:\s*\n\s+- cron: '7\/15 \* \* \* \*'/);
   assert.match(workflow, /workflow_dispatch:/);
 });
 
