@@ -14,7 +14,8 @@
 - الإصدار المفعّل: `966d6bd7-b81d-43a4-89e6-f133a302a533` (100% من الترافيك، بواسطة `wrangler@4.176.0`).
 - الاختبارات المحلية: 57 اختبارًا (`node --test tests/*.test.js`).
 - Reddit: عند 403/429 يُسأل مرة واحدة فقط ويُعلن `reddit unavailable` بدل تكرار المحاولة لكل subreddit.
-- `GET /health`: `ok=true`, `ai=true`, `telegram=true`, `telegramNotify=true`, `sitecheckEmail=true`.
+  `GET /health`: مؤشرات جاهزية الخدمة فقط؛ لا يعرض محتوى البريد أو العملاء.
+  `GET /public-summary`: أعداد إجمالية وآخر جولة بحث وحالة الموصلات فقط؛ لا يعيد نصوص العملاء أو عناوين البريد أو روابط الفرص.
 - فحص `health` بسر الإدارة (السر لا يُطبع): `email_sending=ok — Resend configured`،
   `github=ok — repository API HTTP 200`، `paypal=ok — payment link HTTP 200`،
   `telegram=ok — bot answers via notify`، `relay=ok`.
