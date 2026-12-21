@@ -19,9 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Test the owner-scoped text-only worker
-        run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
-
       - name: Load the canonical owner ID from the verified relay config
         run: |
           python3 - <<'PY'
@@ -34,6 +31,9 @@ jobs:
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
               f.write("OFFICE_AI_OWNER_USER_ID=" + owner + "\n")
           PY
+
+      - name: Test the owner-scoped text-only worker
+        run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
       - name: Verify Cloudflare worker readiness without claiming a task
         id: preflight
