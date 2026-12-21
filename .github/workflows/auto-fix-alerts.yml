@@ -5,6 +5,11 @@ name: 🛡️ Auto-fix alerts and failures
 on:
   schedule:
     - cron: '15 3,15 * * *'
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/auto-fix-alerts.yml"
+      - "scripts/autofix/**"
   workflow_dispatch:
     inputs:
       open_pr:
