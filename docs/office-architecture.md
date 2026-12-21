@@ -33,8 +33,8 @@ flowchart TD
 | Layer | Responsibility | Source / evidence | Live status |
 |---|---|---|---|
 | Static UI | Office PWA, employee roles, approvals, vault, dashboard | `office/`, deployed by `.github/workflows/deploy.yml` | GitHub Pages build/deploy verified |
-| Identity | Google sign-in and Supabase JWT validation | `office-auth.js`, `office-relay-worker/src/index.js` | Auth/Relay path previously verified live |
-| Browser state | Fast local operation, IndexedDB vault key, local snapshots | `office/standalone-*.part.js` | Implemented; encrypted snapshot unit tests added |
+| Identity | Google sign-in and Supabase JWT validation | `office/office-auth.js`, `office-relay-worker/src/index.js` | Auth/Relay path previously verified live |
+| Browser state | Fast local operation, IndexedDB vault key, local snapshots | `office/standalone-core.part.js`, `office/standalone-domain.part.js`, `office/standalone-api.part.js` | Implemented; encrypted snapshot unit tests added |
 | Sync and queue API | Authenticated state reads/writes, task claims and results | `office-relay-worker/src/index.js` | Worker endpoint deployed; some privileged actions remain disabled |
 | Durable state | User state and queue records | Cloudflare D1 binding in `office-relay-worker/wrangler.toml` | Existing D1 deployed; latest Worker code is not deployed yet |
 | AI execution | Claims up to three text tasks, generates drafts, returns `needs_review` | `scripts/office_ai_worker.py`, `office-ai-task-worker-scheduled.yml` | GitHub workflow runs; live claims blocked by missing Cloudflare worker secret |
