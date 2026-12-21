@@ -806,6 +806,10 @@ test('Office scheduler self-heal can enable only the named safe cron workflows',
   assert.ok(workflow.includes('--commit "$TARGET_SHA" --status failure'));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
   assert.ok(workflow.includes("steps.failures.outputs.failed == 'yes'"));
+  assert.ok(workflow.includes('Deduplicate doctor dispatches for the same commit'));
+  assert.ok(workflow.includes("steps.doctor_gate.outputs.dispatch == 'yes'"));
+  assert.ok(workflow.includes('A doctor run is already queued or active for this commit.'));
+  assert.ok(workflow.includes('group: mdm1-office-scheduler-recovery-${{ github.event.workflow_run.name || github.event_name }}'));
   assert.ok(workflow.includes('gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main'));
 
   assert.doesNotMatch(workflow, /--prune|secrets set|functions deploy/);
