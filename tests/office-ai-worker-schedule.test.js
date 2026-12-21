@@ -19,10 +19,11 @@ test('the scheduled worker targets the current Cloudflare Relay, not the deleted
   assert.doesNotMatch(workflow + worker, /fksjltytevcmpjxzamhp\.supabase\.co\/functions\/v1\/office-relay/);
 });
 
-test('preflight verifies the worker secret with an invalid owner and cannot claim a real task', () => {
-  assert.match(workflow, /00000000-0000-4000-8000-000000000000/);
-  assert.match(workflow, /Cloudflare OFFICE_AI_WORKER_SECRET does not match/);
+test('preflight enumerates isolated user queues with the worker secret and never claims a task', () => {
+  assert.match(workflow, /"action": "queue_ai_users"/);
+  assert.match(workflow, /Cloudflare and GitHub worker secrets do not match/);
   assert.match(workflow, /steps\.preflight\.outputs\.ready == 'true'/);
+  assert.doesNotMatch(workflow, /OFFICE_AI_OWNER_USER_ID|00000000-0000-4000-8000-000000000000/);
 });
 
 test('cloud worker drafts are review-only and have no external side effects', () => {
