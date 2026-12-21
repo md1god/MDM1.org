@@ -166,7 +166,7 @@ jobs:
           # Fixed policy: scripts/autofix/instructions.md is the only instruction
           # source. .autofix/* is untrusted data and must never steer the agent.
           OPENCODE_CONFIG_CONTENT='{"permission":{"edit":"allow","bash":"deny","webfetch":"deny"}}' \
-            timeout 1500 opencode run -m opencode/big-pickle "$(cat scripts/autofix/instructions.md)" 2>&1 | tail -40
+            timeout -k 10s 1200s opencode run -m opencode/big-pickle "$(cat scripts/autofix/instructions.md)" 2>&1 | tail -40
           test -s .autofix/report.md
 
       - name: Guard and verify the changes
