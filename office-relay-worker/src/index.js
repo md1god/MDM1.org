@@ -494,7 +494,7 @@ async function handleQueueAiClaim(send, body, env, supplied) {
   ).bind(JSON.stringify({
     taskStatus: 'failed',
     text: 'The worker stopped before finishing this task and the automatic retry limit was reached.'
-  ]), now, userId, staleBefore).run();
+  }), now, userId, staleBefore).run();
   const recovered = recoveredOut && recoveredOut.meta ? Number(recoveredOut.meta.changes || 0) : 0;
   const exhausted = exhaustedOut && exhaustedOut.meta ? Number(exhaustedOut.meta.changes || 0) : 0;
   const limit = Math.max(1, Math.min(Number(body.limit) || 3, 5));
