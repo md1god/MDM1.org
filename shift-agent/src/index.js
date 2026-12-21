@@ -16,7 +16,7 @@ import { checkSite, checkText, alertText, subscribe, sendVerification, sendEmail
 import { sendMessage, answerCallback, verdictKeyboard, parseCallback, escapeHtml, telegramConfigured, telegramNotify } from './telegram.js';
 import { parseRawEmail, processEmail, replySubjectOf } from './email.js';
 import { healthTick, runHealthChecks } from './health.js';
-import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText, usdApprox } from './util.js';
+import { nextCheckVerdict, siteStatusLabel, toIsoDay, hostFromUrl, collapse, tagsToText, usdApprox, MAX_AUTO_REPLIES_PER_DAY } from './util.js';
 
 const ALLOWED_ORIGINS = new Set(['https://mdm1.org', 'https://www.mdm1.org']);
 const MAX_BODY = 64 * 1024;
@@ -158,6 +158,17 @@ async function applyDecision(store, leadId, decision) {
   const reply = await store.latestReplyForLead(leadId);
   if (decision === 'approve') {
     const queue = lead.source === 'forobeta' && reply;
+    if (queue && reply.status !== 'queued') {
+      const day = toIsoDay(new Date());
+      const [postedToday, queuedToday] = await Promise.all([
+        store.countPostedToday(day),
+        store.countQueuedToday(day),
+      ]);
+      if (postedToday + queuedToday >= MAX_AUTO_REPLIES_PER_DAY) {
+        await store.updateLead(leadId, { status: 'needs_owner', reason: 'daily approved-reply limit reached; not queued' });
+        return { ok: false, error: 'daily cap reached' };
+      }
+    }
     await store.updateLead(leadId, { status: queue ? 'queued' : 'drafted', reason: 'approved by owner' });
     if (reply) await store.markReply(reply.id, queue ? 'queued' : 'draft', 'approved by owner', null);
     return { ok: true, queued: !!queue, lead };
@@ -381,7 +392,7 @@ export default {
           await answerCallback(env, q.id, res.ok || parsedCb.action === 'skip' ? label : 'لم أجد الرسالة');
         } else if (parsedCb) {
           const res = await applyDecision(store, parsedCb.leadId, parsedCb.action);
-          await answerCallback(env, q.id, res.ok ? (parsedCb.action === 'approve' ? 'تمت الموافقة' : 'تم التخطي') : 'لم أجد الفرصة');
+          await answerCallback(env, q.id, res.ok ? (parsedCb.action === 'approve' ? 'تمت الموافقة' : 'تم التخطي') : (res.error === 'daily cap reached' ? 'بلغ الحد اليومي؛ بقيت المسودة دون إرسال' : 'لم أجد الفرصة'));
         } else {
           await answerCallback(env, q.id, 'طلب غير معروف');
         }
