@@ -17,6 +17,9 @@ on:
       - 'supabase/migrations/008_office_ai_task_worker.sql'
       - 'supabase/functions/office-relay/**'
       - '.github/workflows/office-*.yml'
+      - '.github/workflows/auto-fix-alerts.yml'
+      - 'scripts/autofix/**'
+      - 'tests/autofix-*.test.js'
   pull_request:
     paths:
       - 'office/**'
@@ -44,6 +47,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
+      - name: Test the automatic doctor guard and workflow policy
+        run: node --test tests/autofix-guard.test.js tests/autofix-workflow.test.js
+
       - name: Test owner-scoped Office AI worker
         run: python3 -m unittest discover -s tests -p 'test_office_ai_worker.py' -v
 
