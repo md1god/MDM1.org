@@ -637,10 +637,11 @@ test('Office AI worker is scheduled but fail-closed; legacy queue runners remain
   const queueManual = fs.readFileSync('.github/workflows/office-task-queue.yml', 'utf8');
   const queueRecovery = fs.readFileSync('.github/workflows/office-task-queue-scheduled.yml', 'utf8');
 
-  assert.match(aiScheduled, /schedule:\\s*\\n\\s*- cron: ['"]\\*\\/15 \\* \\* \\* \\*['"]/);
-  assert.match(aiScheduled, /Verify Cloudflare worker readiness without claiming a task/);
-  assert.match(aiScheduled, /steps\\.preflight\\.outputs\\.ready == 'true'/);
-  assert.match(aiScheduled, /no task was claimed/);
+  assert.ok(aiScheduled.includes("schedule:"));
+  assert.ok(aiScheduled.includes("cron: '*/15 * * * *'"));
+  assert.ok(aiScheduled.includes("Verify Cloudflare worker readiness without claiming a task"));
+  assert.ok(aiScheduled.includes("steps.preflight.outputs.ready == 'true'"));
+  assert.ok(aiScheduled.includes("no task was claimed"));
 
   for (const workflow of [queueBackground, queueManual, queueRecovery]) {
     assert.match(workflow, /workflow_dispatch:/);
