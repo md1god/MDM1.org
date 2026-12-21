@@ -94,10 +94,10 @@ test('scout queues one public ForoBeta request, flags owner decisions, skips sal
   assert.equal(run.needsOwner, 3, 'KYC, $500 and clean public replies all require owner approval');
   assert.equal(run.drafted, 4, 'every fitting request gets an honest draft');
 
-  const queued = store.replies.find((r) => r.status === 'queued');
-  assert.ok(queued);
-  assert.ok(queued.text.includes('49'));
-  assert.match(queued.text, /(^|\s)https:\/\/mdm1\.org\/services\/(\s|$)/);
+  const review = store.replies.find((r) => r.status === 'needs_owner');
+  assert.ok(review);
+  assert.ok(review.text.includes('49'));
+  assert.match(review.text, /(^|\s)https:\/\/mdm1\.org\/services\/(\s|$)/);
 
   const leads = [...store.leads.values()];
   assert.equal(leads.filter((l) => l.status === 'skipped').length, 1, 'sales post skipped');
