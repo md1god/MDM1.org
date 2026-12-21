@@ -21,11 +21,13 @@ database_id = "e15b03d0-42f3-447e-99a4-4033893a3baa"
 migrations_dir = "migrations"
 
 [triggers]
-# One trigger only: the Workers Free plan allows five cron triggers per account.
-# Dispatch (UTC minutes): :00 every 4h scout, :12 hourly checks, 09:00 daily report,
+# Two triggers: 15-minute worker cadence plus the exact :12 hourly sitecheck slot.
+# The Workers Free plan allows five cron triggers per account.
+# Dispatch (UTC minutes): :00 every 4h scout, :12 hourly sitechecks, 09:00 daily report,
 # Monday 08:00 weekly reports, :30 every 6h connector health (+ HF Space wake ping).
 crons = [
-  "*/15 * * * *"
+  "*/15 * * * *",
+  "12 * * * *"
 ]
 
 [ai]
