@@ -640,6 +640,9 @@ test('Office AI worker and deterministic queue are scheduled but fail-closed; re
   assert.ok(aiScheduled.includes("schedule:"));
   assert.ok(aiScheduled.includes("cron: '7/15 * * * *'"));
   assert.ok(aiScheduled.includes("Verify Cloudflare worker readiness without claiming a task"));
+  assert.ok(aiScheduled.includes('"action": "queue_ai_users"'), "preflight must enumerate queues without claiming tasks");
+  assert.ok(aiScheduled.includes("Cloudflare and GitHub worker secrets do not match"));
+  assert.ok(aiScheduled.includes("AI worker readiness: BLOCKED"));
   assert.ok(aiScheduled.includes("steps.preflight.outputs.ready == 'true'"));
   assert.ok(aiScheduled.includes("no task was claimed"));
 
