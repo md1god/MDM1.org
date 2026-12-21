@@ -8,7 +8,7 @@ import {
 import * as sources from './sources.js';
 
 const LANG_NAME = { ar: 'Arabic', en: 'English', es: 'Spanish', fr: 'French', de: 'German', pt: 'Portuguese' };
-const AUTO_POST_SOURCES = new Set(['forobeta']);
+const OWNER_APPROVAL_SOURCES = new Set(['forobeta']);
 
 export function threadIdFor(source, url) {
   if (source === 'forobeta') {
@@ -188,27 +188,26 @@ export async function scoutOnce({ store, now = new Date(), fetchers = sources, a
       status = 'needs_owner';
       reason = cls.blockers.length ? 'blocked: ' + cls.blockers.join(',') : 'budget above $200';
       summary.needsOwner += 1;
-    } else if (!AUTO_POST_SOURCES.has(item.source)) {
+    } else if (!OWNER_APPROVAL_SOURCES.has(item.source)) {
       status = 'drafted';
       reason = 'draft ready; this platform needs an account or manual posting';
     } else if (postedToday + queuedToday >= MAX_AUTO_REPLIES_PER_DAY) {
       status = 'drafted';
-      reason = 'daily auto-reply limit reached';
+      reason = 'daily approved-reply limit reached; kept as a draft';
     } else if (await store.threadReplied(threadId)) {
       status = 'drafted';
       reason = 'already replied in this thread';
     } else {
-      status = 'queued';
-      reason = 'public help request; eligible for one auto reply';
-      summary.queued += 1;
-      queuedToday += 1;
+      status = 'needs_owner';
+      reason = 'waiting for explicit owner approval; no reply is queued automatically';
+      summary.needsOwner += 1;
     }
 
     await store.updateLead(leadId, {
       status,
       reply_text: text,
       reply_lang: cls.lang,
-      requires_owner: cls.requiresOwner ? 1 : 0,
+      requires_owner: status === 'needs_owner' ? 1 : 0,
       reason,
     });
     if (text) {
