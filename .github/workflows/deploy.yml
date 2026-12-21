@@ -97,6 +97,7 @@ jobs:
         run: |
           node scripts/build-office-standalone.js
           node --check office/standalone-bundle.js
+          node scripts/office-version.js check
           node - <<'NODE'
           const fs = require('node:fs');
           const bundle = fs.readFileSync('office/standalone-bundle.js', 'utf8');
