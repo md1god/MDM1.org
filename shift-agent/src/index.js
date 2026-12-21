@@ -1,13 +1,13 @@
 /* MDM1 shift agent — Cloudflare Worker.
  *
  * Cron:
- *   0 *\/4 * * *  scout public requests, draft replies, queue eligible ones
+ *   0 *\/4 * * *  scout public requests and create owner-review drafts
  *   12 * * * *    hourly site checks + alerts
  *   0 9 * * *     one daily Telegram report with owner decisions
  *   0 8 * * 1     weekly site-check reports
  *
- * Nothing is posted from the Worker. The browser executor (or the owner) pulls
- * /agent/queue with the shared secret, posts, and reports back.
+ * Public replies start in needs_owner. Only the owner's approve action moves
+ * a reply into /agent/queue; the separate executor also requires manual approval.
  */
 import { createStore } from './store.js';
 import { scoutOnce, FALLBACK_IDEAS } from './scout.js';
