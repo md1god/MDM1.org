@@ -14560,7 +14560,7 @@
   },
   {
     "slug": "../tools/no-js-ui-component-builder",
-    "title": "مولّد مكوّنات واجهة تعمل بدون جافاسكربت",
+    "title": "NoJSBuilder",
     "date": "2026-12-15T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14678,19 +14678,19 @@
   },
   {
     "slug": "../tools/split-bill-tax-tip",
-    "title": "حاسبة تقسيم الفاتورة بين الأصدقاء",
+    "title": "SplitTab",
     "date": "2026-12-16T07:00:00.000Z",
     "kind": "tool"
   },
   {
     "slug": "../tools/fuel-cost-calculator",
-    "title": "حاسبة تكلفة الوقود للرحلة",
+    "title": "FuelPlanner",
     "date": "2026-12-18T07:00:00.000Z",
     "kind": "tool"
   },
   {
     "slug": "../tools/salary-net-calculator",
-    "title": "حاسبة صافي الراتب: اعرف ما يصل إلى يدك فعلاً",
+    "title": "PayNetCalc",
     "date": "2026-12-19T07:00:00.000Z",
     "kind": "tool"
   }
