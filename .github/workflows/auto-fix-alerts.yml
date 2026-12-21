@@ -235,6 +235,155 @@ jobs:
           sort -un .autofix-manual -o .autofix-manual
           if [ -z "$reverted" ]; then echo "result=ok" >> "$GITHUB_OUTPUT"; else echo "result=reverted" >> "$GITHUB_OUTPUT"; echo "reverted=$(echo $reverted)" >> "$GITHUB_OUTPUT"; fi
 
+      - name: Recheck final diff stays inside the verified file list
+        id: final_scope
+        if: steps.verify.outputs.changes == 'yes'
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual=$(git status --porcelain --untracked-files=all -- . ':!.autofix' | awk '{ $1=""; sub(/^ /,""); print }' | grep -Ev '^\.autofix-(done|ignore|manual)        run: |
+          mkdir -p .autofix/review/files
+          cp .autofix/report.md .autofix/review/report.md 2>/dev/null || true
+          cp .autofix/verification.md .autofix/review/verification.md 2>/dev/null || true
+          cp .autofix/changed.txt .autofix/review/changed.txt 2>/dev/null || true
+          : > .autofix/review/patch.diff
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            git diff --binary HEAD -- "$p" >> .autofix/review/patch.diff
+          done < .autofix/changed.txt
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            [ -f "$p" ] || continue
+            mkdir -p ".autofix/review/files/$(dirname "$p")"
+            cp "$p" ".autofix/review/files/$p"
+          done < .autofix/changed.txt
+
+      - name: Upload verified fix for owner review
+        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: autofix-review-${{ github.run_id }}
+          path: .autofix/review/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Open a PR with the reason (manual approval only)
+        id: pr
+        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr == true
+        run: |
+          gh label create autofix --color 0E8A16 --description "Opened by the auto-fix workflow" 2>/dev/null || true
+          branch="autofix/$(date -u +%Y%m%d-%H%M%S)"
+          git config user.name "MD1 Bot"
+          git config user.email "action@github.com"
+          git checkout -b "$branch"
+          git add -A -- . ':!.autofix'
+          git commit -q -m "🛡️ Auto-fix: ${EVENT} (${RUN_NAME:-code scanning})"
+          git push -q origin "$branch"
+          {
+            echo "تم إنشاء هذا الـ PR تلقائياً بواسطة workflow الإصلاح التلقائي (الحدث: $EVENT)."
+            echo
+            cat .autofix/report.md
+            [ -f .autofix/verification.md ] && { echo; cat .autofix/verification.md; }
+          } > .autofix/pr-body.md
+          url=$(gh pr create --base main --head "$branch" --label autofix \
+                  --title "🛡️ Auto-fix: ${RUN_NAME:-code scanning alerts}" --body-file .autofix/pr-body.md 2>.autofix/pr.err) || url=""
+          if [ -z "$url" ]; then
+            cat .autofix/pr.err
+            url="https://github.com/$REPO/compare/main...$branch"
+            echo "created=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "created=yes" >> "$GITHUB_OUTPUT"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          # Merge by itself when the guard and the smoke test passed (AUTOFIX_AUTOMERGE=false opts out).
+          merged=no
+          if [ "$url" != "${url#*/pull/}" ] && [ "${{ inputs.approve_merge }}" = "true" ] && [ "${{ vars.AUTOFIX_AUTOMERGE }}" = "true" ] && [ "${{ steps.verify.outputs.ok }}" = "yes" ] && [ "${{ steps.smoke.outputs.result }}" != "failed" ]; then
+            if gh pr merge "$url" --squash --delete-branch; then
+              merged=yes
+              # Pushes made with GITHUB_TOKEN do not start other workflows, so start the deploy explicitly.
+              gh workflow run deploy.yml --ref main || true
+              rest=$(( ${{ steps.collect.outputs.todo }} - ${{ steps.collect.outputs.alerts }} ))
+              if [ "$rest" -gt 0 ]; then gh workflow run auto-fix-alerts.yml --ref main || true; fi
+            fi
+          fi
+          echo "merged=$merged" >> "$GITHUB_OUTPUT"
+          # Optional: also close the false positives in GitHub (repo variable AUTOFIX_DISMISS=true).
+          if [ "${{ inputs.dismiss_false_positives }}" = "true" ] && [ "${{ vars.AUTOFIX_DISMISS }}" = "true" ] && [ -s .autofix/falsepositives.txt ]; then
+            for n in $(grep -E '^[0-9]+$' .autofix/falsepositives.txt); do
+              gh api -X PATCH "repos/$REPO/code-scanning/alerts/$n" -f state=dismissed -f dismissed_reason="false positive" \
+                -f dismissed_comment="Auto-fix agent: false positive, see $url" >/dev/null 2>&1 || echo "could not dismiss $n"
+            done
+          fi
+
+      - name: Ask the MD-automation Telegram watcher to report now
+        # mdm1.org has no Telegram secrets; MD-automation does and already reports this repo every 30 minutes.
+        # This only makes it immediate. Needs a token that may run workflows there (secret MD1AUTOMATION); best effort.
+        if: steps.pr.outputs.merged == 'yes'
+        continue-on-error: true
+        env:
+          WATCH_TOKEN: ${{ secrets.MD1AUTOMATION }}
+        run: |
+          [ -n "$WATCH_TOKEN" ] || { echo "MD1AUTOMATION secret not set; the watcher will report within 30 minutes."; exit 0; }
+          GH_TOKEN="$WATCH_TOKEN" gh workflow run mdm1-watch.yml --repo md1god/MD-automation \
+            || echo "Could not start the watcher (token scope); it will report within 30 minutes."
+
+      - name: Send the result and the reason
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import os, json, urllib.request, urllib.parse
+          g = lambda k: os.environ.get(k, '')
+          tok, chat = g('TELEGRAM_BOT_TOKEN'), g('TELEGRAM_CHAT_ID')
+          read = lambda p: open(p, encoding='utf-8', errors='replace').read() if os.path.exists(p) else ''
+          report = read('.autofix/report.md').strip()
+          steps = json.loads('''${{ toJSON(steps) }}''')
+          out = lambda s, k: (steps.get(s, {}).get('outputs') or {}).get(k, '')
+          concl = lambda s: steps.get(s, {}).get('outcome', '')
+          if out('gate', 'open') not in ('', '0'):
+              head = '⏸️ الإصلاح التلقائي: فيه PR مفتوح قبل كده، مش هعمل واحد جديد.'
+          elif out('collect', 'api_error') == 'yes':
+              head = '⚠️ الإصلاح التلقائي: تعذر قراءة تنبيهات Code Scanning؛ لم يتم اعتبارها صفرًا ولم تُجرَ تعديلات.'
+          elif out('collect', 'work') == 'no':
+              head = '✅ الإصلاح التلقائي: مفيش تنبيهات مفتوحة ولا أخطاء.'
+          elif concl('fix') == 'failure':
+              head = '⚠️ الإصلاح التلقائي: الوكيل فشل أو ما كتبش تقرير. لازم مراجعة يدوية.'
+          elif concl('verify') == 'failure' or concl('final_scope') == 'failure':
+              head = '🚫 الإصلاح التلقائي: فحص النطاق النهائي فشل؛ لم يُفتح PR ولم يحدث دمج.'
+          elif out('verify', 'changes') == 'blocked':
+              head = '🚫 الإصلاح التلقائي: التعديلات اتمنعت (نطاق/ملفات ممنوعة/اختبارات لم تنجح). ما اتفتحش PR.'
+          elif out('verify', 'changes') == 'no':
+              head = 'ℹ️ الإصلاح التلقائي: ما اتعدلش أي ملف.'
+          elif out('pr', 'merged') == 'yes':
+              head = '✅ الإصلاح التلقائي: تم الدمج في main والنشر شغال\n' + out('pr', 'url')
+          elif out('pr', 'url'):
+              head = '🛡️ الإصلاح التلقائي: PR مفتوح ومحتاج مراجعة (' + ('فشل اختبار الـ smoke' if out('smoke', 'result') == 'failed' else 'الدمج التلقائي ما تمش') + ')\n' + out('pr', 'url')
+          else:
+              head = '⚠️ الإصلاح التلقائي: انتهى بدون نتيجة واضحة.'
+          src = g('EVENT') + (' - ' + g('RUN_NAME') if g('RUN_NAME') else '')
+          reason = report[:2200] + ('…' if len(report) > 2200 else '')
+          if out('smoke', 'result') == 'reverted':
+              head += '\n⚠️ تراجعت عن تعديل فشل في اختبار smoke وتحتاج قرار منك: ' + out('smoke', 'reverted')
+          text = head + '\nالمصدر: ' + src + '\nالتنبيهات المفتوحة: ' + out('collect', 'total') + ' | المتبقي للمعالجة بعد تجاهل الإيجابيات الكاذبة: ' + out('collect', 'todo') + ' | في هذه الدفعة: ' + out('collect', 'alerts') + '\n\n' + reason
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('## ' + head + '\n\n' + report + '\n')
+          print(text)
+          if tok and chat and g('SEND_TELEGRAM_APPROVED') == 'true':
+              body = urllib.parse.urlencode({'chat_id': chat, 'text': text[:4000], 'disable_web_page_preview': 'true'}).encode()
+              try:
+                  urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % tok, body, timeout=30).read()
+              except Exception as e:
+                  print('Telegram failed:', e)
+          EOF
+ | sort -u || true)
+          expected=$(sort -u .autofix/changed.txt)
+          unexpected=$(comm -23 <(printf '%s\\n' "$actual" | sed '/^$/d') <(printf '%s\\n' "$expected" | sed '/^$/d'))
+          if [ -n "$unexpected" ]; then
+            echo "::error::Unverified files appeared after the guard:"
+            printf '%s\\n' "$unexpected"
+            echo "ok=no" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+
       - name: Prepare a private review artifact when no PR is authorized
         if: steps.verify.outputs.changes == 'yes' && inputs.open_pr != true
         run: |
