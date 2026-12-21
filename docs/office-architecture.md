@@ -54,7 +54,7 @@ flowchart TD
 ## Current deployment blockers
 
 - `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are not configured in GitHub Actions. Therefore the Cloudflare deployment workflow runs tests but skips deploying the latest Relay code and syncing worker secrets.
-- `OFFICE_AI_WORKER_SECRET` is present in GitHub Actions but missing on the live Cloudflare Worker. The readiness probe reaches the Relay and confirms this; no AI task is claimed.
+- `OFFICE_AI_WORKER_SECRET` is present in GitHub Actions but does not match the live Cloudflare Worker secret (the readiness probe returns HTTP 401); no AI task is claimed.
 - The deterministic queue remains fail-closed until the approval guard is deployed and `OFFICE_QUEUE_AUTO_RUN_ENABLED=true` is deliberately configured.
 - Customer portal, Stripe/payment, several OAuth connectors, and MCP tool execution remain unimplemented or return explicit unavailable responses.
 
