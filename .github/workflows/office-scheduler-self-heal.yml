@@ -17,6 +17,11 @@ on:
   workflow_run:
     workflows:
       - 'Office decision policy tests'
+      - 'Repo security tests'
+      - 'Workflow YAML check'
+      - '🚀 Deploy to GitHub Pages'
+      - 'Deploy Cloudflare workers'
+      - 'MDM1 Office — AI task worker (15-minute schedule)'
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -30,6 +35,7 @@ concurrency:
 
 jobs:
   ensure-office-schedules:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.name == 'Office decision policy tests'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
