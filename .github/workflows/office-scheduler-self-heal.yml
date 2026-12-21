@@ -30,7 +30,6 @@ concurrency:
 
 jobs:
   ensure-office-schedules:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
@@ -82,8 +81,25 @@ jobs:
           ensure_active ".github/workflows/auto-fix-alerts.yml"
           echo "All safe scheduled Office background workflow definitions are active." >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Run the doctor once after its workflow is re-enabled
-        if: github.event_name == 'workflow_run' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor'))
+      - name: Check for failed Office workflows on this exact main commit
+        id: failures
+        if: github.event_name == 'workflow_run' || github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          count="$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --commit "$TARGET_SHA" --status failure --limit 10 --json databaseId --jq 'length')"
+          echo "failed_count=$count"
+          if [ "$count" -gt 0 ]; then
+            echo "failed=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "failed=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run the doctor only for a real failure or an explicit request
+        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, 'doctor')) || steps.failures.outputs.failed == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main
