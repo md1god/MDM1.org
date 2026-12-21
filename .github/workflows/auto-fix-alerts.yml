@@ -1,6 +1,6 @@
 name: 🛡️ Auto-fix alerts and failures
-# Scans CodeQL alerts twice daily (or manually). Scheduled runs prepare review artifacts only; self-heal dispatches one guarded review-only run after re-enabling.
-# PR creation, merging, Telegram messages and alert dismissal require explicit manual-run approval.
+# Scans CodeQL alerts twice daily (or manually). Verified, scoped repairs commit directly to main after all guards and tests pass.
+# PR creation/merging, Telegram messages and alert dismissal remain explicit manual-run actions.
 # AUTOFIX_AUTOMERGE=true is an additional repository-level merge gate.
 on:
   schedule:
@@ -48,6 +48,7 @@ jobs:
       REPO: ${{ github.repository }}
       EVENT: ${{ github.event_name }}
       MAX_ALERTS: '25'
+      AUTOFIX_AUTOCOMMIT: ${{ vars.AUTOFIX_AUTOCOMMIT || 'true' }}
       OPEN_PR_APPROVED: ${{ inputs.open_pr }}
       APPROVE_MERGE: ${{ inputs.approve_merge }}
       SEND_TELEGRAM_APPROVED: ${{ inputs.send_telegram }}
@@ -248,7 +249,7 @@ jobs:
           echo "ok=yes" >> "$GITHUB_OUTPUT"
 
       - name: Prepare a private review artifact when no PR is authorized
-        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true
+        if: always() && steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true && steps.direct_commit.outputs.committed != 'yes'
         run: |
           mkdir -p .autofix/review/files
           cp .autofix/report.md .autofix/review/report.md 2>/dev/null || true
@@ -265,6 +266,32 @@ jobs:
             mkdir -p ".autofix/review/files/$(dirname "$p")"
             cp "$p" ".autofix/review/files/$p"
           done < .autofix/changed.txt
+      - name: Commit verified repair directly to main
+        id: direct_commit
+        if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "MD1 Bot"
+          git config user.email "action@github.com"
+          while IFS= read -r p; do
+            [ -n "$p" ] || continue
+            git add -- "$p"
+          done < .autofix/changed.txt
+          for p in .autofix-done .autofix-ignore .autofix-manual; do
+            [ -f "$p" ] && git add -- "$p" || true
+          done
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo "committed=no" >> "$GITHUB_OUTPUT"
+            echo "No verified code or alert-bookkeeping changes to commit."
+            exit 0
+          fi
+          git commit -m "fix(autofix): verified scoped repairs"
+          git push origin HEAD:main
+          echo "committed=yes" >> "$GITHUB_OUTPUT"
+          # GITHUB_TOKEN pushes do not start normal push workflows; request the deploy explicitly.
+          gh workflow run deploy.yml --repo "$REPO" --ref main || echo "Deploy dispatch failed; the committed fix remains on main."
       - name: Upload verified fix for owner review
         if: steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && inputs.open_pr != true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -356,6 +383,10 @@ jobs:
               head = '⚠️ الإصلاح التلقائي: الوكيل فشل أو ما كتبش تقرير. لازم مراجعة يدوية.'
           elif concl('verify') == 'failure' or concl('final_scope') == 'failure':
               head = '🚫 الإصلاح التلقائي: فحص النطاق النهائي فشل؛ لم يُفتح PR ولم يحدث دمج.'
+          elif out('direct_commit', 'committed') == 'yes':
+              head = '✅ الإصلاح التلقائي: اجتازت التعديلات الحارس والاختبارات، والتزمت مباشرة بـ main وبدأ طلب النشر.'
+          elif concl('direct_commit') == 'failure':
+              head = '🚫 الإصلاح التلقائي: الإصلاح اجتاز الاختبارات لكن الدفع المباشر إلى main فشل؛ لم يُفتح PR.'
           elif out('verify', 'changes') == 'blocked':
               head = '🚫 الإصلاح التلقائي: التعديلات اتمنعت (نطاق/ملفات ممنوعة/اختبارات لم تنجح). ما اتفتحش PR.'
           elif out('verify', 'changes') == 'no':
