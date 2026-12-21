@@ -19,12 +19,19 @@ jobs:
     steps:
       - name: Claim and run due office tasks
         env:
-          RELAY_URL: ${{ vars.OFFICE_RELAY_URL || secrets.OFFICE_RELAY_URL || 'https://office-relay.dido599999.workers.dev' }}
+          RELAY_URL: https://office-relay.dido599999.workers.dev
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_ANON_KEY }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
+          OFFICE_QUEUE_AUTO_RUN_ENABLED: ${{ vars.OFFICE_QUEUE_AUTO_RUN_ENABLED }}
           RESPONSE_FILE: ${{ runner.temp }}/office-task-queue-response.json
         run: |
           set -euo pipefail
+          if [ "${OFFICE_QUEUE_AUTO_RUN_ENABLED:-}" != "true" ]; then
+            echo "::notice::Deterministic queue schedule is fail-closed until the Cloudflare approval guard is deployed and OFFICE_QUEUE_AUTO_RUN_ENABLED=true."
+            echo "No task was claimed or external message sent."
+            exit 0
+          fi
+
           if [ -z "${RELAY_URL:-}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY:-}" ] || [ -z "${OFFICE_QUEUE_SECRET:-}" ]; then
             echo "::notice::Office deterministic queue is idle: relay URL, publishable key, or OFFICE_QUEUE_SECRET is not configured."
             echo "No task was claimed."
