@@ -54,6 +54,7 @@ jobs:
           tests/office-night-shift-workflow.test.js
           tests/autofix-workflow.test.js
           tests/office-ai-worker-schedule.test.js
+          tests/office-agent-roster.test.js
           tests/security-headers-worker.test.js
           tests/office-csp.test.js
           tests/explorer-menu-csp.test.js
