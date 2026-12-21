@@ -7,8 +7,10 @@
 - `POST` JSON فيه `{ action, ... }`
 - هيدر `apikey` = المفتاح العام (publishable) المثبّت في متغيرات البيئة
 - هيدر `x-office-jwt: Bearer <token>` (أو `Authorization`) — يُتحقق منه
-  بطلب `GET {SUPABASE_URL}/auth/v1/user`، ويُشترط حساب Google وإيميل
-  مساوٍ لمتغير `ALLOWED_EMAIL`. أي طلب بلا توكن صالح = `401`.
+  بطلب `GET {SUPABASE_URL}/auth/v1/user`، ويُشترط حساب Google موثّقًا.
+  أي حساب Google يحصل على مساحة D1 مستقلة بـ`user_id`؛ لا يمكنه قراءة
+  مساحة حساب آخر. `ALLOWED_EMAIL` يحدد المالك فقط للرسائل الخارجية المباشرة
+  واعتماد إشعارات الطابور. أي طلب بلا توكن صالح = `401`.
 
 ## الإجراءات المدعومة
 
@@ -16,12 +18,12 @@
 | --- | --- |
 | `state_get` | `{ since }` → `{ version, blob, updated_at, unchanged }`؛ الـblob يُرجع فقط لو العميل متأخر |
 | `state_put` | `{ blob, expected }` → مقارنة وتحديث ذرية على النسخة؛ عند التعارض `{ conflict: true, version, blob }` بالنسخة الحالية. حد الـblob ‏6MB |
-| `queue_add` / `queue_list` / `queue_complete` | طابور مهام حتمي للمالك |
-| `queue_ai_add` / `queue_ai_list` | طابور مهام الذكاء (إزالة تكرار بـ `taskRef`) |
-| `queue_ai_claim` / `queue_ai_finish` | لعامل GitHub فقط بهيدر `x-office-ai-worker-secret` و`ownerId` مطابق |
+| `queue_add` / `queue_list` / `queue_complete` | طابور حتمي معزول لكل حساب؛ إضافة `notify` محجوزة للمالك |
+| `queue_ai_add` / `queue_ai_list` | طابور مهام ذكاء مستقل لكل حساب (إزالة تكرار بـ `taskRef`) |
+| `queue_ai_users` / `queue_ai_claim` / `queue_ai_finish` | لعامل GitHub فقط بهيدر `x-office-ai-worker-secret`؛ يعالج طوابير الحسابات المعزولة دون كشفها للمتصفح |
 | `queue_run` | مشغّل حتمي (`mark_done`/`archive`/`notify`) بهيدر `x-office-queue-secret` |
 | `quota_reserve` / `quota_release` | عدّادات يومية لـ Groq/OpenRouter |
-| `message` | توصيل Telegram/WhatsApp بالأسرار الخادمية فقط؛ بدون أسرار يرجع `skipped` بسبب واضح |
+| `message` | المالك فقط؛ توصيل Telegram/WhatsApp بالأسرار الخادمية فقط؛ بدون أسرار يرجع `skipped` بسبب واضح |
 | `identity_get` | هوية الحساب الحالية (بلا قنوات مرتبطة مخزنة بعد) |
 | `connector_accounts` | `{ accounts: [] }` (لا حسابات مربوطة عبر هذا الـrelay بعد) |
 | `mcp_servers_list` | `{ servers: [] }` (لا خوادم MCP مهيأة بعد) |
@@ -51,7 +53,7 @@ KV نهائي الاتساق (eventual) فلا يضمن ذلك؛ أما
 غير سرية (في `wrangler.toml` > `[vars]`):
 `ALLOWED_EMAIL`، `SUPABASE_URL`، `SUPABASE_PUBLISHABLE_KEY`،
 `SUPABASE_ANON_KEY` (اختياري، مفتاح عام قديم)، `GROQ_DAILY_LIMIT`،
-`OPENROUTER_DAILY_LIMIT`، `OFFICE_AI_OWNER_USER_ID`.
+`OPENROUTER_DAILY_LIMIT`.
 
 أسرار (تُضبط تفاعليًا فقط، لا تُكتب في الـrepo ولا تُطبع):
 `wrangler secret put OFFICE_AI_WORKER_SECRET`
