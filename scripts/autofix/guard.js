@@ -5,9 +5,10 @@
  *   node scripts/autofix/guard.js guard   # policy on the agent's changes -> .autofix/guard.json
  *   node scripts/autofix/guard.js test    # runs the relevant tests, parses real results
  *
- * The workflow keeps creating the PR and merging it automatically; this gate
- * only decides whether the changes are safe and verified. Skipped tests are
- * never counted as success.
+ * The workflow commits verified, scoped changes directly to main by default;
+ * a PR path is available only when a manual run explicitly requests it.
+ * This gate decides whether the changes are safe and verified. Skipped tests
+ * are never counted as success.
  *
  * Pure functions are exported for tests/autofix-guard.test.js.
  */
