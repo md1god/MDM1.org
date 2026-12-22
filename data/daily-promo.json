@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-21T16:45:20+00:00",
+ "updated": "2026-12-22T14:52:49+00:00",
  "items": [
   {
    "date": "2026-11-28",
@@ -1297,6 +1297,106 @@
    },
    "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
    "outreach": "مرحبًا، إذا كنت تحتاج تحويل صور بين PNG وJPG وWebP مع التحكم بجودة الضغط ومعاينة الحجم قبل وبعد، أقدر أجهز لك نسخة مخصصة باسم نشاطك مع تركيب وتدريب ودعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "slot": 1,
+   "url": "https://mdm1.org/apps/cachelens-graphql-inspector.html",
+   "title": "مفتش GraphQL داخل المتصفح",
+   "description": "أداة محلية لعرض وتحليل استعلامات GraphQL مع كشف الحقول المكررة ومشكلة N+1 ومحاكاة التخزين المؤقت دون أي طلب شبكة من تطبيقات MDM1 المجانية.",
+   "image": "https://mdm1.org/images/apps/apps-cachelens-graphql-inspector-card.png",
+   "posts": {
+    "x": "GraphProbe مفتش GraphQL داخل المتصفح: يعرض ويحلل استعلامات GraphQL محليًا، يكشف الحقول المكررة ومشكلة N+1، ويحاكي التخزين المؤقت دون أي طلب شبكة. من https://mdm1.org/apps/cachelens-graphql-inspector.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "أشارك أداة مفيدة لمن يعمل مع GraphQL: مفتش GraphQL داخل المتصفح (GraphProbe). تساعد الأداة على عرض وتحليل استعلامات GraphQL بشكل محلي، مع كشف الحقول المكررة ومشكلة N+1، وإمكانية محاكاة التخزين المؤقت. وكل ذلك دون أي طلب شبكة، وهي من تطبيقات MDM1 المجانية.\n\nhttps://mdm1.org/apps/cachelens-graphql-inspector.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "إذا كنت تتعامل مع GraphQL، أداة GraphProbe تعرض وتحلل الاستعلامات محليًا داخل المتصفح. تساعدك على كشف الحقول المكررة ومشكلة N+1، مع محاكاة التخزين المؤقت، ودون أي طلب شبكة. من تطبيقات MDM1 المجانية.\n\nhttps://mdm1.org/apps/cachelens-graphql-inspector.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "GraphProbe — مفتش GraphQL داخل المتصفح يعرض ويحلل استعلامات GraphQL محليًا، ويكشف الحقول المكررة ومشكلة N+1، ويتيح محاكاة التخزين المؤقت — دون أي طلب شبكة. من تطبيقات MDM1 المجانية.\n\nhttps://mdm1.org/apps/cachelens-graphql-inspector.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "مفتش GraphQL داخل المتصفح (GraphProbe) أداة محلية لعرض وتحليل استعلامات GraphQL: - كشف الحقول المكررة - كشف مشكلة N+1 - محاكاة التخزين المؤقت دون أي طلب شبكة. من تطبيقات MDM1 المجانية.\n\nhttps://mdm1.org/apps/cachelens-graphql-inspector.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "GraphProbe — مفتش GraphQL داخل المتصفح. أداة محلية لعرض وتحليل استعلامات GraphQL مع كشف الحقول المكررة ومشكلة N+1 ومحاكاة التخزين المؤقت، دون أي طلب شبكة. من تطبيقات MDM1 المجانية.\n\nhttps://mdm1.org/apps/cachelens-graphql-inspector.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "أشارك أداة GraphProbe: مفتش GraphQL يعمل داخل المتصفح محليًا. يعرض ويحلل استعلامات GraphQL، ويكشف الحقول المكررة ومشكلة N+1، ويتيح محاكاة التخزين المؤقت دون أي طلب شبكة. من تطبيقات MDM1 المجانية.",
+    "tiktok": {
+     "caption": "GraphProbe: مفتش GraphQL داخل المتصفح. يحلل الاستعلامات محليًا، يكشف الحقول المكررة ومشكلة N+1، ويحاكي التخزين المؤقت دون أي طلب شبكة.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#GraphQL",
+      "#GraphProbe",
+      "#أدوات_للمطورين"
+     ],
+     "link": "https://mdm1.org/apps/cachelens-graphql-inspector.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، إذا كان عملك يتضمن استخدام GraphQL، أستطيع تجهيز إعداد مخصص لأداة GraphProbe باسم نشاطك مع التركيب والتدريب والدعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "slot": 2,
+   "url": "https://mdm1.org/apps/calorie-macro-calculator.html",
+   "title": "حاسبة السعرات والماكروز — CalorieLens",
+   "description": "احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إضافة أطعمة مخصصة وتتبع المجموع اليومي، دون حساب أو تخزين بيانات.",
+   "image": "https://mdm1.org/images/apps/apps-calorie-macro-calculator-card.png",
+   "posts": {
+    "x": "CalorieLens: احسب سعرات وجبتك والبروتين والكربوهيدرات والدهون فورًا. أضف أطعمة مخصصة وتابع مجموعك اليومي، بدون حساب أو تخزين بيانات. https://mdm1.org/apps/calorie-macro-calculator.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "أشارك أداة بسيطة باسم CalorieLens (حاسبة السعرات والماكروز). تساعدك على حساب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا. كما تتيح إضافة أطعمة مخصصة وتتبع المجموع اليومي، دون الحاجة إلى إنشاء حساب أو تخزين بيانات.\n\nhttps://mdm1.org/apps/calorie-macro-calculator.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "جرّب CalorieLens لحساب السعرات والماكروز لوجبتك. تحسب السعرات الحرارية والبروتين والكربوهيدرات والدهون فورًا، مع خيار إضافة أطعمة مخصصة وتتبع المجموع اليومي. الاستخدام بدون حساب وبدون تخزين بيانات.\n\nhttps://mdm1.org/apps/calorie-macro-calculator.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "CalorieLens — حاسبة السعرات والماكروز احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا. - إضافة أطعمة مخصصة - تتبع المجموع اليومي - بدون حساب أو تخزين بيانات\n\nhttps://mdm1.org/apps/calorie-macro-calculator.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "تابع وجباتك بطريقة أبسط مع CalorieLens. احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، أضف أطعمة مخصصة، وتابع مجموعك اليومي — بدون حساب وبدون تخزين بيانات.\n\nhttps://mdm1.org/apps/calorie-macro-calculator.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "CalorieLens صفحة ويب لحساب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إمكانية إضافة أطعمة مخصصة وتتبع المجموع اليومي، دون حساب أو تخزين بيانات.\n\nhttps://mdm1.org/apps/calorie-macro-calculator.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "أشارك على بروفايلي أداة بسيطة اسمها CalorieLens لحساب السعرات والماكروز. تحسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إمكانية إضافة أطعمة مخصصة وتتبع المجموع اليومي، وبدون حساب أو تخزين بيانات.",
+    "tiktok": {
+     "caption": "احسب سعرات وجبتك والماكروز مع CalorieLens. أضف أطعمة مخصصة وتابع مجموعك اليومي بدون حساب وبدون تخزين بيانات.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#سعرات_حرارية",
+      "#ماكروز",
+      "#تغذية",
+      "#CalorieLens"
+     ],
+     "link": "https://mdm1.org/apps/calorie-macro-calculator.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحبًا، إذا كنت تقدم خدمات تغذية أو وجبات صحية، يمكنني تجهيز نسخة مخصصة من حاسبة السعرات والماكروز باسم نشاطك مع التركيب والتدريب والدعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2026-12-22",
+   "slot": 3,
+   "url": "https://mdm1.org/apps/sama-chart.html",
+   "title": "خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب",
+   "description": "تطبيق ويب تفاعلي لعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم وحفظ الإعدادات وتصدير النتائج محليًا.",
+   "image": "https://mdm1.org/images/apps/apps-sama-chart-card.png",
+   "posts": {
+    "x": "خريطة السماء ثلاثية الأبعاد من CelestMap: تطبيق ويب تفاعلي يعرض السماء حسب موقعك ووقتك، مع الشمس والقمر والكواكب والنجوم، وحفظ الإعدادات وتصدير النتائج محليًا. https://mdm1.org/apps/sama-chart.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "تطبيق ويب تفاعلي لعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم، وحفظ الإعدادات وتصدير النتائج محليًا. من CelestMap، ومعه صفحة أسئلة شائعة وتطبيقات أخرى قد تفيدك.\n\nhttps://mdm1.org/apps/sama-chart.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "تطبيق ويب تفاعلي يعرض خريطة السماء حسب موقعك ووقتك: الشمس والقمر والكواكب والنجوم، مع حفظ الإعدادات وتصدير النتائج محليًا. خريطة السماء ثلاثية الأبعاد من CelestMap.\n\nhttps://mdm1.org/apps/sama-chart.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب: تطبيق ويب تفاعلي يعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم، وحفظ الإعدادات وتصدير النتائج محليًا.\n\nhttps://mdm1.org/apps/sama-chart.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "سماؤك حسب موقعك ووقتك: الشمس والقمر والكواكب والنجوم في تطبيق ويب تفاعلي، مع حفظ الإعدادات وتصدير النتائج محليًا. خريطة السماء ثلاثية الأبعاد من CelestMap.\n\nhttps://mdm1.org/apps/sama-chart.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب (CelestMap): تطبيق ويب تفاعلي لعرض خريطة السماء بناءً على موقعك ووقتك، مع عرض الشمس والقمر والكواكب والنجوم، وحفظ الإعدادات وتصدير النتائج محليًا.\n\nhttps://mdm1.org/apps/sama-chart.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "أشارك اليوم تطبيقًا من CelestMap: خريطة السماء ثلاثية الأبعاد - محاكاة النجوم والكواكب. تطبيق ويب تفاعلي يعرض خريطة السماء بناءً على موقعك ووقتك، مع الشمس والقمر والكواكب والنجوم، وحفظ الإعدادات وتصدير النتائج محليًا. معه صفحة أسئلة شائعة وتطبيقات أخرى قد تفيدك.",
+    "tiktok": {
+     "caption": "خريطة السماء حسب موقعك ووقتك: الشمس والقمر والكواكب والنجوم في تطبيق ويب تفاعلي، مع حفظ الإعدادات وتصدير النتائج محليًا.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#خريطة_السماء",
+      "#النجوم_والكواكب",
+      "#CelestMap"
+     ],
+     "link": "https://mdm1.org/apps/sama-chart.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "السلام عليكم، أعمل على تطبيق ويب تفاعلي لعرض خريطة السماء حسب الموقع والوقت، مع الشمس والقمر والكواكب والنجوم وحفظ الإعدادات وتصدير النتائج محليًا. يمكن إعداده باسم نشاطكم مع تركيب وتدريب ودعم. هل ترغبون في معرفة التفاصيل؟",
    "source": "ai",
    "telegram": {
     "owner": "skipped",
