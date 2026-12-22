@@ -1,4 +1,4 @@
-// Copied verbatim from github.com/md1god/NOVA web/nova-verify.mjs @ 151a9b4766c85c3327c5c1f823aa5be8ecc4cb0d (MIT).
+// Copied verbatim from github.com/md1god/NOVA web/nova-verify.mjs @ facd4facf25feb9adddcdfa72f3c5f3e9d2cb28b (MIT).
 // Do not edit here; update by re-copying from NOVA so both stay identical.
 // NOVA receipt verifier for browsers and Node (no dependencies, no network, no server).
 //
@@ -10,6 +10,8 @@
 // inputs. It does not say who made the receipt or that the program tests the right claim.
 
 const FORMAT = "nova.receipt/0.1";
+const FORMAT_V2 = "nova.receipt/0.2";
+const ENSURE_PREFIX = "ensure:";
 const I32_MIN = -(2n ** 31n);
 const I32_MAX = 2n ** 31n - 1n;
 const MAX_NODES = 100000;
@@ -46,7 +48,7 @@ const OPS = {
 const MODULE_KEYS = new Set(["format", "module", "graphs"]);
 const GRAPH_KEYS = new Set(["name", "nodes", "outputs", "capabilities", "requires", "ensures"]);
 const NODE_KEYS = new Set(["id", "op", "version", "inputs", "outputs", "attributes", "capability"]);
-const RECEIPT_KEYS = new Set(["format", "graph", "module", "inputs", "result", "digests", "backends"]);
+const RECEIPT_KEYS = new Set(["format", "graph", "module", "inputs", "result", "digests", "backends", "contracts"]);
 const onlyKnown = (obj, allowed, what) => {
   for (const k of Object.keys(obj)) if (!allowed.has(k)) unsupported(`unknown ${what} field ${JSON.stringify(k).slice(0, 40)}`);
 };
@@ -322,16 +324,21 @@ function rejectNonIntegerNumbers(text) {
   }
 }
 
-/** Verify a parsed receipt. Returns {status: "verified"|"failed"|"unsupported", problems: string[]}. */
+/** Verify a parsed receipt. Returns {status: "verified"|"failed"|"unsupported", problems, contracts}.
+ *  status "verified" means REPRODUCES. `contracts` is "none" (unchecked), "holds" or "violated"; a
+ *  "violated" receipt reproducibly shows the program's own ensure failing, it is not a success. */
 export async function verifyReceipt(receipt) {
   const problems = [];
+  let outcome = "none";
   try {
-    if (!isObj(receipt) || receipt.format !== FORMAT) return { status: "failed", problems: [`Not a ${FORMAT} receipt.`] };
-    for (const k of ["graph", "module", "inputs", "result", "digests"])
-      if (!(k in receipt)) return { status: "failed", problems: [`Missing field ${k}.`] };
+    const v2 = isObj(receipt) && receipt.format === FORMAT_V2;
+    if (!isObj(receipt) || (receipt.format !== FORMAT && !v2)) return { status: "failed", problems: [`Not a ${FORMAT} or ${FORMAT_V2} receipt.`], contracts: "none" };
+    for (const k of ["graph", "module", "inputs", "result", "digests", ...(v2 ? ["contracts"] : [])])
+      if (!(k in receipt)) return { status: "failed", problems: [`Missing field ${k}.`], contracts: "none" };
+    if (!v2 && "contracts" in receipt) return { status: "failed", problems: ["A 0.1 receipt cannot carry contract verdicts."], contracts: "none" };
     const d = receipt.digests;
-    if (!isObj(d)) return { status: "failed", problems: ["'digests' must be an object."] };
-    for (const k of ["module", "inputs", "result"])
+    if (!isObj(d)) return { status: "failed", problems: ["'digests' must be an object."], contracts: "none" };
+    for (const k of ["module", "inputs", "result", ...(v2 ? ["contracts"] : [])])
       if (d[k] !== (await digest(receipt[k]))) problems.push(`Digest mismatch for ${k}.`);
     const mod = receipt.module;
     if (!isObj(mod) || mod.format !== "nova.graph/0.1") fail("Unsupported or missing module format.");
@@ -347,15 +354,36 @@ export async function verifyReceipt(receipt) {
     }
     if (!infos.has(receipt.graph)) fail(`Unknown graph ${JSON.stringify(receipt.graph)}.`);
     const [g, info] = infos.get(receipt.graph);
-    const got = execute(g, info, receipt.inputs);
-    if (canonical(got) !== canonical(receipt.result)) problems.push("Result does not reproduce in the browser verifier.");
+    const declared = info.contracts.ensures;
+    if (v2 && !declared.length) fail("A 0.2 receipt requires a graph with ensures.");
+    if (!v2 && declared.length) fail("The graph has ensures; its receipt must be nova.receipt/0.2.");
+    if (v2) {
+      // Same transformation as the Python side: ensures become recorded verdicts (requires still abort).
+      const outs2 = { ...info.outs };
+      for (const id of declared) {
+        const name = ENSURE_PREFIX + id;
+        if (name in outs2) fail(`Output name ${JSON.stringify(name)} is reserved for contract verdicts.`);
+        outs2[name] = `${id}.value`;
+      }
+      const got = execute(g, { ...info, outs: outs2, contracts: { requires: info.contracts.requires, ensures: [] } }, receipt.inputs);
+      const verdicts = {};
+      for (const id of declared) { verdicts[id] = got[ENSURE_PREFIX + id]; delete got[ENSURE_PREFIX + id]; }
+      const holds = declared.every((id) => verdicts[id] === true);
+      const block = { ensures: declared, verdicts, outcome: holds ? "holds" : "violated" };
+      if (canonical(block) !== canonical(receipt.contracts)) problems.push("Contract verdicts do not reproduce in the browser verifier.");
+      if (canonical(got) !== canonical(receipt.result)) problems.push("Result does not reproduce in the browser verifier.");
+      outcome = problems.length ? "none" : block.outcome;
+    } else {
+      const got = execute(g, info, receipt.inputs);
+      if (canonical(got) !== canonical(receipt.result)) problems.push("Result does not reproduce in the browser verifier.");
+    }
   } catch (e) {
-    if (e instanceof Unsupported) return { status: "unsupported", problems: [e.message] };
+    if (e instanceof Unsupported) return { status: "unsupported", problems: [e.message], contracts: "none" };
     if (e instanceof Failed) problems.push(e.message);
     else if (e instanceof RangeError) problems.push("Receipt too deeply nested.");
     else throw e;
   }
-  return { status: problems.length ? "failed" : "verified", problems };
+  return { status: problems.length ? "failed" : "verified", problems, contracts: problems.length ? "none" : outcome };
 }
 
 /** Verify receipt text exactly as stored (also rejects numbers JSON.parse cannot represent exactly). */
@@ -365,8 +393,8 @@ export async function verifyReceiptText(text) {
     rejectNonIntegerNumbers(text);
     receipt = JSON.parse(text);
   } catch (e) {
-    if (e instanceof Unsupported) return { status: "unsupported", problems: [e.message] };
-    return { status: "failed", problems: ["Receipt is not valid JSON."] };
+    if (e instanceof Unsupported) return { status: "unsupported", problems: [e.message], contracts: "none" };
+    return { status: "failed", problems: ["Receipt is not valid JSON."], contracts: "none" };
   }
   return verifyReceipt(receipt);
 }
