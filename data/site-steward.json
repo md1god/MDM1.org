@@ -1,70 +1,6 @@
 {
- "updated": "2026-12-21T17:10:28+00:00",
+ "updated": "2026-12-22T15:16:41+00:00",
  "items": [
-  {
-   "id": "20261129",
-   "at": "2026-11-29T09:57:52+00:00",
-   "pages_checked": 362,
-   "pages_with_issues": 31,
-   "findings": [
-    {
-     "kind": "failed-workflows-24h",
-     "count": 1,
-     "examples": [
-      "Office decision policy tests"
-     ]
-    },
-    {
-     "kind": "title-too-long",
-     "count": 15,
-     "examples": [
-      "https://mdm1.org/apps/browser-clip-studio.html",
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/smart-shopping-list.html"
-     ]
-    },
-    {
-     "kind": "h1-count",
-     "count": 14,
-     "examples": [
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/private-newsletter-vault.html",
-      "https://mdm1.org/apps/canvas-sign-local.html"
-     ]
-    },
-    {
-     "kind": "img-without-alt",
-     "count": 5,
-     "examples": [
-      "https://mdm1.org/apps/aqar-site-builder.html",
-      "https://mdm1.org/apps/miqass-local-clipper.html",
-      "https://mdm1.org/apps/landing-page-taste-check.html"
-     ]
-    }
-   ],
-   "plan": [
-    {
-     "title": "إصلاح فشل اختبار Office decision policy tests خلال 24 ساعة",
-     "why": "الفشل يعني احتمال وجود خلل في منطق القرار قبل النشر، مما قد يظهر للزوار كسلوك غير صحيح أو يعطّل التحديثات",
-     "how": "فحص سجلات الـ workflow، إعادة تشغيل الاختبار بعد إصلاح السبب الجذري، ومنع الدمج حتى يمرّ."
-    },
-    {
-     "title": "توحيد عدد عناوين H1 إلى واحد في الصفحات الـ14",
-     "why": "تعدد H1 يربك محركات البحث ويضعف إشارات بنية الصفحة، ويجعل قراءة العنوان لقارئات الشاشة أقل وضوحاً",
-     "how": "إبقاء H1 واحد يصف محتوى الصفحة وتحويل البقاي إلى H2 أو فقرات عادية."
-    },
-    {
-     "title": "تقصير عناوين الصفحات الـ15 المتجاوزة الطول المسموح",
-     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتقلّل من وضوح الرسالة ونسبة النقر",
-     "how": "صياغة title بين 50 و60 حرفاً يبدأ باسم الأداة ويوضح الفائدة، مع إبقاء التفاصيل في الوصف."
-    },
-    {
-     "title": "إضافة نص بديل للصور غير المزوّدة بـ alt في الصفحات الـ5",
-     "why": "الصور بلا بديل تُهمّش في نتائج صور google وتحرم مستخدمي قارئات الشاشة من السياق",
-     "how": "إضافة alt يصف وظيفة الصورة بدقة، و ternaries فارغة للصور الزخرفية فقط."
-    }
-   ]
-  },
   {
    "id": "20261130",
    "at": "2026-11-30T20:29:31+00:00",
@@ -948,6 +884,52 @@
      "title": "إضافة وصف meta واضح لصفحة Habba Path Run",
      "why": "نقص/قصر الوصف في https://mdm1.org/apps/habba-path-run.html يقلل فهم محركات البحث لمحتوى الصفحة وقد يخفض نسبة النقر من نتائج البحث.",
      "how": "اكتب meta description فريدًا ودقيقًا (120–160 حرفًا) يعكس محتوى الصفحة فعليًا وأضفه في رأس الصفحة."
+    }
+   ]
+  },
+  {
+   "id": "20261222",
+   "at": "2026-12-22T15:16:41+00:00",
+   "pages_checked": 463,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 6,
+     "examples": [
+      "Deploy Cloudflare workers",
+      "MDM1 Office — AI task worker (15-minute schedule)",
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل Deploy Cloudflare workers",
+     "why": "تعطّل النشر يعرّض توفر الصفحات الـ463 وسرعة استجابتها للخطر مباشرة أمام الزوار ومحركات البحث",
+     "how": "مراجعة سجلات نشر Cloudflare Worker، إصلاح سبب الفشل (بناء/ربط/متغيرات) ثم إعادة النشر والتحقق من الاستجابة."
+    },
+    {
+     "title": "إصلاح فشل اختبارات Office decision policy",
+     "why": "فشل الاختبارات يعني احتمال وجود خلل في منطق القرارات قد يمرّ إلى المحتوى أو السلوك المعروض للزوار وقد يعيق النشر اللاحق",
+     "how": "فحص الاختبارات الفاشلة وتصحيح منطق السياسة ثم إعادة تشغيل المجموعة حتى تجتاز بالكامل قبل أي نشر."
+    },
+    {
+     "title": "استئناف مهمة MDM1 Office — AI task worker (جدول 15 دقيقة)",
+     "why": "فشل المهمة المجدولة يوقف تحديث البيانات والمحتوى الآلي، فيرى الزوار معلومات قديمة وتفقد الصفحات حداثتها في الفهرسة",
+     "how": "التحقق من أخطاء آخر تشغيل للمهمة، إصلاحSpawning/بيانات الجدولة أو الأسرار، ثم التأكد من تنفيذها بنجاح في دورة 15 دقيقة."
+    },
+    {
+     "title": "إضافة وصف تعريفي لصفحة https://mdm1.org/apps/habba-path-run.html",
+     "why": "غياب الوصف أو قِصَره يجعل محركات البحث تقتطع نصاً عشوائياً في نتائج البحث، ما يخفض نسبة النقر ويضعف فهم الزوار للصفحة",
+     "how": "كتابة وصف meta description فريد وواضح يلخّص وظيفة الصفحة في نحو 150–160 حرفاً وإعادة فحصها."
     }
    ]
   }
