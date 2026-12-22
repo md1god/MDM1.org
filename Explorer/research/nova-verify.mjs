@@ -1,4 +1,4 @@
-// Copied verbatim from github.com/md1god/NOVA web/nova-verify.mjs @ 0415da9ca776b9a6eeea010d4b86166b08ec457b (MIT).
+// Copied verbatim from github.com/md1god/NOVA web/nova-verify.mjs @ 151a9b4766c85c3327c5c1f823aa5be8ecc4cb0d (MIT).
 // Do not edit here; update by re-copying from NOVA so both stay identical.
 // NOVA receipt verifier for browsers and Node (no dependencies, no network, no server).
 //
@@ -40,6 +40,15 @@ const OPS = {
   "core.bool.or": [["left", "right"], ["bool", "bool"], "bool"],
   "core.bool.not": [["value"], ["bool"], "bool"],
   "core.bool.select": [["condition", "if_true", "if_false"], ["bool", "same", "same"], "same"],
+};
+// Any field this verifier does not understand might carry semantics (as `requires`/`ensures` once did),
+// so unknown keys make the receipt "unsupported" instead of being silently ignored.
+const MODULE_KEYS = new Set(["format", "module", "graphs"]);
+const GRAPH_KEYS = new Set(["name", "nodes", "outputs", "capabilities", "requires", "ensures"]);
+const NODE_KEYS = new Set(["id", "op", "version", "inputs", "outputs", "attributes", "capability"]);
+const RECEIPT_KEYS = new Set(["format", "graph", "module", "inputs", "result", "digests", "backends"]);
+const onlyKnown = (obj, allowed, what) => {
+  for (const k of Object.keys(obj)) if (!allowed.has(k)) unsupported(`unknown ${what} field ${JSON.stringify(k).slice(0, 40)}`);
 };
 const OTHER_TYPES = new Set(["i64", "u32", "u64", "f32", "f64", "f64[]"]);
 
@@ -105,6 +114,7 @@ function splitRef(ref, id) {
 
 function validateGraph(graph) {
   if (!isObj(graph)) fail("Each graph must be an object.");
+  onlyKnown(graph, GRAPH_KEYS, "graph");
   const name = graph.name;
   if (typeof name !== "string" || !name.trim()) fail("Each graph needs a non-empty name.");
   if (name.length > MAX_ID) fail("Graph name too long.");
@@ -117,6 +127,7 @@ function validateGraph(graph) {
   const byId = new Map();
   for (const node of nodes) {
     if (!isObj(node)) fail(`Graph ${name}: each node must be an object.`);
+    onlyKnown(node, NODE_KEYS, "node");
     const id = node.id;
     if (typeof id !== "string" || !id.trim()) fail(`Graph ${name}: every node needs a non-empty id.`);
     if (id.length > MAX_ID) fail(`Graph ${name}: node id too long.`);
@@ -214,12 +225,23 @@ function validateGraph(graph) {
     const [p, o] = splitRef(ref, `graph output ${oname}`);
     if (o !== "value" || !types.has(p)) fail(`Graph ${name}: invalid graph output reference ${JSON.stringify(ref)}.`);
   }
-  return { byId, order, types, outs };
+  const contracts = {};
+  for (const kind of ["requires", "ensures"]) {
+    const declared = graph[kind] ?? [];
+    if (!Array.isArray(declared) || declared.length > MAX_NODES) fail(`Graph ${name}: ${kind} must be an array of node ids.`);
+    if (new Set(declared.map(String)).size !== declared.length) fail(`Graph ${name}: duplicate entry in ${kind}.`);
+    for (const id of declared) {
+      if (typeof id !== "string" || !byId.has(id)) fail(`Graph ${name}: ${kind} refers to an unknown node.`);
+      if (types.get(id) !== "bool") fail(`Graph ${name}: ${kind} entry ${id} must be a bool node.`);
+    }
+    contracts[kind] = declared;
+  }
+  return { byId, order, types, outs, contracts };
 }
 
 // ---- execution (BigInt so i32 multiplication cannot lose precision) ------------------------
 function execute(graph, info, provided) {
-  const { byId, order, types, outs } = info;
+  const { byId, order, types, outs, contracts } = info;
   if (!isObj(provided)) fail("Inputs must be an object.");
   const declared = [...byId].filter(([, n]) => n.op === "core.input").map(([id]) => id);
   for (const k of Object.keys(provided)) if (!declared.includes(k)) fail(`Unknown input ${JSON.stringify(k)}.`);
@@ -277,6 +299,9 @@ function execute(graph, info, provided) {
     }
     val.set(id, r);
   }
+  // Contracts are run-time checks: a failed one stops the run, so no valid receipt can exist for it.
+  for (const id of contracts.requires) if (val.get(id) !== true) fail(`precondition failed: ${id}.`);
+  for (const id of contracts.ensures) if (val.get(id) !== true) fail(`postcondition failed: ${id}.`);
   const result = {};
   for (const [oname, ref] of Object.entries(outs)) {
     const v = val.get(splitRef(ref, oname)[0]);
@@ -310,6 +335,8 @@ export async function verifyReceipt(receipt) {
       if (d[k] !== (await digest(receipt[k]))) problems.push(`Digest mismatch for ${k}.`);
     const mod = receipt.module;
     if (!isObj(mod) || mod.format !== "nova.graph/0.1") fail("Unsupported or missing module format.");
+    onlyKnown(mod, MODULE_KEYS, "module");
+    onlyKnown(receipt, RECEIPT_KEYS, "receipt");
     if (!Array.isArray(mod.graphs) || !mod.graphs.length) fail("Module must contain a non-empty graphs array.");
     if (mod.graphs.length > MAX_GRAPHS) fail("Too many graphs.");
     const infos = new Map();
