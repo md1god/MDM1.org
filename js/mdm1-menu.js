@@ -46,7 +46,8 @@
     btn.style.touchAction = 'manipulation';
 
     function setOpen(open) {
-      if (open) { placePanel(); panel.classList.add('is-open'); }
+      // The panel is fixed-positioned by CSS; no runtime placement helper is needed.
+      if (open) panel.classList.add('is-open');
       else panel.classList.remove('is-open');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       panel.setAttribute('aria-hidden', open ? 'false' : 'true');
@@ -76,23 +77,12 @@
       }
     });
 
-    // One click handler owns the open/close state.
+    // A single click handler owns the toggle state (including touch-generated clicks).
     btn.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
       setOpen(!panel.classList.contains('is-open'));
       loadIndex();
-    });
-
-    document.addEventListener('click', function (event) {
-      if (event.target === btn || btn.contains(event.target)) beforeClick = panel.classList.contains('is-open');
-    }, true);
-
-    btn.addEventListener('click', function () {
-      var now = panel.classList.contains('is-open');
-      if (beforeClick !== null && now !== beforeClick) { beforeClick = null; return; }
-      beforeClick = null;
-      setOpen(!now);
     });
 
     document.addEventListener('click', function (event) {
@@ -208,8 +198,6 @@
         event.stopPropagation();
       }
     });
-
-    btn.addEventListener('click', loadIndex);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
