@@ -1045,6 +1045,186 @@
    "detail": "no model answer",
    "date": "2026-12-21",
    "title": "ShopSprout — خطة مشروع كاملة"
+  },
+  "121": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ImpactSim — خطة مشروع كاملة"
+  },
+  "188": {
+   "status": "skipped",
+   "detail": "الجوهر يحتاج خادم ذاتي الاستضافة وحسابات وأدوار ونموذج دفع (SaaS)، فلا يمكن تشغيله كصفحة جانب عميل فقط.",
+   "date": "2026-12-22",
+   "title": "Midan — خطة مشروع كاملة"
+  },
+  "350": {
+   "status": "skipped",
+   "detail": "لا يمكن تشغيل 핵 الخطة كصفحة عميل واحدة: تحتاج إلى خادم، وحسابات مستخدمين وأدوار، ودفعات مقابل خطط مدفوعة، وتخزين بيانات عن آخرين، وتفتقر إلى مصدر بيانات كلمات مفتاحية دون طلبات شبكة.",
+   "date": "2026-12-22",
+   "title": "Mirqab — خطة مشروع كاملة"
+  },
+  "529": {
+   "status": "skipped",
+   "detail": "the core needs server-side phone calls, user accounts, payments, notifications and storage of other people's personal data, so it cannot run as a single client-side page",
+   "date": "2026-12-22",
+   "title": "LeadRescue — خطة مشروع كاملة"
+  },
+  "558": {
+   "status": "skipped",
+   "detail": "The core requires ADB/local-network control of Android TV devices and app enable/disable, which cannot run as a client-side browser page; it needs a native app or server.",
+   "date": "2026-12-22",
+   "title": "QuietTV — خطة مشروع كاملة"
+  },
+  "568": {
+   "status": "skipped",
+   "detail": "الخطة تتطلب حسابات مستخدمين، ودفعات دورية، وخادم، وتنفيذ صفقات حقيقية، وحفظ بيانات شخصية، وسجل تدقيق، portanto لا يمكن أن تعمل كصفحة واحدة تعمل فقط من جانب المتصفح.",
+   "date": "2026-12-22",
+   "title": "TradeConsensus — خطة مشروع كاملة"
+  },
+  "837": {
+   "status": "skipped",
+   "detail": "المشروع يحتاج إلى خادم وحسابات مستخدمين ومدفوعات وبيانات شخصية عن آخرين، لذا لا يمكن تنفيذه كصفحة جهة عميل فقط.",
+   "date": "2026-12-22",
+   "title": "ShopFoundry — خطة مشروع كاملة"
+  },
+  "885": {
+   "status": "skipped",
+   "detail": "the core requires a server, camera hardware (USB/CSI), Docker/Python backend, TinyYOLO AI model, cloud storage and payments — none can run as a client-side page",
+   "date": "2026-12-22",
+   "title": "StarTrack — خطة مشروع كاملة"
+  },
+  "911": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ZenPath — خطة مشروع كاملة"
+  },
+  "99": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ShellTasks — خطة مشروع كاملة"
+  },
+  "133": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ParaSketch — خطة مشروع كاملة"
+  },
+  "168": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "VideoLingo — خطة مشروع كاملة"
+  },
+  "198": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "VaultSync — خطة مشروع كاملة"
+  },
+  "223": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "Qidra — خطة مشروع كاملة"
+  },
+  "242": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "PantryPal — خطة مشروع كاملة"
+  },
+  "245": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "Talfuz — خطة مشروع كاملة"
+  },
+  "249": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "Nafas — خطة مشروع كاملة"
+  },
+  "264": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ComplyReady — خطة مشروع كاملة"
+  },
+  "291": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "OfferProbe — خطة مشروع كاملة"
+  },
+  "297": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "Zawtar Gallery — خطة مشروع كاملة"
+  },
+  "327": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "TimeOff — خطة مشروع كاملة"
+  },
+  "357": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "DataAnywhere — خطة مشروع كاملة"
+  },
+  "378": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "Mimora — خطة مشروع كاملة"
+  },
+  "431": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "ModelMint — خطة مشروع كاملة"
+  },
+  "439": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "PocketSky — خطة مشروع كاملة"
+  },
+  "495": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "DeltaBrief — خطة مشروع كاملة"
+  },
+  "502": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "FrameQuill — خطة مشروع كاملة"
+  },
+  "538": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "KhaytGrid — خطة مشروع كاملة"
+  },
+  "540": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "TerraWeave — خطة مشروع كاملة"
+  },
+  "548": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-22",
+   "title": "BackdropKit — خطة مشروع كاملة"
   }
  },
  "failed": {
