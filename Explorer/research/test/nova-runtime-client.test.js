@@ -65,3 +65,21 @@ test('no local HTTP bridge code remains', () => {
   assert.equal(typeof Runtime.health, 'undefined');
   assert.equal(typeof Runtime.run, 'undefined');
 });
+
+test('a forged receipt whose contract fails is never verified', async () => {
+  const receipt = await withDigests(RECEIPT);
+  // Failing precondition (x < 0 is false for x = 40); the claimed result still equals the plain sum.
+  const g = receipt.module.graphs[0];
+  g.nodes.push({ id: 'zero', op: 'core.const', version: 1, inputs: {}, outputs: { value: 'i32' }, attributes: { value: 0 } });
+  g.nodes.push({ id: 'neg', op: 'core.i32.lt', version: 1, inputs: { left: 'x.value', right: 'zero.value' }, outputs: { value: 'bool' }, attributes: {} });
+  g.requires = ['neg'];
+  const forged = await withDigests(JSON.stringify(receipt));
+  assert.equal((await Runtime.verify(JSON.stringify(forged))).status, 'failed');
+});
+
+test('unknown fields make a receipt unsupported, not verified', async () => {
+  const receipt = await withDigests(RECEIPT);
+  receipt.module.graphs[0].future = 1;
+  const text = JSON.stringify(await withDigests(JSON.stringify(receipt)));
+  assert.equal((await Runtime.verify(text)).status, 'unsupported');
+});
