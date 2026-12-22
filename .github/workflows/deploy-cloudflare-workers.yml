@@ -1,16 +1,15 @@
 name: Deploy Cloudflare workers
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'shift-agent/**'
-      - 'office-relay-worker/**'
-      - '.github/workflows/deploy-cloudflare-workers.yml'
+  # Production deployment is manual only. A push or PR must never deploy production.
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: mdm1-cloudflare-production-deploy
+  cancel-in-progress: false
 
 jobs:
   test-and-deploy:
@@ -32,16 +31,16 @@ jobs:
       - name: Apply D1 migrations and deploy both workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: 4753ea0b34854c933fca60bb4ee26c90
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
         run: |
           set -euo pipefail
-          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
-            echo "::error::Cloudflare deployment blocked: this workflow did not receive CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID."
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Cloudflare deployment blocked: the CLOUDFLARE_API_TOKEN GitHub Actions secret is unavailable."
             {
               echo "## Cloudflare deployment FAILED — credentials unavailable"
-              echo "Worker tests may have passed, but no deployment was attempted. The required Cloudflare credential(s) were empty in this workflow run."
+              echo "Worker tests may have passed, but no deployment was attempted. CLOUDFLARE_API_TOKEN was empty in this workflow run. CLOUDFLARE_ACCOUNT_ID is a verified non-secret repository constant."
               echo "Check repository, organization, and environment secret/variable scopes and access policies. Do not paste credential values into logs."
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -70,3 +69,20 @@ jobs:
             echo "- Shift Agent Worker deployed."
             echo "- Office Relay Worker deployed."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify deployed Worker health endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          check_health() {
+            local url="$1" service="$2" response
+            response="$(curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 2 --max-time 20 "$url")"
+            printf '%s' "$response" | jq -e --arg service "$service" '.ok == true and .service == $service' >/dev/null || {
+              echo "::error::Post-deploy health check failed for $service."
+              exit 1
+            }
+            echo "Health check passed: $service"
+          }
+          check_health "https://office-relay.dido599999.workers.dev/health" "office-relay"
+          check_health "https://shift-agent.dido599999.workers.dev/health" "shift-agent"
+
