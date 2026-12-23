@@ -3,9 +3,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const repoRoot = path.join(__dirname, '..');
 
 const migration = fs.readFileSync(
-  path.join(__dirname, '..', 'supabase/migrations/035_p2p_reports_insert_hardening.sql'),
+  path.join(repoRoot, 'supabase/migrations/035_p2p_reports_insert_hardening.sql'),
   'utf8'
 );
 
@@ -26,7 +27,7 @@ test('P2P reports target exactly one existing listing or participant order', () 
 });
 
 const marketplace = fs.readFileSync(
-  path.join(__dirname, '..', 'js/pilot-marketplace.js'),
+  path.join(repoRoot, 'js/pilot-marketplace.js'),
   'utf8'
 );
 
@@ -41,7 +42,7 @@ test('P2P listing images are restricted to the seller-owned public storage folde
 
 test('P2P review insert policy binds seller_id to the completed order seller', () => {
   const migration = fs.readFileSync(
-    path.join(__dirname, '..', 'supabase/migrations/038_p2p_review_seller_binding.sql'),
+    path.join(repoRoot, 'supabase/migrations/038_p2p_review_seller_binding.sql'),
     'utf8',
   ).toLowerCase();
   assert.match(migration, /o\.seller_id\s*=\s*p2p_reviews\.seller_id/);
