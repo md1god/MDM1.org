@@ -15,7 +15,7 @@ test('P2P report insertion cannot forge moderation status', () => {
 });
 
 test('P2P order reports are limited to actual order participants', () => {
-  assert.match(migration, /auth\\.uid\\(\\)\\)\\s+in\\s*\\(o\\.buyer_id,\\s*o\\.seller_id\\)/i);
+  assert.match(migration, /auth\.uid\(\)\)\s+in\s*\(o\.buyer_id,\s*o\.seller_id\)/i);
 });
 
 test('P2P reports target exactly one existing listing or participant order', () => {
