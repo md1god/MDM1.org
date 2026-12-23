@@ -50,12 +50,12 @@ jobs:
       - name: Commit regenerated lockfile on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          if git diff --quiet -- atlas/package-lock.json; then
+          if git diff --quiet -- package-lock.json; then
             echo "Atlas lockfile is already synchronized."
           else
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add atlas/package-lock.json
+            git add package-lock.json
             git commit -m "chore(atlas): synchronize dependency lockfile [skip ci]"
             git push origin HEAD:main
           fi
