@@ -151,9 +151,10 @@ class FakeDB {
 }
 
 const USERS = {
-  'owner-token': { id: OWNER_ID, email: OWNER_EMAIL, app_metadata: { provider: 'email', providers: ['email', 'google'] } },
-  'other-token': { id: OTHER_ID, email: 'someone-else@example.com', app_metadata: { provider: 'google' } },
-  'nongoogle-token': { id: OTHER_ID, email: OWNER_EMAIL, app_metadata: { provider: 'email' } }
+  'owner-token': { id: OWNER_ID, email: OWNER_EMAIL, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email', providers: ['email', 'google'] } },
+  'other-token': { id: OTHER_ID, email: 'someone-else@example.com', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'google' } },
+  'nongoogle-token': { id: OTHER_ID, email: OWNER_EMAIL, email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' } },
+  'unverified-google-token': { id: OTHER_ID, email: 'unverified@example.com', email_confirmed_at: null, app_metadata: { provider: 'google' } }
 };
 
 let worker;
@@ -225,6 +226,8 @@ test('multiple Google accounts get isolated workspaces; non-Google identities ar
   assert.equal(otherGet.blob, 'other-account-state');
   const noGoogle = await call(env, { action: 'state_get', since: 0 }, { token: 'nongoogle-token' });
   assert.equal(noGoogle.status, 403);
+  const unverified = await call(env, { action: 'state_get', since: 0 }, { token: 'unverified-google-token' });
+  assert.equal(unverified.status, 403);
   const badToken = await call(env, { action: 'state_get', since: 0 }, { token: 'expired-token' });
   assert.equal(badToken.status, 401);
   const owner = await call(env, { action: 'state_get', since: 0 });

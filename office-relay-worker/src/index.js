@@ -106,6 +106,9 @@ async function verifyUser(request, env, apikey) {
   if (meta.provider !== 'google' && providers.indexOf('google') === -1) {
     return { ok: false, status: 403, error: 'Google sign-in required' };
   }
+  if (!(j.email_confirmed_at || j.confirmed_at)) {
+    return { ok: false, status: 403, error: 'verified Google email required' };
+  }
   const email = String(j.email || '').trim().toLowerCase();
   if (!email) return { ok: false, status: 403, error: 'Google email required' };
   const id = String(j.sub || j.id || '');
