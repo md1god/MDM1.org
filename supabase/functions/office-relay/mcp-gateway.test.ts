@@ -29,7 +29,9 @@ Deno.test("only known read-like names are read-only; positive hints alone are in
   assertEquals(toolIsReadOnly({ name: "get_status" }), true);
 });
 
-Deno.test("unknown tools and malformed definitions fail closed", () => {
+Deno.test("ambiguous query tools, unknown tools, and malformed definitions fail closed", () => {
+  assertEquals(toolIsReadOnly({ name: "query_database" }), false);
+  assertEquals(toolIsReadOnly({ name: "query" }), false);
   assertEquals(toolIsReadOnly({ name: "mystery_operation" }), false);
   assertEquals(toolIsReadOnly({}), false);
   assertEquals(toolIsReadOnly(null), false);
