@@ -71,7 +71,7 @@ function findServer(name: string): McpServer | null {
 
 // ── read vs write classification (unknown ⇒ write, i.e. requires approval) ──
 const WRITE_HINT = /(create|update|delete|remove|set|post|send|publish|write|edit|patch|put|insert|exec|execute|run|invoke|approve|reject|pay|transfer|grant|revoke|deploy|merge|push|drop|alter|destroy|purge|overwrite|modify|write_tool_call)/i;
-const READ_HINT = /(^|[_\-. ])(get|list|read|search|fetch|query|describe|inspect|view|schema|status|health|ping|find|scan|echo|time|stats|stat|info|readonly|read_only)([_\-. ]|$)/i;
+const READ_HINT = /(^|[_\-. ])(get|list|read|search|fetch|describe|inspect|view|schema|status|health|ping|find|scan|echo|time|stats|stat|info|readonly|read_only)([_\-. ]|$)/i;
 
 export function toolIsReadOnly(tool: any): boolean {
   if (!tool || typeof tool !== "object") return false;
