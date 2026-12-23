@@ -66,7 +66,7 @@ jobs:
         id: check_changes
         run: |
           if git diff --quiet pages/ pages-registry.json; then
-            echo "changed=false" >> $GITHUB_OUTPUT
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> $GITHUB_OUTPUT
           fi
@@ -99,5 +99,5 @@ jobs:
       - name: 📢 Log Status
         run: |
           echo "✅ Workflow completed at $(date +%Y-%m-%d\ %H:%M:%S)"
-          echo "📁 Pages directory: $(ls pages/ | wc -l) files"
+          echo "📁 Pages directory: $(find pages/ -maxdepth 1 -type f | wc -l) files"
           echo "📄 Last page: $(grep lastPageSlug build-state.json)"
