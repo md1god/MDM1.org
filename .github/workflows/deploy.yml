@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - name: ✅ Checkout Repository
@@ -205,7 +205,7 @@ jobs:
   # intermittently reported "Found 0 artifact(s)" and the whole site update was lost.
   deploy:
     needs: build
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
       name: github-pages
