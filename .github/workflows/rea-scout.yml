@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   pick:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: { contents: read, models: read }
     env:
@@ -31,7 +31,7 @@ jobs:
 
   observe:
     needs: pick
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions: {}
     steps:
@@ -72,7 +72,7 @@ jobs:
   build:
     needs: [pick, observe]
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions: { contents: read, models: read, actions: write }
     env:
