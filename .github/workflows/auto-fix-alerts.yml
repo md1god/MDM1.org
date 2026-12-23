@@ -447,6 +447,141 @@ jobs:
               gh api -X PATCH "repos/$REPO/code-scanning/alerts/$n" -f state=dismissed -f dismissed_reason="false positive" \
                 -f dismissed_comment="Auto-fix agent: false positive, see $url" >/dev/null 2>&1 || echo "could not dismiss $n"
             done < <(grep -E '^[0-9]+
+
+      - name: Ask the MD-automation Telegram watcher to report now
+        # mdm1.org has no Telegram secrets; MD-automation does and already reports this repo every 30 minutes.
+        # This only makes it immediate. Needs a token that may run workflows there (secret MD1AUTOMATION); best effort.
+        if: steps.pr.outputs.merged == 'yes'
+        continue-on-error: true
+        env:
+          WATCH_TOKEN: ${{ secrets.MD1AUTOMATION }}
+        run: |
+          [ -n "$WATCH_TOKEN" ] || { echo "MD1AUTOMATION secret not set; the watcher will report within 30 minutes."; exit 0; }
+          GH_TOKEN="$WATCH_TOKEN" gh workflow run mdm1-watch.yml --repo md1god/MD-automation \
+            || echo "Could not start the watcher (token scope); it will report within 30 minutes."
+
+      - name: Send the result and the reason
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import os, json, urllib.request, urllib.parse
+          g = lambda k: os.environ.get(k, '')
+          tok, chat = g('TELEGRAM_BOT_TOKEN'), g('TELEGRAM_CHAT_ID')
+          read = lambda p: open(p, encoding='utf-8', errors='replace').read() if os.path.exists(p) else ''
+          report = read('.autofix/report.md').strip()
+          steps = json.loads('''${{ toJSON(steps) }}''')
+          out = lambda s, k: (steps.get(s, {}).get('outputs') or {}).get(k, '')
+          concl = lambda s: steps.get(s, {}).get('outcome', '')
+          if out('gate', 'open') not in ('', '0'):
+              head = '⏸️ الإصلاح التلقائي: فيه PR مفتوح قبل كده، مش هعمل واحد جديد.'
+          elif out('collect', 'api_error') == 'yes':
+              head = '⚠️ الإصلاح التلقائي: تعذر قراءة تنبيهات Code Scanning؛ لم يتم اعتبارها صفرًا ولم تُجرَ تعديلات.'
+          elif out('collect', 'work') == 'no':
+              head = '✅ الإصلاح التلقائي: مفيش تنبيهات مفتوحة ولا أخطاء.'
+          elif concl('fix') == 'failure':
+              head = '⚠️ الإصلاح التلقائي: الوكيل فشل أو ما كتبش تقرير. لازم مراجعة يدوية.'
+          elif concl('verify') == 'failure' or concl('final_scope') == 'failure' or out('final_scope', 'ok') == 'no':
+              head = '🚫 الإصلاح التلقائي: فحص النطاق النهائي فشل؛ حُفظ ملف مراجعة ولم يحدث التزام أو PR.'
+          elif out('direct_commit', 'committed') == 'yes':
+              head = '✅ الإصلاح التلقائي: اجتازت التعديلات الحارس والاختبارات، والتزمت مباشرة بـ main وبدأ طلب النشر.'
+          elif concl('direct_commit') == 'failure':
+              head = '🚫 الإصلاح التلقائي: الإصلاح اجتاز الاختبارات لكن الدفع المباشر إلى main فشل؛ لم يُفتح PR.'
+          elif out('verify', 'changes') == 'yes' and g('AUTOFIX_AUTOCOMMIT') != 'true':
+              head = '📎 الإصلاح التلقائي: الإصلاح اجتاز الحارس والاختبارات، وحُفظ كملف مراجعة دون التزام مباشر.'
+          elif out('verify', 'changes') == 'blocked':
+              head = '🚫 الإصلاح التلقائي: التعديلات اتمنعت (نطاق/ملفات ممنوعة/اختبارات لم تنجح). ما اتفتحش PR.'
+          elif out('verify', 'changes') == 'no':
+              head = 'ℹ️ الإصلاح التلقائي: ما اتعدلش أي ملف.'
+          elif out('pr', 'merged') == 'yes':
+              head = '✅ الإصلاح التلقائي: تم الدمج في main والنشر شغال\n' + out('pr', 'url')
+          elif out('pr', 'url'):
+              head = '🛡️ الإصلاح التلقائي: PR مفتوح ومحتاج مراجعة (' + ('فشل اختبار الـ smoke' if out('smoke', 'result') == 'failed' else 'الدمج التلقائي ما تمش') + ')\n' + out('pr', 'url')
+          else:
+              head = '⚠️ الإصلاح التلقائي: انتهى بدون نتيجة واضحة.'
+          src = g('EVENT') + (' - ' + g('RUN_NAME') if g('RUN_NAME') else '')
+          reason = report[:2200] + ('…' if len(report) > 2200 else '')
+          if out('smoke', 'result') == 'reverted':
+              head += '\n⚠️ تراجعت عن تعديل فشل في اختبار smoke وتحتاج قرار منك: ' + out('smoke', 'reverted')
+          text = head + '\nالمصدر: ' + src + '\nالتنبيهات المفتوحة: ' + out('collect', 'total') + ' | المتبقي للمعالجة بعد تجاهل الإيجابيات الكاذبة: ' + out('collect', 'todo') + ' | في هذه الدفعة: ' + out('collect', 'alerts') + '\n\n' + reason
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('## ' + head + '\n\n' + report + '\n')
+          print(text)
+          if tok and chat and g('SEND_TELEGRAM_APPROVED') == 'true':
+              body = urllib.parse.urlencode({'chat_id': chat, 'text': text[:4000], 'disable_web_page_preview': 'true'}).encode()
+              try:
+                  urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % tok, body, timeout=30).read()
+              except Exception as e:
+                  print('Telegram failed:', e)
+          EOF
+
+ .autofix/falsepositives.txt)
+          fi
+
+      - name: Ask the MD-automation Telegram watcher to report now
+        # mdm1.org has no Telegram secrets; MD-automation does and already reports this repo every 30 minutes.
+        # This only makes it immediate. Needs a token that may run workflows there (secret MD1AUTOMATION); best effort.
+        if: steps.pr.outputs.merged == 'yes'
+        continue-on-error: true
+        env:
+          WATCH_TOKEN: ${{ secrets.MD1AUTOMATION }}
+        run: |
+          [ -n "$WATCH_TOKEN" ] || { echo "MD1AUTOMATION secret not set; the watcher will report within 30 minutes."; exit 0; }
+          GH_TOKEN="$WATCH_TOKEN" gh workflow run mdm1-watch.yml --repo md1god/MD-automation \
+            || echo "Could not start the watcher (token scope); it will report within 30 minutes."
+
+      - name: Send the result and the reason
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import os, json, urllib.request, urllib.parse
+          g = lambda k: os.environ.get(k, '')
+          tok, chat = g('TELEGRAM_BOT_TOKEN'), g('TELEGRAM_CHAT_ID')
+          read = lambda p: open(p, encoding='utf-8', errors='replace').read() if os.path.exists(p) else ''
+          report = read('.autofix/report.md').strip()
+          steps = json.loads('''${{ toJSON(steps) }}''')
+          out = lambda s, k: (steps.get(s, {}).get('outputs') or {}).get(k, '')
+          concl = lambda s: steps.get(s, {}).get('outcome', '')
+          if out('gate', 'open') not in ('', '0'):
+              head = '⏸️ الإصلاح التلقائي: فيه PR مفتوح قبل كده، مش هعمل واحد جديد.'
+          elif out('collect', 'api_error') == 'yes':
+              head = '⚠️ الإصلاح التلقائي: تعذر قراءة تنبيهات Code Scanning؛ لم يتم اعتبارها صفرًا ولم تُجرَ تعديلات.'
+          elif out('collect', 'work') == 'no':
+              head = '✅ الإصلاح التلقائي: مفيش تنبيهات مفتوحة ولا أخطاء.'
+          elif concl('fix') == 'failure':
+              head = '⚠️ الإصلاح التلقائي: الوكيل فشل أو ما كتبش تقرير. لازم مراجعة يدوية.'
+          elif concl('verify') == 'failure' or concl('final_scope') == 'failure' or out('final_scope', 'ok') == 'no':
+              head = '🚫 الإصلاح التلقائي: فحص النطاق النهائي فشل؛ حُفظ ملف مراجعة ولم يحدث التزام أو PR.'
+          elif out('direct_commit', 'committed') == 'yes':
+              head = '✅ الإصلاح التلقائي: اجتازت التعديلات الحارس والاختبارات، والتزمت مباشرة بـ main وبدأ طلب النشر.'
+          elif concl('direct_commit') == 'failure':
+              head = '🚫 الإصلاح التلقائي: الإصلاح اجتاز الاختبارات لكن الدفع المباشر إلى main فشل؛ لم يُفتح PR.'
+          elif out('verify', 'changes') == 'yes' and g('AUTOFIX_AUTOCOMMIT') != 'true':
+              head = '📎 الإصلاح التلقائي: الإصلاح اجتاز الحارس والاختبارات، وحُفظ كملف مراجعة دون التزام مباشر.'
+          elif out('verify', 'changes') == 'blocked':
+              head = '🚫 الإصلاح التلقائي: التعديلات اتمنعت (نطاق/ملفات ممنوعة/اختبارات لم تنجح). ما اتفتحش PR.'
+          elif out('verify', 'changes') == 'no':
+              head = 'ℹ️ الإصلاح التلقائي: ما اتعدلش أي ملف.'
+          elif out('pr', 'merged') == 'yes':
+              head = '✅ الإصلاح التلقائي: تم الدمج في main والنشر شغال\n' + out('pr', 'url')
+          elif out('pr', 'url'):
+              head = '🛡️ الإصلاح التلقائي: PR مفتوح ومحتاج مراجعة (' + ('فشل اختبار الـ smoke' if out('smoke', 'result') == 'failed' else 'الدمج التلقائي ما تمش') + ')\n' + out('pr', 'url')
+          else:
+              head = '⚠️ الإصلاح التلقائي: انتهى بدون نتيجة واضحة.'
+          src = g('EVENT') + (' - ' + g('RUN_NAME') if g('RUN_NAME') else '')
+          reason = report[:2200] + ('…' if len(report) > 2200 else '')
+          if out('smoke', 'result') == 'reverted':
+              head += '\n⚠️ تراجعت عن تعديل فشل في اختبار smoke وتحتاج قرار منك: ' + out('smoke', 'reverted')
+          text = head + '\nالمصدر: ' + src + '\nالتنبيهات المفتوحة: ' + out('collect', 'total') + ' | المتبقي للمعالجة بعد تجاهل الإيجابيات الكاذبة: ' + out('collect', 'todo') + ' | في هذه الدفعة: ' + out('collect', 'alerts') + '\n\n' + reason
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8').write('## ' + head + '\n\n' + report + '\n')
+          print(text)
+          if tok and chat and g('SEND_TELEGRAM_APPROVED') == 'true':
+              body = urllib.parse.urlencode({'chat_id': chat, 'text': text[:4000], 'disable_web_page_preview': 'true'}).encode()
+              try:
+                  urllib.request.urlopen('https://api.telegram.org/bot%s/sendMessage' % tok, body, timeout=30).read()
+              except Exception as e:
+                  print('Telegram failed:', e)
+          EOF
+
+ .autofix/falsepositives.txt)
           fi
 
       - name: Ask the MD-automation Telegram watcher to report now
