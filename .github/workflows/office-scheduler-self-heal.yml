@@ -17,7 +17,7 @@ on:
       - '.github/workflows/office-security-audit.yml'
       - '.github/workflows/office-scheduler-self-heal.yml'
       - '.github/workflows/auto-fix-alerts.yml'
-  workflow_run:
+  workflow_run: # zizmor: ignore[dangerous-triggers] -- no PR checkout or code execution; only inspects main-branch run metadata and dispatches fixed trusted workflows.
     workflows:
       - 'Office decision policy tests'
       - 'Repo security tests'
