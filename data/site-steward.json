@@ -1,77 +1,6 @@
 {
- "updated": "2026-12-22T15:16:41+00:00",
+ "updated": "2026-12-23T15:09:13+00:00",
  "items": [
-  {
-   "id": "20261130",
-   "at": "2026-11-30T20:29:31+00:00",
-   "pages_checked": 372,
-   "pages_with_issues": 32,
-   "findings": [
-    {
-     "kind": "failed-workflows-24h",
-     "count": 4,
-     "examples": [
-      "Deploy Office Supabase Relay",
-      "GitHub Repository Monitor",
-      "MDM1 Office — AI task worker"
-     ]
-    },
-    {
-     "kind": "title-too-long",
-     "count": 16,
-     "examples": [
-      "https://mdm1.org/apps/browser-clip-studio.html",
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/smart-shopping-list.html"
-     ]
-    },
-    {
-     "kind": "h1-count",
-     "count": 14,
-     "examples": [
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/private-newsletter-vault.html",
-      "https://mdm1.org/apps/canvas-sign-local.html"
-     ]
-    },
-    {
-     "kind": "img-without-alt",
-     "count": 5,
-     "examples": [
-      "https://mdm1.org/apps/aqar-site-builder.html",
-      "https://mdm1.org/apps/miqass-local-clipper.html",
-      "https://mdm1.org/apps/landing-page-taste-check.html"
-     ]
-    }
-   ],
-   "plan": [
-    {
-     "title": "إصلاح سير العمل الفاشل (4 workflows)",
-     "why": "فشل النشر والمهام يوقف تحديث المحتوى ويؤثر على توفر الموقع وثقة الزوار ومحركات البحث",
-     "how": "افتح سجلات التشغيل لكل workflow من الأمثلة، أصلح سبب الفشل (مفتاح/صلاحية/خطوة نشر)، ثم أعد التشغيل وتحقق من اللون الأخضر"
-    },
-    {
-     "title": "تقصير عناوين الصفحات الطويلة (16 صفحة)",
-     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتنخفض نسبة النقر وتضعف وضوح الصفحة للزائر",
-     "how": "اجعل كل title بين 50 و60 حرفاً مع الكلمة المفتاحية في البداية عبر تعديل وسم <title> في الصفحات المذكورة"
-    },
-    {
-     "title": "تصحيح عدد عناوين H1 (14 صفحة)",
-     "why": "تعدد أو غياب H1 يُشوّش البنية الدلالية ويُضعف فهم محركات البحث لموضوع الصفحة",
-     "how": "اجعله H1 واحداً فقط لكل صفحة وحوّل البقية إلى H2/H3 بما يحافظ على التسلسل الهرمي"
-    },
-    {
-     "title": "إضافة نص بديل للصور (5 صفحات)",
-     "why": "alt يضمن وصول ذوي الإعاقة ويُفهرس محتوى الصور ويحسّن ظهورها في البحث",
-     "how": "أضف سمة alt وصفية موجزة لكل <img> في الصفحات المذكورة دون حشو كلمات مفتاحية"
-    },
-    {
-     "title": "إعادة الفحص والتحقق بعد الإصلاح",
-     "why": "يضمن عدم تكرار المشكلات ويؤكد أثر التعديلات على 372 صفحة قبل الإغلاق",
-     "how": "أعد تشغيل أداة الفحص وتحقق من صفر حالات في كل نوع ثم راقب النتائج أسبوعياً"
-    }
-   ]
-  },
   {
    "id": "20261202",
    "at": "2026-12-02T04:56:53+00:00",
@@ -930,6 +859,52 @@
      "title": "إضافة وصف تعريفي لصفحة https://mdm1.org/apps/habba-path-run.html",
      "why": "غياب الوصف أو قِصَره يجعل محركات البحث تقتطع نصاً عشوائياً في نتائج البحث، ما يخفض نسبة النقر ويضعف فهم الزوار للصفحة",
      "how": "كتابة وصف meta description فريد وواضح يلخّص وظيفة الصفحة في نحو 150–160 حرفاً وإعادة فحصها."
+    }
+   ]
+  },
+  {
+   "id": "20261223",
+   "at": "2026-12-23T15:09:13+00:00",
+   "pages_checked": 464,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 8,
+     "examples": [
+      "Atlas application checks",
+      "Office night shift",
+      "Office relay typecheck"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح 8 مسارات عمل فاشلة خلال آخر 24 ساعة",
+     "why": "فشل الـ workflows قد يوقف النشر والفحوصات ويُدخل أعطالًا إلى الموقع، ما يضر بتجربة الزوار ويقلل موثوقية التحديثات التي تعتمدها محركات البحث.",
+     "how": "مراجعة سجلات الفشل للأمثلة (Atlas application checks, Office night shift, Office relay typecheck) ومعالجة السبب الجذري ثم إعادة التشغيل حتى تصبح جميعها ناجحة."
+    },
+    {
+     "title": "منع تكرار فشل مسارات العمل",
+     "why": "تكرار الأعطال يعطل نشر التحسينات وإصلاحات المحتوى بسرعة، ما يؤثر على استقرار الموقع وجودة الصفحات المفهرسة.",
+     "how": "تفعيل تنبيه فوري عند أي فشل workflow وإضافة شرط نجاح هذه المسارات قبل الدمج أو النشر."
+    },
+    {
+     "title": "إضافة وصف meta لصفحة habba-path-run.html",
+     "why": "الوصف الناقص أو المفقود يقلل وضوح الصفحة في نتائج البحث ويخفض معدل النقر ويُضعف فهم الزوار لمحتواها قبل الزيارة.",
+     "how": "كتابة وصف meta فريد ودقيق بطول 120–160 حرفًا لصفحة https://mdm1.org/apps/habba-path-run.html يعكس محتوى الصفحة بوضوح."
+    },
+    {
+     "title": "إضافة فحص آلي يمنع نقص وصف meta مستقبلاً",
+     "why": "يضمن الحفاظ على جودة ظهور الصفحات في البحث ويمنع تراجع CTR بسبب صفحات جديدة بوصف ناقص.",
+     "how": "إضافة خطوة تحقق ضمن CI تفحص صفحات الموقع وتُنبّه عند غياب meta description أو قِصره عن الحد المعتمد."
     }
    ]
   }
