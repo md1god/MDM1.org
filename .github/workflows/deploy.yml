@@ -7,8 +7,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: "pages"
@@ -205,6 +203,9 @@ jobs:
   # intermittently reported "Found 0 artifact(s)" and the whole site update was lost.
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment:
