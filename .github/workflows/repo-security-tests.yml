@@ -82,3 +82,4 @@ jobs:
           tests/p2p-marketplace-security.test.js
           tests/ads-report-security.test.js
           tests/resilience-abort.test.js
+          tests/deploy-workflow-security.test.js
