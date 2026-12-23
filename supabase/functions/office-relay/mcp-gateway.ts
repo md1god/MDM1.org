@@ -77,8 +77,9 @@ export function toolIsReadOnly(tool: any): boolean {
   if (!tool || typeof tool !== "object") return false;
 
   const ann = tool.annotations;
-  // Negative safety annotations always win, even if a server also claims
-  // readOnlyHint. Tool names that imply mutation also require approval.
+  // MCP annotations are non-binding hints from the remote server. Negative
+  // hints and mutation-like names always require approval; a positive hint
+  // alone can never promote an unknown tool into the read-only allow-list.
   if (ann && typeof ann === "object" &&
       (ann.destructiveHint === true || ann.openWorldHint === true)) {
     return false;
@@ -86,10 +87,7 @@ export function toolIsReadOnly(tool: any): boolean {
 
   const name = String(tool.name || "").toLowerCase();
   if (WRITE_HINT.test(name)) return false;
-
-  if (ann && typeof ann === "object" && ann.readOnlyHint === true) return true;
-  if (READ_HINT.test(name)) return true;
-  return false; // never assume unknown tools are read-only
+  return READ_HINT.test(name);
 }
 
 // ── secret redaction + untrusted-data wrapping ─────────────────────────────
