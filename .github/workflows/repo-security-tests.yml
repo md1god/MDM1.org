@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'tests/**'
+      - 'supabase/migrations/**'
       - 'Explorer/**'
       - 'edge/**'
       - 'office/**'
@@ -16,6 +17,7 @@ on:
   pull_request:
     paths:
       - 'tests/**'
+      - 'supabase/migrations/**'
       - 'Explorer/**'
       - 'edge/**'
       - 'office/**'
@@ -78,4 +80,5 @@ jobs:
           tests/md1robot-xss.test.js
           tests/menu-link-safety.test.js
           tests/p2p-marketplace-security.test.js
+          tests/ads-report-security.test.js
           tests/resilience-abort.test.js
