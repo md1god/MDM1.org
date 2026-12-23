@@ -24,3 +24,17 @@ test('P2P reports target exactly one existing listing or participant order', () 
   assert.match(migration, /exists\s*\(\s*select\s+1\s+from\s+public\.p2p_listings/i);
   assert.match(migration, /exists\s*\(\s*select\s+1\s+from\s+public\.p2p_orders/i);
 });
+
+const marketplace = fs.readFileSync(
+  path.join(__dirname, '..', 'js/pilot-marketplace.js'),
+  'utf8'
+);
+
+test('P2P listing images are restricted to the seller-owned public storage folder', () => {
+  assert.match(marketplace, /sb\.storage\.from\('p2p-product-images'\)/);
+  assert.match(marketplace, /u\.origin!==probe\.origin/);
+  assert.match(marketplace, /x\.seller_id\+'\//);
+  assert.match(marketplace, /referrerPolicy='no-referrer'/);
+  assert.doesNotMatch(marketplace, /im\.src=x\.image_paths\[0\]/);
+  assert.equal((marketplace.match(/let image=safeImage\(x\)/g) || []).length, 2);
+});
