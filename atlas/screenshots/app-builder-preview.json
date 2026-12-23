@@ -1,0 +1,38 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "أطلس",
+      "hasCanvas": false,
+      "bodyTextLen": 574,
+      "bodyTextHash": "7b6c77ed0c07a5406bd4c054774166ed8c63168056b87929cc29029e24e29c4f",
+      "bodyTextPrefix": "تجهيز الأرض0% أطلس حي مدار اسحب الكرة لتلفّها. اضغط علامة مضيئة،",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "أطلس",
+      "hasCanvas": false,
+      "bodyTextLen": 221,
+      "bodyTextHash": "f961d2d51df99f26a7dcc77b3fb6a51a879408c38f42cee84aa7244a00338341",
+      "bodyTextPrefix": "تجهيز الأرض0% أطلس حي مدار فتح قائمة المواقع اسحب الكرة لتلفّها.",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [
+    "BRAND NOTE: no custom public/og.jpg — the platform will serve the og.grok.me placeholder. Custom cards are the default for games of every kind (DOM board/word games included), whimsical apps, creative tools, and brand-forward pages — only plain utilities (converters, CRUD trackers, admin dashboards) keep the placeholder. If this app is not a plain utility, finish the brand-asset pass per /workspace/.grok/skills/og/SKILL.md."
+  ],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}

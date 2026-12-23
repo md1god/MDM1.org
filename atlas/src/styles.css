@@ -1,0 +1,126 @@
+@import "@fontsource/readex-pro/300.css";
+@import "@fontsource/readex-pro/400.css";
+@import "@fontsource/readex-pro/500.css";
+@import "@fontsource/readex-pro/600.css";
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #05070c;
+  --color-surface: #121922;
+  --color-fg: #e8efe9;
+  --color-muted: #93a2ae;
+  --color-primary: #5ee0c5;
+  --color-accent: #e7c36a;
+  --color-border: #2a3848;
+  --font-sans: "Readex Pro", "Segoe UI", sans-serif;
+  --radius-lg: 1.25rem;
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    overflow: hidden;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.glass-panel {
+  background: color-mix(in oklab, var(--color-surface) 84%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-fg) 10%, transparent);
+  box-shadow: 0 24px 64px color-mix(in oklab, var(--color-bg) 62%, transparent);
+  backdrop-filter: blur(18px);
+}
+
+.atlas-panel {
+  inset-inline: 0.75rem;
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.atlas-panel[data-open="true"] {
+  height: min(32rem, 70dvh);
+}
+
+@media (min-width: 768px) {
+  .atlas-panel {
+    top: 1rem;
+    bottom: 1rem;
+    inset-inline-start: 1rem;
+    inset-inline-end: auto;
+    width: 24rem;
+    height: auto;
+  }
+}
+
+.vignette {
+  background: radial-gradient(
+    ellipse at center,
+    transparent 42%,
+    color-mix(in oklab, var(--color-bg) 55%, transparent) 78%,
+    color-mix(in oklab, var(--color-bg) 88%, transparent) 100%
+  );
+}
+
+.atlas-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.mark {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1.5px solid color-mix(in oklab, var(--color-primary) 75%, transparent);
+  box-shadow: inset 0 0 0 5px color-mix(in oklab, var(--color-accent) 78%, #1a1208);
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  top: -0.12rem;
+  inset-inline-end: 0.12rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+}
+
+.press {
+  transition: scale 150ms ease-out;
+}
+
+.press:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.pin-hot {
+  box-shadow: 0 0 10px var(--color-accent);
+}
