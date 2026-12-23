@@ -39,6 +39,7 @@ import { ensureDbReady, getPglite } from "../db";
 import { emailAndPasswordEnabled } from "./email-password";
 import { GATE_PROVIDER_ID, gateIdentitySessions } from "./gate-session.server";
 import { GROK_PROVIDERS } from "./providers";
+import { withLegacyOAuthCallbackPaths } from "./legacy-callback";
 import { pgliteDialect } from "./pglite-dialect";
 import {
   GROK_ISSUER_DEFAULT,
@@ -151,25 +152,40 @@ export const SESSION_TOKEN_COOKIE = "__Host-grok-auth.session_token";
 // Built separately so the `betterAuth({...})` call stays easy to edit without
 // breaking brackets (models often trip on the conditional plugin spread).
 const grokOAuthPlugin = authConfigured
-  ? genericOAuth({
-      config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
-        providerId,
-        clientId: grokClientId as string,
-        clientSecret: grokClientSecret as string,
-        // Prefer static endpoints over `discoveryUrl` so initiating (and
-        // completing) OAuth does not wait on a broker discovery fetch.
-        authorizationUrl: grokAuthorizationUrl,
-        tokenUrl: grokTokenUrl,
-        userInfoUrl: grokUserInfoUrl,
-        scopes: ["openid", "profile", "email"],
-        // `prompt: "login"` forces the broker to re-authenticate against the
-        // upstream on every sign-in instead of silently reusing an existing
-        // broker session. Combined with the broker sending Google
-        // `prompt=select_account`, the user always gets the account chooser
-        // and can pick (or switch) which account to sign in with.
-        authorizationUrlParams: { idp, prompt: "login" },
-      })),
-    })
+  ? (() => {
+      const plugin = genericOAuth({
+        config: GROK_PROVIDERS.map(({ providerId, idp }) => ({
+          providerId,
+          clientId: grokClientId as string,
+          clientSecret: grokClientSecret as string,
+          authorizationUrl: grokAuthorizationUrl,
+          tokenUrl: grokTokenUrl,
+          userInfoUrl: grokUserInfoUrl,
+          scopes: ["openid", "profile", "email"],
+          // Keep the broker's registered legacy callback URI; the API route
+          // rewrites it to Better Auth 1.7's core callback handler.
+          authorizationUrlParams: { idp, prompt: "login" },
+        })),
+      });
+      return {
+        ...plugin,
+        init: async (...args: Parameters<NonNullable<typeof plugin.init>>) => {
+          const initialized = await plugin.init?.(...args);
+          const socialProviders = initialized?.context?.socialProviders;
+          if (!socialProviders) return initialized;
+          return {
+            ...initialized,
+            context: {
+              ...initialized.context,
+              socialProviders: withLegacyOAuthCallbackPaths(
+                socialProviders,
+                GROK_PROVIDERS.map(({ providerId }) => providerId),
+              ),
+            },
+          };
+        },
+      };
+    })()
   : null;
 
 export const auth = betterAuth({

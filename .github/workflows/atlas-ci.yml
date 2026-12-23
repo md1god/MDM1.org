@@ -12,7 +12,7 @@ on:
       - '.github/workflows/atlas-ci.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: atlas-ci-${{ github.ref }}
@@ -35,30 +35,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: atlas/package-lock.json
-
-      - name: Repair Atlas lockfile from the declared dependency graph
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-
-      - name: Export repaired lockfile for review
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
-        with:
-          name: atlas-package-lock-repaired
-          path: atlas/package-lock.json
-          if-no-files-found: error
-          retention-days: 1
-
-      - name: Commit regenerated lockfile on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "Atlas lockfile is already synchronized."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore(atlas): synchronize dependency lockfile [skip ci]"
-            git push origin HEAD:main
-          fi
 
       - name: Install locked dependencies
         run: npm ci
