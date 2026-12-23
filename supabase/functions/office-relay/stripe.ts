@@ -73,7 +73,7 @@ export async function stripeRequest(path: string, params: Record<string, string>
   const key = stripeEnv('STRIPE_SECRET_KEY');
   if (!key) throw new Error('Stripe is not configured on the server');
   const body = new URLSearchParams(params);
-  const response = await fetch(`https://api.stripe.com/v1/${path.replace(/^\\//, '')}`, {
+  const response = await fetch(`https://api.stripe.com/v1/${path.replace(/^\//, '')}`, {
     method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body
   });
   const text = await response.text();
