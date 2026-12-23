@@ -43,7 +43,9 @@ jobs:
         run: python3 scripts/academy_gen.py --selftest
 
       - name: 🤖 Generate new courses
-        run: python3 scripts/academy_gen.py --count "${{ inputs.count || '2' }}"
+        env:
+          COURSE_COUNT: ${{ inputs.count || '2' }}
+        run: python3 scripts/academy_gen.py --count "$COURSE_COUNT"
 
       - name: 🏗️ Build and test the Academy (a bad course stops the run)
         run: |
