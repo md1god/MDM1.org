@@ -23,8 +23,8 @@ Deno.test("write-like names always require approval, even with readOnlyHint", ()
   }
 });
 
-Deno.test("explicit safe read-only hints and known read names remain read-only", () => {
-  assertEquals(toolIsReadOnly({ name: "custom_operation", annotations: { readOnlyHint: true } }), true);
+Deno.test("only known read-like names are read-only; positive hints alone are insufficient", () => {
+  assertEquals(toolIsReadOnly({ name: "custom_operation", annotations: { readOnlyHint: true } }), false);
   assertEquals(toolIsReadOnly({ name: "list_records" }), true);
   assertEquals(toolIsReadOnly({ name: "get_status" }), true);
 });
