@@ -38,3 +38,14 @@ test('P2P listing images are restricted to the seller-owned public storage folde
   assert.doesNotMatch(marketplace, /im\.src=x\.image_paths\[0\]/);
   assert.equal((marketplace.match(/let image=safeImage\(x\)/g) || []).length, 2);
 });
+
+test('P2P review insert policy binds seller_id to the completed order seller', () => {
+  const migration = fs.readFileSync(
+    path.join(root, 'supabase/migrations/038_p2p_review_seller_binding.sql'),
+    'utf8',
+  ).toLowerCase();
+  assert.match(migration, /o\.seller_id\s*=\s*p2p_reviews\.seller_id/);
+  assert.match(migration, /o\.buyer_id\s*=\s*\(select auth\.uid\(\)\)/);
+  assert.match(migration, /o\.status\s*=\s*'completed'/);
+  assert.doesNotMatch(migration, /o\.seller_id\s*=\s*o\.seller_id/);
+});
