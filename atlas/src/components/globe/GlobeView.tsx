@@ -161,6 +161,7 @@ function Marker({
   lat,
   lng,
   id,
+  name: _name,
   active,
   glow,
   ring,
