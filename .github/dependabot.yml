@@ -3,4 +3,6 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
+    cooldown:
+      default-days: 7
       interval: "weekly"
