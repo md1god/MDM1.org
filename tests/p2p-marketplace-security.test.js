@@ -41,7 +41,7 @@ test('P2P listing images are restricted to the seller-owned public storage folde
 
 test('P2P review insert policy binds seller_id to the completed order seller', () => {
   const migration = fs.readFileSync(
-    path.join(root, 'supabase/migrations/038_p2p_review_seller_binding.sql'),
+    path.join(__dirname, '..', 'supabase/migrations/038_p2p_review_seller_binding.sql'),
     'utf8',
   ).toLowerCase();
   assert.match(migration, /o\.seller_id\s*=\s*p2p_reviews\.seller_id/);
