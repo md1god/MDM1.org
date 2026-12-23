@@ -17,6 +17,9 @@
  * `client.ts` (`signIn` → `openSignInPopup`).
  */
 import { auth, SESSION_TOKEN_COOKIE } from "./server";
+import { GROK_PROVIDERS } from "./providers";
+import { PREVIEW_ALLOWED_HOSTS } from "./preview";
+import { isAllowedPreviewOrigin } from "./preview-origin";
 
 /** Message shape the popup posts to the opener (must match `client.ts`). */
 type PopupMessage = {
@@ -31,6 +34,15 @@ type PopupMessage = {
  */
 export async function handleAuthPopupRequest(request: Request): Promise<Response> {
   const url = new URL(request.url);
+  if (!isAllowedPreviewOrigin(url.origin, PREVIEW_ALLOWED_HOSTS)) {
+    return new Response("Invalid preview origin", {
+      status: 403,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      },
+    });
+  }
   const done = url.searchParams.get("done") === "1";
 
   if (done) {
@@ -54,6 +66,13 @@ export async function handleAuthPopupRequest(request: Request): Promise<Response
   const providerId = url.searchParams.get("providerId")?.trim();
   if (!providerId) {
     return new Response("Missing providerId", {
+      status: 400,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
+  if (!GROK_PROVIDERS.some((provider) => provider.providerId === providerId)) {
+    return new Response("Unknown provider", {
       status: 400,
       headers: { "content-type": "text/plain; charset=utf-8" },
     });
