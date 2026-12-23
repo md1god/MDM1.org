@@ -1,8 +1,13 @@
-import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { stripeSignatureValid } from "./stripe.ts";
 
 const encoder = new TextEncoder();
 const secret = "whsec_test_only_for_unit_tests";
+
+function assertEquals(actual: unknown, expected: unknown): void {
+  if (actual !== expected) {
+    throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
+  }
+}
 
 async function signature(payload: string, timestamp: number, key = secret): Promise<string> {
   const cryptoKey = await crypto.subtle.importKey(
