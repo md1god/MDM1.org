@@ -61,7 +61,15 @@ jobs:
               *) role=improvement ;;
             esac
           fi
-          mapfile -t apps < <(ls apps/*.html | grep -v '^apps/index.html$')
+          apps=()
+          for app in apps/*.html; do
+            [ "$app" = "apps/index.html" ] && continue
+            apps+=("$app")
+          done
+          if [ "${#apps[@]}" -eq 0 ]; then
+            echo "::error::No eligible app HTML files were found."
+            exit 1
+          fi
           target="${apps[$(( ($(date -u +%s) / 28800) % ${#apps[@]} ))]}"
           echo "role=$role" >> "$GITHUB_OUTPUT"
           echo "target=$target" >> "$GITHUB_OUTPUT"
