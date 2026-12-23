@@ -42,7 +42,10 @@ jobs:
       - name: Audit dependencies
         run: npm audit --audit-level=moderate
 
-      - name: Type-check
+      - name: Build without applying production database migrations
+        run: npm run build:dev
+
+      - name: Type-check after TanStack route generation
         run: npm run typecheck
 
       - name: Run unit and invariant tests
@@ -50,6 +53,3 @@ jobs:
 
       - name: Lint
         run: npm run lint
-
-      - name: Build without applying production database migrations
-        run: npm run build:dev
