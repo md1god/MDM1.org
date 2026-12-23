@@ -55,6 +55,8 @@ jobs:
         run: deno check supabase/functions/office-relay/index.ts supabase/functions/office-worker/index.ts
       - name: Test Stripe webhook signature verification
         run: deno test supabase/functions/office-relay/stripe.test.ts
+      - name: Test MCP gateway write-approval classification
+        run: deno test supabase/functions/office-relay/mcp-gateway.test.ts
       - name: Test always-on Office worker (fake database and providers)
         run: deno test --allow-env tests/office-worker.test.ts
       - name: Test cloud budget ledger accounting and RPC boundaries
