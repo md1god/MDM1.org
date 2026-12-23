@@ -893,6 +893,7 @@
  "tools/profit-margin-calculator": "MarginMap",
  "tools/random-name-password-generator": "Random Name",
  "tools/random-name-picker": "NameDraw",
+ "tools/read-text-aloud": "SpeakFlow",
  "tools/rent-vs-buy-calculator": "RentMortgage",
  "tools/roman-numeral-converter": "RomanSwap",
  "tools/salary-net-calculator": "PayNetCalc",
