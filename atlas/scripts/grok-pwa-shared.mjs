@@ -382,10 +382,15 @@ export function grokOgHeadTags({
 }
 
 function stripGrokExtensionsScript(html) {
-  return String(html).replace(
-    /<script\b[^>]*\bsrc\s*=\s*["'][^"']*\/grok-app-builder\/extensions\.js[^"']*["'][^>]*>\s*<\/script>/gi,
-    "",
-  );
+  const pattern =
+    /<script\b[^>]*\bsrc\s*=\s*["'][^"']*\/grok-app-builder\/extensions\.js[^"']*["'][^>]*>\s*<\/script>/gi;
+  let next = String(html);
+  let prev;
+  do {
+    prev = next;
+    next = prev.replace(pattern, "");
+  } while (next !== prev);
+  return next;
 }
 
 export function stripShareMetaTags(html) {
