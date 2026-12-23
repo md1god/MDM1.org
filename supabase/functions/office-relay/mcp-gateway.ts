@@ -73,15 +73,21 @@ function findServer(name: string): McpServer | null {
 const WRITE_HINT = /(create|update|delete|remove|set|post|send|publish|write|edit|patch|put|insert|exec|execute|run|invoke|approve|reject|pay|transfer|grant|revoke|deploy|merge|push|drop|alter|destroy|purge|overwrite|modify|write_tool_call)/i;
 const READ_HINT = /(^|[_\-. ])(get|list|read|search|fetch|query|describe|inspect|view|schema|status|health|ping|find|scan|echo|time|stats|stat|info|readonly|read_only)([_\-. ]|$)/i;
 
-function toolIsReadOnly(tool: any): boolean {
+export function toolIsReadOnly(tool: any): boolean {
   if (!tool || typeof tool !== "object") return false;
+
   const ann = tool.annotations;
-  if (ann && typeof ann === "object") {
-    if (ann.readOnlyHint === true) return true;
-    if (ann.destructiveHint === true || ann.openWorldHint === true) return false;
+  // Negative safety annotations always win, even if a server also claims
+  // readOnlyHint. Tool names that imply mutation also require approval.
+  if (ann && typeof ann === "object" &&
+      (ann.destructiveHint === true || ann.openWorldHint === true)) {
+    return false;
   }
+
   const name = String(tool.name || "").toLowerCase();
   if (WRITE_HINT.test(name)) return false;
+
+  if (ann && typeof ann === "object" && ann.readOnlyHint === true) return true;
   if (READ_HINT.test(name)) return true;
   return false; // never assume unknown tools are read-only
 }
