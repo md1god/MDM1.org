@@ -42,6 +42,9 @@ a{color:inherit}.wrap{width:min(var(--max),calc(100% - 36px));margin:auto}.top{d
 @media(max-width:800px){.market-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.market-tools{grid-template-columns:1fr}.market-photo{height:140px;font-size:4rem}}
 @media(max-width:480px){.market-grid{grid-template-columns:1fr}.market-photo{height:155px}}
 
+
+/* Pilot 001 P2P */
+.p2p-shell{padding:32px 0 55px}.p2p-toolbar{display:grid;grid-template-columns:1fr auto;gap:12px;margin:18px 0}.p2p-input,.p2p-select,.p2p-textarea{width:100%;border:1px solid var(--line);border-radius:11px;background:#111b1b;color:var(--ink);padding:12px 14px;font:inherit;min-width:0}.p2p-cats{display:flex;gap:8px;overflow:auto;padding:8px 0 16px}.p2p-cat-btn{white-space:nowrap;background:#14201e;color:var(--ink);border:1px solid var(--line);padding:8px 13px;border-radius:99px;font:inherit;cursor:pointer}.p2p-cat-btn.active{background:var(--gold);color:#171810}.p2p-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}.p2p-card,.p2p-order{background:#11191a;border:1px solid var(--line);border-radius:16px;overflow:hidden}.p2p-photo{height:185px;background:#1b2925;display:grid;place-items:center}.p2p-photo img{width:100%;height:100%;object-fit:cover}.p2p-emoji{font-size:4rem}.p2p-card-body{padding:15px}.p2p-cat{color:var(--mint);font-size:.82rem}.p2p-price{color:var(--gold);font-size:1.2rem;font-weight:900;margin:7px 0}.p2p-desc{color:#c1cbc5;min-height:48px}.p2p-meta,.p2p-note{color:var(--muted);font-size:.85rem}.p2p-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.p2p-btn{border:1px solid var(--line);border-radius:9px;padding:9px 12px;font:inherit;font-weight:800;cursor:pointer}.p2p-primary{background:var(--gold);color:#171810;border-color:var(--gold)}.p2p-secondary{background:#182321;color:var(--ink)}.p2p-danger{background:#3a2020;color:#ffd8d8}.p2p-auth,.p2p-formbox,.p2p-panel{background:rgba(16,23,25,.9);border:1px solid var(--line);border-radius:17px;padding:20px;margin:18px 0}.p2p-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.p2p-field{display:grid;gap:5px}.p2p-field label{color:var(--muted);font-size:.88rem}.p2p-textarea{min-height:105px;resize:vertical}.p2p-note.bad,.bad{color:#ff9999}.p2p-orders{display:grid;gap:10px}.p2p-order{padding:15px}.p2p-detail-img{width:100%;max-height:300px;object-fit:contain}.p2p-dialog{width:min(680px,calc(100% - 24px));max-height:85vh;overflow:auto;background:#101819;color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px}.p2p-dialog::backdrop{background:#000b}.p2p-close{float:left;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}.p2p-chat-list{height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px}.p2p-msg{background:#1b2925;padding:8px 12px;border-radius:10px;max-width:85%;overflow-wrap:anywhere}.p2p-msg.mine{margin-right:auto;background:#34442f}.p2p-checks{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted)}.p2p-checks label{display:flex;gap:6px;align-items:center}@media(max-width:800px){.p2p-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.p2p-toolbar{grid-template-columns:1fr}}@media(max-width:520px){.p2p-grid,.p2p-form-grid{grid-template-columns:1fr}.p2p-photo{height:165px}}
 </style>
 </head>
 <body>
@@ -63,52 +66,17 @@ a{color:inherit}.wrap{width:min(var(--max),calc(100% - 36px));margin:auto}.top{d
 </aside>
 </section>
 
-<section class="wrap market-head" id="marketplace" aria-label="السوق التجريبي">
-  <div class="section-head">
-    <div class="kicker">MDM1 MARKET · PILOT 001</div>
-    <h2>السوق التجريبي</h2>
-    <p class="sub">تصفّح السلع الأساسية المقترحة، وابحث عن السلعة التي تحتاجها، ثم سجّل اهتمامك. هذه ليست عروض بيع مؤكدة بعد؛ الأسعار والتوافر سيظهران بعد التحقق من الموردين.</p>
-  </div>
-  <div class="market-tools">
-    <input id="market-search" class="market-search" type="search" placeholder="ابحث عن سلعة… مثل الأرز أو الزيت" aria-label="ابحث في السلع">
-    <a class="btn" href="mailto:info@mdm1.org?subject=MDM1%20Pilot%20001%20-%20استفسار%20عن%20السوق">تواصل معنا</a>
-  </div>
-  <div class="market-cats" role="group" aria-label="تصنيفات السلع">
-    <button class="market-cat active" type="button" data-filter="all">كل السلع</button>
-    <button class="market-cat" type="button" data-filter="grains">حبوب وأرز</button>
-    <button class="market-cat" type="button" data-filter="pantry">مواد أساسية</button>
-    <button class="market-cat" type="button" data-filter="other">أخرى</button>
-  </div>
-  <div class="market-grid" id="market-grid">
-    <article class="market-card" data-category="pantry" data-search="سكر قصب أبيض سكر">
-      <div class="market-photo" aria-hidden="true">🍚<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>سكر أبيض</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · الكمية والمواصفات لم تُعتمدا</p><button class="market-action" type="button" data-product="سكر أبيض">سجّل اهتمامك</button></div>
-    </article>
-    <article class="market-card" data-category="grains" data-search="أرز حبوب أبيض بسمتي">
-      <div class="market-photo" aria-hidden="true">🌾<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>أرز</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · النوع والوزن لم يُحددا</p><button class="market-action" type="button" data-product="أرز">سجّل اهتمامك</button></div>
-    </article>
-    <article class="market-card" data-category="pantry" data-search="زيت طعام عباد الشمس ذرة">
-      <div class="market-photo" aria-hidden="true">🫒<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>زيت طعام</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · النوع والحجم لم يُحددا</p><button class="market-action" type="button" data-product="زيت طعام">سجّل اهتمامك</button></div>
-    </article>
-    <article class="market-card" data-category="other" data-search="دقيق قمح طحين">
-      <div class="market-photo" aria-hidden="true">🌾<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>دقيق</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · درجة الطحن والوزن لم يُحددا</p><button class="market-action" type="button" data-product="دقيق">سجّل اهتمامك</button></div>
-    </article>
-    <article class="market-card" data-category="grains" data-search="عدس بقوليات">
-      <div class="market-photo" aria-hidden="true">🫘<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>عدس</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · النوع والوزن لم يُحددا</p><button class="market-action" type="button" data-product="عدس">سجّل اهتمامك</button></div>
-    </article>
-    <article class="market-card" data-category="other" data-search="مكرونة معكرونة">
-      <div class="market-photo" aria-hidden="true">🍝<small>قيد الدراسة</small></div>
-      <div class="market-info"><h3>مكرونة</h3><div class="market-price">السعر بعد عروض الموردين</div><p class="market-meta">سلعة مرشحة · الأشكال والأوزان لم تُحدد</p><button class="market-action" type="button" data-product="مكرونة">سجّل اهتمامك</button></div>
-    </article>
-  </div>
-  <div class="market-empty" id="market-empty">لا توجد سلع تطابق بحثك.</div>
-  <p class="market-disclaimer">تنبيه: السلع المعروضة مقترحات لا مخزون متاح. لا توجد أسعار أو بائعون أو طلبات شراء مؤكدة، ولا تُقبل مدفوعات من هذه الصفحة.</p>
-</section>
-
+<section class="wrap p2p-shell" id="marketplace" aria-label="سوق P2P المفتوح">
+<div class="section-head"><div class="kicker">MDM1 OPEN MARKET · P2P</div><h2>سوق مفتوح للجميع</h2><p class="sub">أي شخص يستطيع البيع والشراء من الحساب نفسه. تصفّح دون تسجيل، وسجّل الدخول بالبريد لإضافة المنتجات وطلب الشراء والتواصل ومتابعة الطلبات.</p></div>
+<div class="p2p-auth"><div class="p2p-toolbar"><div><strong>الحساب:</strong> <span id="p2p-user">زائر</span><p class="p2p-note" id="p2p-login-note">تصفّح السوق متاح للجميع.</p></div><button class="p2p-btn p2p-secondary" id="p2p-orders-open" type="button">طلباتي</button></div><form id="p2p-auth-form" class="p2p-toolbar"><input class="p2p-input" id="p2p-email" type="email" required placeholder="بريدك الإلكتروني لتسجيل الدخول"><button class="p2p-btn p2p-primary" type="submit">أرسل رابط الدخول</button></form><div id="p2p-account-actions" hidden><button class="p2p-btn p2p-secondary" id="p2p-signout" type="button">تسجيل الخروج</button></div></div>
+<div class="p2p-formbox" id="p2p-seller-form" hidden><h3>أضف إعلانك مجاناً</h3><p class="p2p-note">أنت البائع والمشتري معاً. استخدم وصفاً دقيقاً وصورة حقيقية.</p><form id="p2p-listing-form"><div class="p2p-form-grid">
+<div class="p2p-field"><label>اسم البائع / المتجر</label><input class="p2p-input" id="p2p-seller-name" maxlength="60"></div><div class="p2p-field"><label>التصنيف</label><select class="p2p-select" id="p2p-category"><option value="electronics">إلكترونيات</option><option value="fashion">أزياء</option><option value="home">المنزل والأثاث</option><option value="vehicles">سيارات</option><option value="real_estate">عقارات</option><option value="food">غذاء</option><option value="services">خدمات</option><option value="sports">رياضة</option><option value="books">كتب</option><option value="toys">ألعاب</option><option value="beauty">جمال</option><option value="other">أخرى</option></select></div>
+<div class="p2p-field"><label>اسم المنتج</label><input class="p2p-input" id="p2p-title" required minlength="3" maxlength="120"></div><div class="p2p-field"><label>السعر</label><input class="p2p-input" id="p2p-price" type="number" min="0" step=".01" required></div><div class="p2p-field"><label>العملة</label><select class="p2p-select" id="p2p-currency"><option>EGP</option><option>USD</option><option>EUR</option><option>SAR</option><option>AED</option><option>GBP</option></select></div><div class="p2p-field"><label>الكمية</label><input class="p2p-input" id="p2p-quantity" type="number" min=".001" step=".001" value="1" required></div><div class="p2p-field"><label>وحدة البيع</label><input class="p2p-input" id="p2p-unit" value="قطعة" maxlength="30"></div><div class="p2p-field"><label>الحالة</label><select class="p2p-select" id="p2p-condition"><option value="new">جديد</option><option value="used">مستعمل</option><option value="refurbished">مجدد</option></select></div><div class="p2p-field"><label>الدولة</label><input class="p2p-input" id="p2p-country" value="مصر" required minlength="2" maxlength="80"></div><div class="p2p-field"><label>المدينة</label><input class="p2p-input" id="p2p-city" maxlength="80"></div><div class="p2p-field"><label>صورة المنتج (حتى 5MB)</label><input class="p2p-input" id="p2p-images" type="file" accept="image/jpeg,image/png,image/webp"></div></div>
+<div class="p2p-field" style="margin-top:10px"><label>وصف المنتج</label><textarea class="p2p-textarea" id="p2p-description" required minlength="10" maxlength="5000"></textarea></div><div class="p2p-checks"><label><input type="checkbox" name="p2p-delivery" value="استلام شخصي"> استلام شخصي</label><label><input type="checkbox" name="p2p-delivery" value="شحن"> شحن</label><label><input type="checkbox" name="p2p-delivery" value="توصيل محلي"> توصيل محلي</label></div><button class="p2p-btn p2p-primary" id="p2p-publish" type="submit">انشر الإعلان</button><p id="p2p-form-msg" class="p2p-note" role="status"></p></form></div>
+<div class="p2p-toolbar"><input id="p2p-search" class="p2p-input" type="search" placeholder="ابحث عن منتج أو مدينة…"><button id="p2p-refresh" class="p2p-btn p2p-secondary" type="button">تحديث</button></div><div class="p2p-cats"><button class="p2p-cat-btn active" data-p2p-cat="">الكل</button><button class="p2p-cat-btn" data-p2p-cat="electronics">إلكترونيات</button><button class="p2p-cat-btn" data-p2p-cat="fashion">أزياء</button><button class="p2p-cat-btn" data-p2p-cat="home">المنزل</button><button class="p2p-cat-btn" data-p2p-cat="vehicles">سيارات</button><button class="p2p-cat-btn" data-p2p-cat="food">غذاء</button><button class="p2p-cat-btn" data-p2p-cat="services">خدمات</button><button class="p2p-cat-btn" data-p2p-cat="other">أخرى</button></div><div id="p2p-list" class="p2p-grid"></div><div id="p2p-empty" class="market-empty" hidden></div>
+<div class="p2p-panel" id="p2p-orders-panel" hidden><div class="p2p-toolbar"><h3>طلباتي وطلبات البيع</h3><button class="p2p-btn p2p-secondary" id="p2p-orders-refresh" type="button">تحديث</button></div><div id="p2p-orders" class="p2p-orders"></div></div>
+<div class="disclaimer" style="margin-top:22px"><strong>الضمان والدفع:</strong> نظام الطلبات والمحادثات يعمل داخل السوق. عقد ATM الحالي مخصص لتبادل رموز ERC‑20 بين المحافظ؛ لا أستخدمه كضمان لتسليم سلعة مادية لأن الشحن والجودة والاستلام لا يثبتها العقد. لن تُطلب تحويلات أو توقيعات مالية من هذه الصفحة قبل بناء واختبار مسار ضمان مناسب للسلع.</div></section>
+<dialog id="p2p-detail" class="p2p-dialog"></dialog><dialog id="p2p-chat" class="p2p-dialog"><button id="p2p-chat-close" class="p2p-close" type="button">إغلاق ✕</button><h3 id="p2p-chat-title">محادثة الطلب</h3><div id="p2p-chat-list" class="p2p-chat-list"></div><form id="p2p-chat-form" class="p2p-toolbar"><input id="p2p-chat-input" class="p2p-input" maxlength="3000" required placeholder="اكتب رسالتك…"><button class="p2p-btn p2p-primary" type="submit">إرسال</button></form><button id="p2p-chat-refresh" class="p2p-btn p2p-secondary" type="button">تحديث المحادثة</button></dialog>
 <section class="wrap section" id="pilot">
 <div class="section-head"><div class="kicker">01 / الفكرة العملية</div><h2>خدمة واحدة. دورة كاملة. دليل منشور.</h2><p class="sub">المرشح الأول سلعة أساسية سريعة التداول، مثل السكر أو الأرز أو الزيت. نختار السلعة النهائية بناءً على احتياج الناس وعروض الموردين الفعلية، لا بالتخمين.</p></div>
 <div class="grid">
@@ -160,40 +128,9 @@ a{color:inherit}.wrap{width:min(var(--max),calc(100% - 36px));margin:auto}.top{d
 </main>
 <footer class="wrap footer"><div class="footer-row"><span>© MDM1 · Pilot 001</span><span><a href="/">الرئيسية</a> · <a href="/whitepaper.html">الورقة البيضاء</a> · <a href="/pages/community.html">المجتمع</a></span></div><p class="small">الصفحة مستقلة عن الورقة البيضاء الحالية، ولا تعدّلها أو تستبدلها.</p></footer>
 
-<script>
-(function(){
-  var search=document.getElementById('market-search');
-  var cards=Array.prototype.slice.call(document.querySelectorAll('.market-card'));
-  var cats=Array.prototype.slice.call(document.querySelectorAll('.market-cat'));
-  var empty=document.getElementById('market-empty');
-  if(!search||!cards.length)return;
-  var active='all';
-  function filter(){
-    var q=search.value.trim().toLowerCase(),shown=0;
-    cards.forEach(function(card){
-      var category=card.getAttribute('data-category')||'';
-      var words=(card.getAttribute('data-search')||'').toLowerCase()+' '+card.textContent.toLowerCase();
-      var match=(active==='all'||category===active)&&(!q||words.indexOf(q)!==-1);
-      card.hidden=!match;if(match)shown++;
-    });
-    empty.style.display=shown?'none':'block';
-  }
-  search.addEventListener('input',filter);
-  cats.forEach(function(btn){btn.addEventListener('click',function(){
-    active=btn.getAttribute('data-filter');
-    cats.forEach(function(item){item.classList.toggle('active',item===btn);});
-    filter();
-  });});
-  document.querySelectorAll('.market-action').forEach(function(btn){
-    btn.addEventListener('click',function(){
-      var product=btn.getAttribute('data-product')||'سلعة';
-      var subject=encodeURIComponent('اهتمام بشراء جماعي - '+product);
-      var body=encodeURIComponent('السلعة المطلوبة: '+product+'\nالمدينة والبلد: \nالكمية التقريبية: \nوسيلة التواصل (اختياري): \n\nأعلم أن هذا تسجيل اهتمام فقط وليس طلب شراء أو دفع.');
-      window.location.href='mailto:info@mdm1.org?subject='+subject+'&body='+body;
-    });
-  });
-})();
-</script>
+<script src="/js/vendor/supabase.js"></script>
+<script src="/js/supabase-client.js"></script>
+<script src="/js/pilot-marketplace.js"></script>
 
 </body>
 </html>
