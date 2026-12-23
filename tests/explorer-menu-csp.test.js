@@ -23,7 +23,11 @@ test('hidden menu stubs are replaced by the real menu', () => {
   assert.match(injector, /STUB_BUTTON = re\.compile/, 'injector must drop hidden button stubs');
   assert.match(injector, /HAS_MENU[^\n]*\(\?!\[\^>\]\*\\bhidden\\b\)/, 'a hidden stub must not count as a real menu');
   const office = fs.readFileSync(path.join(ROOT, 'office', 'index.html'), 'utf8');
-  assert.match(office, /<button id="mdm1m-btn" hidden/, 'Office keeps the hidden stub in source');
+  assert.doesNotMatch(office, /<button id="mdm1m-btn" hidden/, 'Office source no longer ships an obsolete hidden menu stub');
+  const fixture = '<!doctype html><html><head></head><body><button id="mdm1m-btn" hidden aria-hidden="true"></button></body></html>';
+  const transformed = transformWithInjector('office/index.html', fixture);
+  assert.match(transformed, /id="mdm1m-btn"/, 'the injector adds the real menu');
+  assert.doesNotMatch(transformed, /id="mdm1m-btn" hidden/, 'the injector removes the hidden stub before adding the real menu');
 });
 
 test('Explorer CSP keeps script-src free of unsafe-inline', () => {
