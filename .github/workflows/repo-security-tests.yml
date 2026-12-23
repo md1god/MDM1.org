@@ -77,4 +77,5 @@ jobs:
           tests/assistant-cpu-model.test.js
           tests/md1robot-xss.test.js
           tests/menu-link-safety.test.js
+          tests/p2p-marketplace-security.test.js
           tests/resilience-abort.test.js
