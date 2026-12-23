@@ -155,7 +155,7 @@ jobs:
 
       - name: Check for failed Office workflows on this exact main commit
         id: failures
-        if: github.event_name == 'workflow_run' || github.event_name == 'schedule'
+        if: github.event_name == 'workflow_run'
         env:
           GH_TOKEN: ${{ github.token }}
           TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
@@ -190,6 +190,13 @@ jobs:
 
       - name: Run the doctor only for a real failure or an explicit request
         if: steps.doctor_gate.outputs.dispatch == 'yes'
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main
+        shell: bash
+        run: |
+          if gh workflow run auto-fix-alerts.yml --repo "$GITHUB_REPOSITORY" --ref main; then
+            echo "Doctor workflow dispatch accepted."
+          else
+            echo "::warning::Doctor dispatch was rejected by GitHub; the scheduled auto-fix run remains enabled and this recovery workflow will not retry it on every 10-minute schedule tick."
+          fi
