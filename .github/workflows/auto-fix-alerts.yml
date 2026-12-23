@@ -513,7 +513,6 @@ jobs:
                   print('Telegram failed:', e)
           EOF
 
- .autofix/falsepositives.txt)
           fi
 
       - name: Ask the MD-automation Telegram watcher to report now
