@@ -3,13 +3,16 @@ on:
   schedule:
     - cron: '30 9 * * *'
   workflow_dispatch:
+
 permissions:
   contents: write
   models: read
   actions: write
+
 concurrency:
   group: intl-tools
   cancel-in-progress: false
+
 jobs:
   intl:
     runs-on: ubuntu-26.04
@@ -25,6 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
@@ -36,35 +40,18 @@ jobs:
         shell: bash
         run: |
           bad=0
-          while IFS=
+          while IFS=$'\t' read -r _ path; do
             case "$path" in
               intl/*|i18n-tools/*|sitemap-intl.xml) ;;
               robots.txt) [ "$(git diff --numstat robots.txt | cut -f1,2)" = "$(printf '1\t0')" ] || { echo "BLOCKED: robots.txt changed by more than one added line"; bad=1; } ;;
               *) echo "BLOCKED: $path"; bad=1 ;;
             esac
           done < <(git status --porcelain --untracked-files=all | awk '{st=$1; $1=""; sub(/^ /,""); print st"\t"$0}')
-          exit $bad
+          exit "$bad"
 
       - name: Commit and deploy
-        run: |
-          git config user.name "MD1 Bot"
-          git config user.email "action@github.com"
-          git add -A
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "🌍 Translate tools/apps - $(date +%Y-%m-%d)"
-          git pull --rebase origin main
-          git push origin HEAD:main
-          gh workflow run deploy.yml --ref main
-\t' read -r _ path; do
-            case "$path" in
-              intl/*|i18n-tools/*|sitemap-intl.xml) ;;
-              robots.txt) [ "$(git diff --numstat robots.txt | cut -f1,2)" = "$(printf '1\t0')" ] || { echo "BLOCKED: robots.txt changed by more than one added line"; bad=1; } ;;
-              *) echo "BLOCKED: $path"; bad=1 ;;
-            esac
-          done < <(git status --porcelain --untracked-files=all | awk '{st=$1; $1=""; sub(/^ /,""); print st"\t"$0}')
-          exit $bad
-
-      - name: Commit and deploy
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "MD1 Bot"
           git config user.email "action@github.com"
