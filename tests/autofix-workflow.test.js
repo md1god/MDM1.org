@@ -63,6 +63,11 @@ test('scheduled auto-fix commits only guarded repairs; PRs, Telegram and alert d
   assert.ok(workflow.includes('id: direct_commit'));
   assert.ok(workflow.includes("steps.verify.outputs.changes == 'yes' && steps.final_scope.outputs.ok == 'yes' && steps.smoke.outputs.result != 'failed' && inputs.open_pr != true && env.AUTOFIX_AUTOCOMMIT == 'true'"));
   assert.ok(workflow.includes('git push origin HEAD:main'), 'no branch is created for the default repair path');
+  assert.ok(workflow.includes('for attempt in 1 2 3; do'), 'direct commits retry bounded main-branch races');
+  assert.ok(workflow.includes('git fetch origin main'), 'direct commits refresh the latest main before pushing');
+  assert.ok(workflow.includes('git rebase origin/main'), 'direct commits rebase verified changes onto concurrent main updates');
+  assert.ok(workflow.includes('git rebase --abort || true'), 'conflicts abort safely without force-pushing');
+  assert.ok(workflow.includes('Automatic commit was deferred; the verified patch is preserved in the review artifact.'), 'a push race falls back to review instead of failing the workflow');
   assert.ok(workflow.includes('gh workflow run deploy.yml --repo "$REPO" --ref main'));
   assert.ok(workflow.includes("steps.direct_commit.outputs.committed != 'yes'"), 'review artifact is fallback only when direct commit does not complete');
   assert.ok(workflow.includes('id: final_scope'), 'the final file list must be rechecked after smoke tests');

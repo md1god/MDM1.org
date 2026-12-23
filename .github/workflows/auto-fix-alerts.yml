@@ -351,7 +351,37 @@ jobs:
             exit 0
           fi
           git commit -m "fix(autofix): verified scoped repairs"
-          git push origin HEAD:main
+
+          # main may advance while the agent is verifying its patch. Rebase and
+          # retry a bounded number of times; never turn a harmless push race into
+          # a failed workflow/email. On conflicts, preserve the verified patch
+          # artifact for owner review instead of forcing a push.
+          pushed=no
+          for attempt in 1 2 3; do
+            if ! git fetch origin main; then
+              echo "::warning::Could not refresh main; preserving the verified patch for review."
+              break
+            fi
+            if ! git merge-base --is-ancestor origin/main HEAD; then
+              if ! git rebase origin/main; then
+                git rebase --abort || true
+                echo "::warning::main changed the same files; preserving the verified patch for review."
+                break
+              fi
+            fi
+            if git push origin HEAD:main; then
+              pushed=yes
+              break
+            fi
+            echo "::warning::Push raced with a new main commit (attempt $attempt/3); refreshing before retry."
+          done
+
+          if [ "$pushed" != yes ]; then
+            echo "committed=no" >> "$GITHUB_OUTPUT"
+            echo "Automatic commit was deferred; the verified patch is preserved in the review artifact."
+            exit 0
+          fi
+
           echo "committed=yes" >> "$GITHUB_OUTPUT"
           # GITHUB_TOKEN pushes do not start normal push workflows; request the deploy explicitly.
           gh workflow run deploy.yml --repo "$REPO" --ref main || echo "Deploy dispatch failed; the committed fix remains on main."
