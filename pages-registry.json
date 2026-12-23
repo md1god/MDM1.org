@@ -14693,5 +14693,11 @@
     "title": "PayNetCalc",
     "date": "2026-12-19T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/read-text-aloud",
+    "title": "حوّل النص إلى صوت مسموع في متصفحك",
+    "date": "2026-12-23T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
