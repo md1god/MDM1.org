@@ -58,6 +58,7 @@ jobs:
           git add -A
           if git diff --cached --quiet; then echo "No changes"; exit 0; fi
           git commit -m "🌍 Translate tools/apps - $(date +%Y-%m-%d)"
+          gh auth setup-git
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run deploy.yml --ref main
