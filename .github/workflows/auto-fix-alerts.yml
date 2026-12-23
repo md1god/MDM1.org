@@ -447,6 +447,7 @@ jobs:
               gh api -X PATCH "repos/$REPO/code-scanning/alerts/$n" -f state=dismissed -f dismissed_reason="false positive" \
                 -f dismissed_comment="Auto-fix agent: false positive, see $url" >/dev/null 2>&1 || echo "could not dismiss $n"
             done < .autofix/falsepositives.txt
+          fi
 
       - name: Ask the MD-automation Telegram watcher to report now
         # mdm1.org has no Telegram secrets; MD-automation does and already reports this repo every 30 minutes.
@@ -512,8 +513,6 @@ jobs:
               except Exception as e:
                   print('Telegram failed:', e)
           EOF
-
-          fi
 
       - name: Ask the MD-automation Telegram watcher to report now
         # mdm1.org has no Telegram secrets; MD-automation does and already reports this repo every 30 minutes.
