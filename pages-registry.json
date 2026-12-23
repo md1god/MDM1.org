@@ -14696,7 +14696,7 @@
   },
   {
     "slug": "../tools/read-text-aloud",
-    "title": "حوّل النص إلى صوت مسموع في متصفحك",
+    "title": "SpeakFlow",
     "date": "2026-12-23T07:00:00.000Z",
     "kind": "tool"
   }
