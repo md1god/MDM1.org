@@ -11,7 +11,7 @@ Runs on GitHub Actions (see .github/workflows/mecca3d-data.yml). Output goes to 
 
 Data (c) OpenStreetMap contributors (ODbL). Elevation: Terrarium tiles (SRTM/ASTER/etc., see Mapzen docs).
 """
-import argparse, base64, io, json, math, os, sys, time, urllib.parse, urllib.request
+import argparse, base64, io, json, math, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 R = 6371008.8
