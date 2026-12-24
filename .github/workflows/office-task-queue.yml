@@ -1,7 +1,7 @@
 name: MDM1 Office — Task queue runner (manual fallback)
 
-#Runs deterministic,no-model tasks every 5 minutes.
-#ar: ينفّذ المهام الثابتة (بدون نماذج) كل 5 دقائق عبر سر الـ queue فقط.
+#Runs deterministic,no-model tasks every 15 minutes.
+#ar: ينفّذ المهام الثابتة (بدون نماذج) كل 15 دقائق عبر سر الـ queue فقط.
 on:
   workflow_dispatch:
 

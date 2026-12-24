@@ -32,8 +32,9 @@ test('read-only by default; write/send requires explicit per-call approval', () 
   assert.match(src, /approved === true/);
   assert.match(src, /MCP_APPROVAL_REQUIRED/);
   // unknown tools are never assumed read-only
-  assert.match(src, /return false; \/\/ never assume unknown tools are read-only/);
-  assert.match(src, /cannot verify ⇒ not read-only|readOnly = false;/);
+  assert.match(src, /\(unknown ⇒ write, i\.e\. requires approval\)/);
+  assert.match(src, /if \(!tool \|\| typeof tool !== "object"\) return false;/);
+  assert.match(src, /readOnly = false;/);
 });
 
 test('tokens live in Edge Function secrets only and are never returned', () => {

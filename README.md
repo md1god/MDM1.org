@@ -224,3 +224,79 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 - The `Add app (from Scout)` workflow now captures the validator and log-pipe exit codes before applying GitHub Actions fail-fast behavior.
 - A clear `handed-over app rejected` safety/quality-gate result is recorded as a warning and job summary, with no page published and downstream smoke-test/deploy steps skipped.
 - Unexpected validator crashes, missing output, and log-capture failures remain real CI failures. No HTML/JS, originality, or other safety gate was weakened.
+
+---
+
+## تقرير الفحص والإصلاح والتطوير — 2026-12-24
+
+> هذا التقرير يعرض ما تم التحقق منه فعليًا وما لم يُثبت. لم يُدفع أي شيء إلى GitHub، ولم يُنشر أي Worker أو موقع، ولم تُنفَّذ أي عملية merge أو PR في هذه الجلسة.
+
+### 1. GitHub (المستودع وسير العمل)
+- **فحص YAML:** كل ملفات workflow البالغة 63 صالحة: `py scripts/check_workflow_yaml.py` → `All 63 workflow files are valid YAML`.
+- **إصلاح `auto-fix-alerts.yml`:** كانت نهاية الملف تحتوي تكرارًا مقطوعًا لخطوات Python؛ حُذف الجزء المكرر (188 سطرًا) وبقيت الخطوات الأصلية سليمة، وتمت مواءمة تعبير الاختبار في `tests/office-ai-queue-policy.test.js`. سُجّل محليًا في commit `4860385`.
+- **طابور المهام:** `.github/workflows/office-task-queue-scheduled.yml` أصبح كل 15 دقيقة (`*/15 * * * *`) بدل `*/5`، وحُدّثت الأسماء والتعليقات وقائمة `office-scheduler-self-heal.yml` واختبارات `tests/office-ai-queue-policy.test.js` → **43/43 ناجحة**.
+- **إصلاح اختبار MCP Gateway:** `tests/mcp-gateway.test.js` كانت توقعاته متقادمة؛ صُحّحت لتطابق `supabase/functions/office-relay/mcp-gateway.ts` → **6/6 ناجحة**.
+- **فحص الأسرار (ripgrep على المستودع):** لا توجد مفاتيح حقيقية في الملفات المتتبعة؛ النتائج الوحيدة مفاتيح وهمية داخل اختبارات (`tests/office-provider-health.test.js`، `tests/office-ceo-worker.test.js`، `tests/lora-dataset.test.js`، `tests/office-egress-redaction.test.js`).
+- **لم يُدفع أي شيء:** لا يوجد `gh` CLI ولا توكن GitHub، والدفع إلى `main` يُطلق نشرًا يحتاج موافقة المالك الصريحة.
+
+### 2. التشغيل (Workers وrelay والمناوبة)
+- **اختبارات Cloudflare Workers (محليًا عبر `node --test`):**
+  - `shift-agent`: **60/60** — الـcrons في `wrangler.toml`: `*/15 * * * *` و`12 * * * *`؛ D1 binding `DB` → `shift-agent-db` (`e15b03d0-42f3-447e-99a4-4033893a3baa`).
+  - `office-relay-worker`: **13/13** — D1 `office-relay-db` (`e42d5aa2-6858-4ea3-b5f0-15325ff7b082`).
+  - `mdm1-mcp`: **37/37** — crons `0 9 * * *` و`15 */4 * * *`.
+- **`edge/`:** `wrangler.toml` (security headers على `mdm1.org/*`) و`wrangler.ceo.toml` (cron `* * * * *`، `OFFICE_CEO_PROVIDER_MODE=mock`، موسوم صراحةً «DO NOT deploy without explicit owner approval»).
+- **الأسرار:** كل الـWorkers تقرأ بيانات الاعتماد من `env`/Worker secrets فقط؛ لا مفاتيح مكتوبة في الكود.
+- **Explorer bridge:** بُني `Explorer/bridge/native/safe-fs-win32.exe` عبر `node Explorer/bridge/native/build-win32.cjs` → اختبارات Explorer: **7 ناجحة، 2 متخطاة** (كانت 3 فاشلة قبل البناء).
+- **غير مُثبت:** حالة النشر الحي (لا `wrangler`/`cloudflared`/`CLOUDFLARE_API_TOKEN`)، لذا لا ادعاء بأن Workers المنشورة تطابق الكود المحلي.
+
+### 3. الطبيب (Doctor)
+- **جديد:** `scripts/office_doctor.py` (8 فحوص، خروج 0/1) و`tests/office_doctor_test.py` → **10/10 OK**.
+- **نتيجة التشغيل الفعلية:** `8/8 checks passed`:
+  1. `check_workflow_yaml` — 63 ملف workflow.
+  2. `check_task_queue_schedule` — طابور المهام كل 15 دقيقة.
+  3. `check_ai_task_worker_schedule` — عامل المهام AI كل 15 دقيقة.
+  4. `check_night_shift_schedule` — المناوبة الليلية كل 4 ساعات.
+  5. `check_shift_agent_crons` — إيقاع 15 دقيقة + فحص موقع كل ساعة في `shift-agent`.
+  6. `check_site_doctor` — تسجيل `daily-site-doctor` في `standalone-core.part.js` وربط المعالج في `standalone-api.part.js`.
+  7. `check_redaction` — عامل AI يخفي مفاتيح المزودين.
+  8. `check_version_consistency` — الإصدار `20261224pwa211` متسق في 10 ملفات.
+- الطبيب لا يفحص الأسرار الحية ولا حالة النشر السحابي (مقصود: لا يطبع أسرارًا ولا يدّعي نجاحًا سحابيًا).
+
+### 4. الموظفون والتكاملات (Skills/Tools)
+- **تدقيق الطاقم:** 43 وكيلًا (19 أساسي + 18 QA + 7 خاص) يطابق `tests/office-agent-roster.test.js` → **17/17** مع `office-demand-scan`.
+- **تلف نصي مُكتشف ومُصلح:** ثلاثة وكلاء (`demand-researcher`، `proposal-writer`، `customization-dev`) كانت حقولهم العربية (الاسم/الصورة/القسم/المسمى/الدور/المهارات) قد استُبدلت بأحرف `?`، و`connectors.json` احتوى 6 قيم `addSkills` تالفة. أُعيدت النصوص العربية الصحيحة من `fallbackAgents` في `standalone-core.part.js` مع نصوص دور/مهارات متسقة، وصُحّح `github-read` → `github:read`، ثم أُعيد الدمج بالمولّد القانوني `scripts/office-apply-connectors.py` (يضيف ملاحظة الموصلات و`addTools`/`addSkills`). `--check` الآن: **office/data.json is up to date**، وفحص السلاسل المشبوهة `????` = **0**.
+- **ترقية الإصدار:** `node scripts/office-version.js bump` → `20261224pwa211` ثم `check` → متسق في 10 ملفات.
+- **تقييم مستودعات مهارات خارجية (GitHub Search API، 10 استعلامات):**
+
+| الاستعلام | أبرز مرشح | الترخيص | القرار |
+|---|---|---|---|
+| Agent Reach | `Panniantong/Agent-Reach` | MIT | مرجع فقط — لم يُدمج |
+| UI UX Pro Max | `nextlevelbuilder/ui-ux-pro-max-skill` | MIT | مرجع فقط — لم يُدمج |
+| Marketing Skills | `coreyhaines31/marketingskills` | MIT | مرجع فقط — لم يُدمج |
+| Anthropic Skills | `anthropics/skills` (بلا SPDX) و`anthropics/claude-plugins-official` (Apache-2.0) | — | مرجع فقط — لم يُدمج |
+| OpenClaw | `openclaw/openclaw` | MIT | مستبعد — حجم ضخم جدًا (23.8M KB) |
+| MemPal | `MemPalace/mempalace` | MIT | مرجع فقط — لم يُدمج |
+| Agency Agents | `msitarzewski/agency-agents` | MIT | مرجع فقط — لم يُدمج |
+| Three.js | `mrdoob/three.js` | MIT | مستبعد — المكتب يستخدم WebGL 1.0 محليًا في `office/office-3d.js` بلا محرك خارجي |
+| Agent Floor | لا مرشح مطابق واضح (نتائج غير ذات صلة) | — | لا اعتماد |
+| n8n | `n8n-io/n8n` | NOASSERTION (fair-code) | مستبعد — منصة مستقلة وترخيص غير مفتوح |
+
+  **سبب عدم الدمج:** سياسة الحجم تمنع استيراد مستودعات ضخمة، والمكتب يملك بالفعل نظام مهارات/موصلات أصليًا، وأي اعتماد خارجي يحتاج موافقة المالك الصريحة ومراجعة ترخيص.
+- **أدوات الموقع:** `tools/index.html` تغيّر محليًا (إضافة رابط الفهرس `dir-link`) وهو ناتج مولّد `scripts/build_directory.py` ولم يُعدّل يدويًا في هذه الجلسة.
+
+### 5. النشر (Continuous Deploy)
+- **لا push، لا PR، لا merge، لا نشر** في هذه الجلسة. سير عمل النشر تبقى `workflow_dispatch`/يدوية.
+- **نشر Cloudflare/Supabase متوقف** لغياب: `CLOUDFLARE_API_TOKEN`، `wrangler`/`cloudflared`، وأسرار الـWorkers (`OFFICE_AI_WORKER_SECRET`، `OFFICE_QUEUE_SECRET`، `OFFICE_RELAY_SECRET/URL`، مفاتيح المزودين).
+- **الطابور fail-closed** ما لم تُضبط `OFFICE_QUEUE_AUTO_RUN_ENABLED=true` وأسرار relay.
+- التغييرات كلها محلية: commit `4860385` + تغييرات هذه الجلسة (commit محلي لاحق، بلا دفع).
+
+### 6. النواقص (ما لم يُثبت / يحتاج متابعة)
+- **مجموعة Node الكاملة:** `node --test` → **1574 اختبارًا: 1537 ناجح، 12 فاشل، 25 متخطى**. الفشل الـ12 كله بيئي وليس عيبًا في الكود:
+  - `atlas/src/lib/...` (2): حزم npm غير مثبتة (`jose`، `@tanstack/react-start`).
+  - `supabase/functions/...` (4) و`tests/office-worker.test.ts` (1): اختبارات Deno تعمل تحت Node → `Deno is not defined`.
+  - `tests/explorer-menu-csp.test.js` (4): يستدعي `python3` غير الموجود على PATH (المتوفر `py`).
+  - `world/tests/pwa-browser.test.mjs` (1): Playwright/Chromium غير مثبت.
+- **اختبارات Python:** `py -m unittest discover -s tests -p "*_test.py"` → **67/67 OK**؛ و`test_*.py` → **30/30 OK**.
+- **غير مُثبت:** فحص حي على `mdm1.org`، اختبار متصفح، أي نشر أو دفع.
+- **بيانات قديمة متروكة:** 4 وكلاء بلا `level`/`rankTitle` (`ai-trainer`، `executive-assistant`، `hr-manager`، `marketing-lead`) — موجودة مسبقًا ولم تُغيَّر.
+- **قرارات تنتظر المالك:** الموافقة على push/PR/merge، نشر Cloudflare/Supabase، اعتماد أي مستودع مهارات خارجي، وضبط أسرار الـWorkers.

@@ -25,7 +25,7 @@ on:
       - '🚀 Deploy to GitHub Pages'
       - 'Deploy Cloudflare workers'
       - 'MDM1 Office — AI task worker (15-minute schedule)'
-      - 'MDM1 Office — Task queue runner (5-minute schedule, fail-closed)'
+      - 'MDM1 Office — Task queue runner (15-minute schedule, fail-closed)'
       - 'Office night shift'
       - 'Office shift (background studies)'
       - 'MDM1 asset monitor (read-only)'

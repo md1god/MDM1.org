@@ -647,7 +647,7 @@ test('Office AI worker and deterministic queue are scheduled but fail-closed; re
   assert.ok(aiScheduled.includes("no task was claimed"));
 
   assert.ok(queueScheduled.includes("schedule:"));
-  assert.ok(queueScheduled.includes("cron: '*/5 * * * *'"));
+  assert.ok(queueScheduled.includes("cron: '*/15 * * * *'"));
   assert.ok(queueScheduled.includes("OFFICE_QUEUE_AUTO_RUN_ENABLED"));
   assert.ok(queueScheduled.includes('No task was claimed or external message sent.'));
   assert.ok(queueScheduled.includes('fail-closed'));
@@ -783,7 +783,7 @@ test('cloud monitor follows the active background worker and exposes review stat
 test('Office scheduler self-heal can enable only the named safe cron workflows', () => {
   const workflow = fs.readFileSync('.github/workflows/office-scheduler-self-heal.yml', 'utf8');
   assert.match(workflow, /workflow_run:.*\r?\n\s*workflows:[\s\S]*Office decision policy tests/);
-  for (const name of ['Repo security tests', 'Workflow YAML check', '🚀 Deploy to GitHub Pages', 'Deploy Cloudflare workers', 'MDM1 Office — AI task worker (15-minute schedule)', 'MDM1 Office — Task queue runner (5-minute schedule, fail-closed)', 'Office night shift', 'Office shift (background studies)', 'MDM1 asset monitor (read-only)', 'MDM1 Office — Security headers auditor']) assert.ok(workflow.includes("- '" + name + "'"), name + ' failures must be monitored');
+  for (const name of ['Repo security tests', 'Workflow YAML check', '🚀 Deploy to GitHub Pages', 'Deploy Cloudflare workers', 'MDM1 Office — AI task worker (15-minute schedule)', 'MDM1 Office — Task queue runner (15-minute schedule, fail-closed)', 'Office night shift', 'Office shift (background studies)', 'MDM1 asset monitor (read-only)', 'MDM1 Office — Security headers auditor']) assert.ok(workflow.includes("- '" + name + "'"), name + ' failures must be monitored');
   assert.ok(workflow.includes("github.event.workflow_run.conclusion == 'failure'"));
   assert.ok(workflow.includes("github.event.workflow_run.name == 'Office decision policy tests'"));
   assert.match(workflow, /actions: write/);
