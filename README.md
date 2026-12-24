@@ -264,7 +264,7 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 
 ### 4. الموظفون والتكاملات (Skills/Tools)
 - **تدقيق الطاقم:** 43 وكيلًا (19 أساسي + 18 QA + 7 خاص) يطابق `tests/office-agent-roster.test.js` → **17/17** مع `office-demand-scan`.
-- **تلف نصي مُكتشف ومُصلح:** ثلاثة وكلاء (`demand-researcher`، `proposal-writer`، `customization-dev`) كانت حقولهم العربية (الاسم/الصورة/القسم/المسمى/الدور/المهارات) قد استُبدلت بأحرف `?`، و`connectors.json` احتوى 6 قيم `addSkills` تالفة. أُعيدت النصوص العربية الصحيحة من `fallbackAgents` في `standalone-core.part.js` مع نصوص دور/مهارات متسقة، وصُحّح `github-read` → `github:read`، ثم أُعيد الدمج بالمولّد القانوني `scripts/office-apply-connectors.py` (يضيف ملاحظة الموصلات و`addTools`/`addSkills`). `--check` الآن: **office/data.json is up to date**، وفحص السلاسل المشبوهة `????` = **0**.
+- **تلف نصي مُكتشف ومُصلح:** ثلاثة وكلاء (`demand-researcher`، `proposal-writer`، `customization-dev`) كانت حقولهم (الاسم/الصورة/القسم/المسمى/الدور/المهارات) قد استُبدلت بأحرف `?`، و`connectors.json` احتوى 6 قيم `addSkills` تالفة. أُعيدت النصوص الصحيحة من `fallbackAgents` في `standalone-core.part.js` مع نصوص دور/مهارات متسقة، وصُحّح `github-read` → `github:read`، ثم أُعيد الدمج بالمولّد القانوني `scripts/office-apply-connectors.py` (يضيف ملاحظة الموصلات و`addTools`/`addSkills`). `--check` الآن: **office/data.json is up to date**، وفحص السلاسل المشبوهة `????` = **0**.
 - **ترقية الإصدار:** `node scripts/office-version.js bump` → `20261224pwa211` ثم `check` → متسق في 10 ملفات.
 - **تقييم مستودعات مهارات خارجية (GitHub Search API، 10 استعلامات):**
 
