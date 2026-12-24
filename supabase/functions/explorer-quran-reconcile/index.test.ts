@@ -1,6 +1,11 @@
 // Deno handler tests for the separate reconciliation worker.
 // Fetch is mocked; no live Supabase/Storage proof is claimed here.
 
+// Deno-only test suite (Deno.test + Deno.env). CI/staging runs it with
+// `deno test`; under Node's test runner it registers no tests instead of
+// failing on missing `Deno`.
+if (typeof (globalThis as { Deno?: unknown }).Deno !== "undefined") {
+
 const ID = "00000000-0000-4000-8000-000000000001";
 const TOKEN = "00000000-0000-4000-8000-000000000002";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
@@ -125,3 +130,5 @@ Deno.test("worker never finalizes deleted when absence verification fails", asyn
     assertEqual(finalizedStatuses.join(","), "delete_failed");
   });
 });
+
+}

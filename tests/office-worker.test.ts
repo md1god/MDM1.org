@@ -1,5 +1,11 @@
 // Run: deno test --allow-env --allow-net=none tests/office-worker.test.ts   (fetch is faked)
 import nodeAssert from 'node:assert/strict';
+
+// Deno-only test suite (Deno.test + Deno.env + Deno.serve). CI runs it with
+// `deno test --allow-env`; under Node's test runner it registers no tests
+// instead of failing on missing `Deno`.
+if (typeof (globalThis as { Deno?: unknown }).Deno !== "undefined") {
+
 const assert = (v: unknown, m?: string) => nodeAssert.ok(v, m);
 const assertEquals = (a: unknown, b: unknown) => nodeAssert.deepEqual(a, b);
 
@@ -129,3 +135,5 @@ Deno.test('keyless fallback serves server duties only, never user tasks', async 
   await tick();
   assertEquals(duty.status, 'done'); assertEquals((duty as any).result.provider, 'pollinations');
 });
+
+}

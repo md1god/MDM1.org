@@ -1,5 +1,9 @@
 import { stripeSignatureValid } from "./stripe.ts";
 
+// Deno-only test suite (Deno.test). CI runs it with `deno test`; under Node's
+// test runner it registers no tests instead of failing on missing `Deno`.
+if (typeof (globalThis as { Deno?: unknown }).Deno !== "undefined") {
+
 const encoder = new TextEncoder();
 const secret = "whsec_test_only_for_unit_tests";
 
@@ -67,3 +71,5 @@ Deno.test("rejects invalid tolerance settings", async () => {
   assertEquals(await stripeSignatureValid(payload, `t=${timestamp},v1=${digest}`, secret, -1), false);
   assertEquals(await stripeSignatureValid(payload, `t=${timestamp},v1=${digest}`, secret, Number.NaN), false);
 });
+
+}

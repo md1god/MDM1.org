@@ -6,10 +6,24 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 const injector = fs.readFileSync(path.join(ROOT, 'scripts/inject_menu_and_card.py'), 'utf8');
+
+let cachedPython;
+function resolvePython() {
+  if (cachedPython) return cachedPython;
+  const candidates = [process.env.PYTHON, 'python3', 'python', 'py'].filter(Boolean);
+  for (const cmd of candidates) {
+    const probe = spawnSync(cmd, ['-c', 'import sys; print(sys.version_info[0])'], { encoding: 'utf8' });
+    if (probe.status === 0 && String(probe.stdout || '').trim() === '3') {
+      cachedPython = cmd;
+      return cmd;
+    }
+  }
+  throw new Error('Python 3 is required for the menu injector tests; set PYTHON to the interpreter path');
+}
 
 test('injected site menu loads an external same-origin handler', () => {
   assert.ok(fs.existsSync(path.join(ROOT, 'js', 'mdm1-menu.js')), 'js/mdm1-menu.js must exist');
@@ -47,17 +61,24 @@ test('Explorer app pages do not receive autoplaying background music', () => {
 function transformWithInjector(pageKey, source, options = {}) {
   const skipMusic = pageKey.startsWith('Explorer/');
   const py = [
-    'import importlib.util, pathlib',
+    'import importlib.util, json, pathlib, sys',
     'root = pathlib.Path.cwd()',
     'spec = importlib.util.spec_from_file_location("site_injector", root / "scripts" / "inject_menu_and_card.py")',
     'module = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(module)',
     'menu = module.extract_homepage_menu(root)',
-    'source = ' + JSON.stringify(source),
-    'out = module.transform(source, menu, v3d=("v3d", "v3d"), skip_music=' + (skipMusic ? 'True' : 'False') + ', app_manifest="/sample.webmanifest", rel_key=' + JSON.stringify(pageKey) + ', slug="sample", auth_v="auth", page_key=' + JSON.stringify(pageKey) + ', polish_v=("polish-css", "polish-js"), core_v=("core-css", "core-pages", "core-global", "core-pages-js"))',
-    'print(out)'
+    'payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))',
+    'out = module.transform(payload["source"], menu, v3d=("v3d", "v3d"), skip_music=payload["skipMusic"], app_manifest="/sample.webmanifest", rel_key=payload["pageKey"], slug="sample", auth_v="auth", page_key=payload["pageKey"], polish_v=("polish-css", "polish-js"), core_v=("core-css", "core-pages", "core-global", "core-pages-js"))',
+    'sys.stdout.buffer.write(out.encode("utf-8"))',
   ].join('\n');
-  return execFileSync('python3', ['-c', py], { cwd: ROOT, encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+  const payload = JSON.stringify({ source, pageKey, skipMusic });
+  return execFileSync(resolvePython(), ['-c', py], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    input: payload,
+    maxBuffer: 8 * 1024 * 1024,
+    env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
+  });
 }
 
 test('the deployed Explorer shell is isolated from every site-wide overlay', () => {

@@ -1,5 +1,9 @@
 import { toolIsReadOnly } from "./mcp-gateway.ts";
 
+// Deno-only test suite (Deno.test). CI runs it with `deno test`; under Node's
+// test runner it registers no tests instead of failing on missing `Deno`.
+if (typeof (globalThis as { Deno?: unknown }).Deno !== "undefined") {
+
 function assertEquals(actual: unknown, expected: unknown): void {
   if (actual !== expected) {
     throw new Error(`Expected ${String(expected)}, received ${String(actual)}`);
@@ -37,3 +41,5 @@ Deno.test("ambiguous query tools, unknown tools, and malformed definitions fail 
   assertEquals(toolIsReadOnly(null), false);
   assertEquals(toolIsReadOnly("list_records"), false);
 });
+
+}
