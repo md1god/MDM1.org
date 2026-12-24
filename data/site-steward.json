@@ -1,58 +1,6 @@
 {
- "updated": "2026-12-23T15:09:13+00:00",
+ "updated": "2026-12-24T15:04:50+00:00",
  "items": [
-  {
-   "id": "20261202",
-   "at": "2026-12-02T04:56:53+00:00",
-   "pages_checked": 375,
-   "pages_with_issues": 32,
-   "findings": [
-    {
-     "kind": "title-too-long",
-     "count": 16,
-     "examples": [
-      "https://mdm1.org/apps/browser-clip-studio.html",
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/smart-shopping-list.html"
-     ]
-    },
-    {
-     "kind": "h1-count",
-     "count": 14,
-     "examples": [
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/private-newsletter-vault.html",
-      "https://mdm1.org/apps/canvas-sign-local.html"
-     ]
-    },
-    {
-     "kind": "img-without-alt",
-     "count": 5,
-     "examples": [
-      "https://mdm1.org/apps/aqar-site-builder.html",
-      "https://mdm1.org/apps/miqass-local-clipper.html",
-      "https://mdm1.org/apps/landing-page-taste-check.html"
-     ]
-    }
-   ],
-   "plan": [
-    {
-     "title": "تصحيح عناوين الصفحات الطويلة (16 صفحة)",
-     "why": "العناوين الطويلة تُقتطع في نتائج البحث وتُضعف وضوح النقر وجاذبية الظهور لمحركات البحث والزوار.",
-     "how": "راجع كل عنوان واختصره إلى وصف فريد ومباشر ضمن الطول المعتاد مع الحفاظ على الكلمة المفتاحية."
-    },
-    {
-     "title": "ضبط عدد عناوين H1 في الصفحات المتأثرة (14 صفحة)",
-     "why": "تعدد أو غياب H1 يربك فهم بنية الصفحة لمحركات البحث ويضعف تجربة القراءة والتنقل للزوار.",
-     "how": "اجعل H1 واحداً واضحاً لكل صفحة وحوّل العناوين الأخرى إلى H2/H3 حسب التسلسل المنطقي."
-    },
-    {
-     "title": "إضافة نص بديل للصور الناقصة (5 صفحات)",
-     "why": "النص البديل يضمن وصولاً أفضل لذوي الإعاقة ويسمح لمحركات البحث بفهم محتوى الصور.",
-     "how": "أضف alt وصفياً ودقيقاً لكل صورة ناقصة، واجعل النص فارغاً فقط للصور الزخرفية."
-    }
-   ]
-  },
   {
    "id": "20261203",
    "at": "2026-12-03T09:24:04+00:00",
@@ -905,6 +853,52 @@
      "title": "إضافة فحص آلي يمنع نقص وصف meta مستقبلاً",
      "why": "يضمن الحفاظ على جودة ظهور الصفحات في البحث ويمنع تراجع CTR بسبب صفحات جديدة بوصف ناقص.",
      "how": "إضافة خطوة تحقق ضمن CI تفحص صفحات الموقع وتُنبّه عند غياب meta description أو قِصره عن الحد المعتمد."
+    }
+   ]
+  },
+  {
+   "id": "20261224",
+   "at": "2026-12-24T15:04:50+00:00",
+   "pages_checked": 464,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 6,
+     "examples": [
+      ".github/workflows/auto-fix-alerts.yml",
+      "MDM1 Office — scheduled worker recovery",
+      "Office decision policy tests"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل مهمة استعادة العامل المجدولة (MDM1 Office — scheduled worker recovery)",
+     "why": "فشل الاستعادة المجدولة يترك خدمات Office متوقفة أو غير مستقرة، ما يسبب أخطاء أو تعطيلاً مباشراً للزوار عند تصفح الصفحات المرتبطة بها.",
+     "how": "راجع سجلات تشغيل المهمة وحالة العامل، أصلح سبب الفشل ثم أعد تشغيل الاست实力和تحقق من جاهزية الخادم."
+    },
+    {
+     "title": "إصلاح فشل سير العمل auto-fix-alerts.yml (.github/workflows/auto-fix-alerts.yml)",
+     "why": "تعطّل الإصلاح الآلي للتنبيهات يعني بقاء مشاكل الموقع (روابط أو بيانات ميتا) دون معالجة، مما يؤثر على تجربة الزوار وجودة الفهرسة.",
+     "how": "افتح سجلات آخر تشغيل لـ .github/workflows/auto-fix-alerts.yml، صحّح الخطوة الفاشلة وأعد تشغيل السير حتى ينجح."
+    },
+    {
+     "title": "إصلاح فشل اختبارات سياسة القرار (Office decision policy tests)",
+     "why": "فشل هذه الاختبارات يهدد باتخاذ قرارات آلية خاطئة تؤثر على الصفحات المنشورة أو إعادة التوجيه، وهو ما قد يراه الزوار ومحركات البحث كأخطاء.",
+     "how": "شغّل الاختبارات محلياً لتحديد السياسة أو التأكيد الفاشل، عدّلها ثم أعد تشغيل سير الاختبارات للتأكد من اجتيازها."
+    },
+    {
+     "title": "إضافة/توسيع وصف الميتا لصفحة https://mdm1.org/apps/habba-path-run.html",
+     "why": "الوصف المفقود أو القصير يجعل مقتطف الصفحة في نتائج البحث ضعيفاً أو غائباً، مما يخفض نسبة النقر ويُضعف فهم محركات البحث لمحتواها.",
+     "how": "أضف وصفاً عربياً فريداً وواضحاً بطول يقارب 150–160 حرفاً في الوسم <meta name=\"description\"> لهذه الصفحة تحديداً."
     }
    ]
   }
