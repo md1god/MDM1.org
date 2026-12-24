@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-23T22:42:31Z",
+  "generated_at": "2026-12-24T05:30:05Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 8,
-      "pushed_at": "2026-12-23T20:40:52Z",
+      "pushed_at": "2026-12-24T04:28:00Z",
       "runs": [
         {
-          "name": "Auto merge ready pull requests",
+          "name": "MDM1 Office — scheduled worker recovery",
           "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-23T22:09:28Z"
+          "conclusion": "skipped",
+          "created_at": "2026-12-24T04:28:05Z"
         },
         {
-          "name": "GitHub Repository Monitor",
+          "name": "MDM1 Office — scheduled worker recovery",
           "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-23T21:26:55Z"
+          "conclusion": "skipped",
+          "created_at": "2026-12-24T04:19:39Z"
         },
         {
-          "name": "🔄 Generate Pages Automatically",
+          "name": "MDM1 Office — AI task worker (15-minute schedule)",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-23T21:12:21Z"
+          "created_at": "2026-12-24T04:19:15Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 3,
-      "pushed_at": "2026-12-23T21:14:19Z",
+      "pushed_at": "2026-12-24T03:28:09Z",
       "runs": [
+        {
+          "name": "mdm1.org watcher (Telegram)",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-24T03:54:33Z"
+        },
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-23T22:20:10Z"
+          "created_at": "2026-12-24T03:49:44Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-23T22:19:37Z"
-        },
-        {
-          "name": "Auto merge ready pull requests",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-23T22:12:08Z"
+          "created_at": "2026-12-24T03:49:16Z"
         }
       ]
     },
@@ -70,16 +70,16 @@
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
+          "created_at": "2026-12-24T01:05:41Z"
+        },
+        {
+          "name": "Watchdog",
+          "status": "completed",
+          "conclusion": "success",
           "created_at": "2026-12-23T20:24:13Z"
         },
         {
           "name": "Repository maintenance",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-23T17:15:11Z"
-        },
-        {
-          "name": "Deploy",
           "status": "completed",
           "conclusion": "success",
           "created_at": "2026-12-23T17:15:11Z"
@@ -88,6 +88,36 @@
     }
   ],
   "worker_runs": [
+    {
+      "id": 51508005370,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule",
+      "created_at": "2026-12-24T04:19:15Z",
+      "updated_at": "2026-12-24T04:19:37Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51508005370"
+    },
+    {
+      "id": 51477545552,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "workflow_dispatch",
+      "created_at": "2026-12-24T00:55:29Z",
+      "updated_at": "2026-12-24T00:55:53Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51477545552"
+    },
+    {
+      "id": 51467287706,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule",
+      "created_at": "2026-12-23T23:50:43Z",
+      "updated_at": "2026-12-23T23:51:12Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51467287706"
+    },
     {
       "id": 51433951090,
       "name": "MDM1 Office — AI task worker (15-minute schedule)",
@@ -542,6 +572,16 @@
   "worker_runs_error": "",
   "doctor_runs": [
     {
+      "id": 51462691605,
+      "name": ".github/workflows/auto-fix-alerts.yml",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "push",
+      "created_at": "2026-12-23T23:22:32Z",
+      "updated_at": "2026-12-23T23:22:32Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51462691605"
+    },
+    {
       "id": 51393033944,
       "name": ".github/workflows/auto-fix-alerts.yml",
       "status": "completed",
@@ -730,16 +770,6 @@
       "created_at": "2026-12-23T14:10:18Z",
       "updated_at": "2026-12-23T14:10:56Z",
       "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51352376942"
-    },
-    {
-      "id": 51352147093,
-      "name": "🛡️ Auto-fix alerts and failures",
-      "status": "completed",
-      "conclusion": "failure",
-      "event": "workflow_dispatch",
-      "created_at": "2026-12-23T14:09:12Z",
-      "updated_at": "2026-12-23T14:14:16Z",
-      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51352147093"
     }
   ],
   "doctor_runs_error": "",
