@@ -126,7 +126,7 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 - **الكود موجود** في `supabase/functions/`: `office-relay` (حالة مشفّرة، طابور مهام، نشر على Facebook وInstagram وTelegram بموافقة صريحة ولحساب المالك فقط) و`office-worker` (مهام نصية بنماذج Groq وOpenRouter وOpenCode Zen، والنتائج تنتظر مراجعة المدير).
 - **غير مفعّل حالياً.** منذ 2026-12-06 فُصل المكتب عن Supabase (الخطة المجانية): حُذفت الدالتان من لوحة Supabase، وأُوقف cron `office-worker-tick`، وسُحبت صلاحيات جداول `office_*` (التفاصيل في `supabase/migrations/028_office_supabase_separation.sql`). الكود محفوظ لإعادة نشر محتملة.
 - لذلك لا يعمل الآن أي شيء يعتمد على الدالتين: النشر عبر الموصلات، والعامل الخادمي، والمزامنة والطابور على الخادم.
-- موصلات Gmail وGoogle Sheets وGoogle Calendar معرّفة في `connectors.json` فقط، ولا يوجد لها كود تنفيذ بعد.
+- موصلات Gmail وGoogle Sheets وGoogle Calendar: كود القراءة فقط (OAuth + تخزين مشفّر + تجديد توكن) منفّذ محليًا في `office-relay-worker/src/connectors.js` مع مسارات `connector_google_start` و`connector_google_api`، لكنه **غير منشور وغير مهيأ** (لا `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` على Worker) والكتالوج ما زال `needs_setup`.
 - لا يوجد مزوّد Claude/Anthropic: المزوّدات المدعومة في العامل الخادمي هي Groq وOpenRouter وOpenCode Zen.
 - قبل أي إعادة نشر راجع `supabase/connectors.md` (الأسرار المطلوبة والـ workflow اليدوي `deploy-office-relay.yml`).
 
@@ -191,7 +191,9 @@ node --test tests/decision-policy.test.js tests/conversation-intelligence.test.j
 | Claude Code | **غير متكامل** | لا يوجد أي كود تشغيل/جسر لـ Claude Code؛ الموجود سابقًا تعريف مزود Anthropic في قائمة المفاتيح فقط (بدون تنفيذ). |
 | ChatGPT / OpenAI API | **مزود API حقيقي** | `listOpenAiModels` + `aiGenerateRaw(mode='openai')`. ليس تكاملًا مع موقع chatgpt.com. |
 | Groq / OpenRouter | **مزودا API حقيقيان** | `runOpenAiChain` + قوائم النماذج الخاصة بهما. |
-| Google Workspace / Gmail / Sheets / Calendar | **تعريف فقط (UI/كتالوج)** | `office/connectors.json` كل الموصلات `needs_setup`؛ لا كود تنفيذ. |
+| Google Workspace / Gmail / Sheets / Calendar | **كود قراءة فقط محلي غير منشور** | `office-relay-worker/src/connectors.js` (`connector_google_start` / `connector_google_api`) + اختبارات `office-relay-worker/tests/connectors.test.js`؛ `office/connectors.json` كل الموصلات `needs_setup` لأن Worker الحي لم يُنشر بعد ولا توجد أسرار Google عليه. |
+| GitHub connector | **كود محلي غير منشور** | `connector_github_connect` / `connector_github_api` (قراءة فقط عبر Relay، التوكن مشفّر في D1)؛ يحتاج Fine-grained PAT من المالك بعد النشر. |
+| MCP Gateway (Worker) | **كود محلي غير منشور** | `office-relay-worker/src/mcp.js` + migration `0002_connectors.sql`؛ يحتاج `OFFICE_MCP_ALLOWLIST` و`OFFICE_MCP_TOKEN_*` على Cloudflare. |
 | Stripe / PageFoundry checkout | **غير مُثبت (يحتاج relay + إعداد server-side)** | `app.js` `startPageFoundryCheckout` يستدعي `officeRelay('stripe_checkout')` عبر `MDM1Auth`؛ relay/Supabase غير منشور حسب الـworkflows. |
 | Supabase relay / queue | **معطل/مفصول** | تعليقات `deploy-office-relay.yml` و`office-task-queue-background.yml` (2026-12-06). |
 | Cloudflare CEO worker | **كود فقط** | `edge/office-ceo-worker.js`؛ لا نشر مُثبت. |

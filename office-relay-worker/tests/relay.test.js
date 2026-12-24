@@ -68,6 +68,9 @@ class FakeDB {
       return this.aiQueue.filter((r) => r.user_id === a[0] && r.status === 'pending')
         .slice(0, a[1]).map((r) => ({ ...r }));
     }
+    if (sql.includes('FROM office_connected_accounts')) {
+      return [];
+    }
     if (sql.includes('FROM office_ai_task_queue')) {
       return this.aiQueue.filter((r) => r.user_id === a[0]).slice().reverse();
     }
@@ -182,7 +185,9 @@ function makeEnv(db) {
     ALLOWED_EMAIL: OWNER_EMAIL,
     GROQ_DAILY_LIMIT: '3',
     OPENROUTER_DAILY_LIMIT: '200',
-    OFFICE_AI_WORKER_SECRET: 'worker-secret-placeholder'
+    OFFICE_AI_WORKER_SECRET: 'worker-secret-placeholder',
+    OFFICE_AI_OWNER_USER_ID: OWNER_ID,
+    OFFICE_CONNECTOR_OWNER_USER_ID: OWNER_ID
   };
 }
 
@@ -461,8 +466,11 @@ test('identity, messaging-skip, keys-off and unknown actions answer honestly', a
   assert.equal(keys.status, 503);
   const accounts = await json(await call(env, { action: 'connector_accounts' }));
   assert.deepEqual(accounts.accounts, []);
-  const notPorted = await call(env, { action: 'connector_send', provider: 'telegram' });
-  assert.equal(notPorted.status, 501);
+  const servers = await json(await call(env, { action: 'mcp_servers_list' }));
+  assert.equal(servers.configured, false);
+  assert.deepEqual(servers.servers, []);
+  const sendWithoutApproval = await call(env, { action: 'connector_send', provider: 'telegram' });
+  assert.equal(sendWithoutApproval.status, 403);
   const portal = await call(env, { action: 'portal_get', token: 'x'.repeat(16) });
   assert.equal(portal.status, 501);
   const unknown = await call(env, { action: 'no_such_action' });

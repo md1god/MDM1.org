@@ -242,7 +242,7 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 ### 2. التشغيل (Workers وrelay والمناوبة)
 - **اختبارات Cloudflare Workers (محليًا عبر `node --test`):**
   - `shift-agent`: **60/60** — الـcrons في `wrangler.toml`: `*/15 * * * *` و`12 * * * *`؛ D1 binding `DB` → `shift-agent-db` (`e15b03d0-42f3-447e-99a4-4033893a3baa`).
-  - `office-relay-worker`: **13/13** — D1 `office-relay-db` (`e42d5aa2-6858-4ea3-b5f0-15325ff7b082`).
+  - `office-relay-worker`: **20/20** (13 اختبار relay سابق + 7 اختبارات موصلات/MCP جديدة) — D1 `office-relay-db` (`e42d5aa2-6858-4ea3-b5f0-15325ff7b082`).
   - `mdm1-mcp`: **37/37** — crons `0 9 * * *` و`15 */4 * * *`.
 - **`edge/`:** `wrangler.toml` (security headers على `mdm1.org/*`) و`wrangler.ceo.toml` (cron `* * * * *`، `OFFICE_CEO_PROVIDER_MODE=mock`، موسوم صراحةً «DO NOT deploy without explicit owner approval»).
 - **الأسرار:** كل الـWorkers تقرأ بيانات الاعتماد من `env`/Worker secrets فقط؛ لا مفاتيح مكتوبة في الكود.
@@ -259,7 +259,7 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
   5. `check_shift_agent_crons` — إيقاع 15 دقيقة + فحص موقع كل ساعة في `shift-agent`.
   6. `check_site_doctor` — تسجيل `daily-site-doctor` في `standalone-core.part.js` وربط المعالج في `standalone-api.part.js`.
   7. `check_redaction` — عامل AI يخفي مفاتيح المزودين.
-  8. `check_version_consistency` — الإصدار `20261224pwa211` متسق في 10 ملفات.
+  8. `check_version_consistency` — الإصدار `20261224pwa212` متسق في 10 ملفات.
 - الطبيب لا يفحص الأسرار الحية ولا حالة النشر السحابي (مقصود: لا يطبع أسرارًا ولا يدّعي نجاحًا سحابيًا).
 
 ### 4. الموظفون والتكاملات (Skills/Tools)
@@ -291,12 +291,34 @@ Local-model support uses [WebLLM](https://github.com/mlc-ai/web-llm). Verify imp
 - التغييرات كلها محلية: commit `4860385` + تغييرات هذه الجلسة (commit محلي لاحق، بلا دفع).
 
 ### 6. النواقص (ما لم يُثبت / يحتاج متابعة)
-- **مجموعة Node الكاملة:** `node --test` → **1574 اختبارًا: 1537 ناجح، 12 فاشل، 25 متخطى**. الفشل الـ12 كله بيئي وليس عيبًا في الكود:
-  - `atlas/src/lib/...` (2): حزم npm غير مثبتة (`jose`، `@tanstack/react-start`).
-  - `supabase/functions/...` (4) و`tests/office-worker.test.ts` (1): اختبارات Deno تعمل تحت Node → `Deno is not defined`.
-  - `tests/explorer-menu-csp.test.js` (4): يستدعي `python3` غير الموجود على PATH (المتوفر `py`).
-  - `world/tests/pwa-browser.test.mjs` (1): Playwright/Chromium غير مثبت.
-- **اختبارات Python:** `py -m unittest discover -s tests -p "*_test.py"` → **67/67 OK**؛ و`test_*.py` → **30/30 OK**.
-- **غير مُثبت:** فحص حي على `mdm1.org`، اختبار متصفح، أي نشر أو دفع.
+- **مجموعة Node الكاملة:** شُغّلت مرة كاملة (`node --test`) وانتهت بفشلين فقط في `Explorer/research/test/browser-ui.test.js` (`sync panel opens` و`light appearance`)؛ إعادة تشغيلهما مستقلين أعطت **2/2 ناجح** (27.1s و1.9s)، وتشغيل الملف كاملًا منفردًا تجاوز 90s بسبب بطء/تنافس بيئي. لم تكتمل إعادة تشغيل نظيفة كاملة للمجموعة، لذا لا يُدّعى نجاح كامل ولا يُنسب الفشل لعيب مؤكد.
+- **إصلاحات بيئة الاختبار (محليًا):**
+  - `atlas`: `npm.cmd ci` → 471 حزمة مثبتة، اختبارات app-data + gate-identity **49/49**.
+  - Deno 2.9.10 محلي: `deno test --allow-env` → **28 ناجح، 0 فاشل، 1 متجاهل**؛ واختبارات Deno-only الملفوفة بـ`Deno` guard تمر تحت Node بصفر اختبارات.
+  - Playwright 1.55.0 + Chromium headless shell: `world/tests/pwa-browser.test.mjs` → **5/5**.
+  - `tests/explorer-menu-csp.test.js`: يكتشف Python عبر `PYTHON`/`python3`/`python`/`py` ويمرر الحمولة عبر stdin → **7/7**.
+  - Explorer: **7 ناجح، 2 متخطى** (بعد بناء `safe-fs-win32.exe`).
+- **اختبارات Python:** `py -m unittest discover -s tests -p "*_test.py"` → **67/67 OK**؛ و`test_*.py` → **30/30 OK**؛ `office_doctor_test.py` → **10/10 OK**.
+- **غير مُثبت:** حالة النشر الحي بعد التغييرات المحلية، اختبار متصفح حي للموصلات، أي نشر أو دفع.
 - **بيانات قديمة متروكة:** 4 وكلاء بلا `level`/`rankTitle` (`ai-trainer`، `executive-assistant`، `hr-manager`، `marketing-lead`) — موجودة مسبقًا ولم تُغيَّر.
 - **قرارات تنتظر المالك:** الموافقة على push/PR/merge، نشر Cloudflare/Supabase، اعتماد أي مستودع مهارات خارجي، وضبط أسرار الـWorkers.
+
+### 7. الموصلات (2026-12-24 — «اربط كل موصلات المكتب»)
+- **ما كان قائمًا فعليًا:** الموصلات الستة في `office/connectors.json` كلها `needs_setup`. Worker الحي `office-relay.dido599999.workers.dev` كان يعيد **501** لكل إجراءات الموصلات وMCP (`NOT_PORTED`)، و`connector_accounts`/`mcp_servers_list` يعيدان قوائم فارغة، ولا توجد جداول موصلات في D1 (`0001_init.sql` فقط). Edge Function `office-relay` غير منشورة (404)، و`office-auth.js` يجرّد `provider_token`، ولا يوجد كود Google API أو GitHub API، ولا أسرار موصلات على Worker (تحقق من لوحتي Cloudflare وSupabase).
+- **ما نُفّذ محليًا (غير منشور):**
+  - `office-relay-worker/src/connectors.js`: نقل موصلات Meta/Telegram + إضافة Google Workspace (Sheets/Calendar/Gmail — قراءة فقط بـOAuth، تخزين AES-256-GCM، تجديد تلقائي) وGitHub (Fine-grained PAT يُتحقق عبر `/user` ويُخزَّن مشفّرًا؛ القراءة فقط عبر `/user/repos` و`pulls`/`issues`/`contents` مع منع `..`). النشر يتطلب موافقة صريحة + إيصال موقّع HMAC + حماية intent لمرة واحدة + حد يومي.
+  - `office-relay-worker/src/mcp.js`: نقل بوابة MCP (قائمة سماح https فقط، رفض العناوين المحلية/الخاصة، أدوات القراءة افتراضيًا، أي أداة كتابة/إرسال/غير معروفة تتطلب `approved === true`، تنقية المخرجات من الأسرار ووسمها `untrusted`).
+  - `office-relay-worker/migrations/0002_connectors.sql`: جداول `office_connected_accounts` و`office_connector_oauth_states` و`office_connector_publications` على D1.
+  - `office-relay-worker/src/index.js`: توجيه إجراءات الموصلات وMCP ومساري `/oauth/meta/callback` و`/oauth/google/callback`؛ إزالة إجراءات الموصلات من `NOT_PORTED`.
+  - `office/standalone-ui.part.js`: زر ربط Google يبدأ `connector_google_start` بعد تسجيل الدخول؛ إدخال وربط GitHub؛ اختبار قراءة Calendar؛ حالة خوادم MCP؛ تحديث نصوص الكروت. `office/connectors.json`: تحديث `auth`/`setupSteps` فقط (كل الحالات بقيت `needs_setup`، و`office-apply-connectors.py --check` → `up to date`).
+  - `.github/workflows/deploy-cloudflare-workers.yml`: تمرير أسرار الموصلات الاختيارية إلى Worker عبر stdin دون طباعتها (OFFICE_CONNECTOR_OWNER_USER_ID، OFFICE_CONNECTOR_ENCRYPTION_KEY، OFFICE_APPROVAL_SIGNING_SECRET، TELEGRAM_BOT_TOKEN، OFFICE_TELEGRAM_BOT_USER_ID، META_APP_ID/SECRET/REDIRECT_URI، GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI، OFFICE_MCP_ALLOWLIST)؛ `OFFICE_MCP_TOKEN_*` تُضبط من لوحة Cloudflare.
+  - الإصدار: `20261224pwa212` متسق في 10 ملفات، والـbundle مطابق للمصادر.
+- **اختبارات هذه التغييرات:** `office-relay-worker` → **20/20**؛ `tests/office-connector-wiring.test.js` + official-connectors + social-growth-wiring + agent-roster + relay-deploy-workflow → **40/40**؛ YAML 63/63؛ `office_doctor.py` → **8/8**؛ `office-version.js check` متسق؛ `build-office-standalone.js --check` OK.
+- **لماذا لم تُربط حيًا بعد (يتطلب المالك):**
+  1. **موافقة صريحة على النشر**: دفع `main` يشغّل نشر الموقع؛ نشر Worker يحتاج `workflow_dispatch` لـ`deploy-cloudflare-workers.yml` مع `CLOUDFLARE_API_TOKEN` غير المتاح من الجلسة، ثم `wrangler d1 migrations apply office-relay-db --remote`.
+  2. **Google Cloud**: عميل OAuth جديد أو إضافة redirect URI `https://office-relay.dido599999.workers.dev/oauth/google/callback` وتفعيل scopes: `spreadsheets.readonly`، `calendar.readonly`، `gmail.readonly`، ثم ضبط `GOOGLE_CLIENT_ID` و`GOOGLE_CLIENT_SECRET` على Worker.
+  3. **Telegram**: `TELEGRAM_BOT_TOKEN` و`OFFICE_TELEGRAM_BOT_USER_ID` (واسم البوت في `office-config.js`) ثم إضافة البوت مسؤولًا في القناة/المجموعة.
+  4. **GitHub**: Fine-grained PAT بصلاحية قراءة فقط يُدخل من لوحة الربط بعد النشر.
+  5. **MCP**: `OFFICE_MCP_ALLOWLIST` (JSON بالاسم والرابط https) و`OFFICE_MCP_TOKEN_*` لكل خادم.
+  6. **مفاتيح التشفير**: `OFFICE_CONNECTOR_ENCRYPTION_KEY` (32 بايت base64) و`OFFICE_APPROVAL_SIGNING_SECRET` على Worker.
+  - بعد ذلك تُربط الحسابات فعليًا وتُختبر قراءةً، وعندها فقط تُحدَّث حالة كل موصل من `needs_setup` إلى `enabled` مع دليل حي.

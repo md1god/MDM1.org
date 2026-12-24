@@ -17,8 +17,16 @@
    Non-secret vars live in wrangler.toml. Credentials, when needed, are
    Worker secrets set with `wrangler secret put` (names only in README):
      OFFICE_AI_WORKER_SECRET, OFFICE_QUEUE_SECRET,
-     TELEGRAM_BOT_TOKEN, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID
+     TELEGRAM_BOT_TOKEN, WHATSAPP_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID,
+     OFFICE_CONNECTOR_OWNER_USER_ID, OFFICE_CONNECTOR_ENCRYPTION_KEY(_V1..),
+     OFFICE_APPROVAL_SIGNING_SECRET, META_APP_ID, META_APP_SECRET,
+     OFFICE_META_REDIRECT_URI, OFFICE_TELEGRAM_BOT_USER_ID,
+     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, OFFICE_GOOGLE_REDIRECT_URI,
+     OFFICE_MCP_ALLOWLIST, OFFICE_MCP_TOKEN_*
    ========================================================================== */
+
+import { handleConnectorAction, handleConnectorCallback } from './connectors.js';
+import { handleMcpAction } from './mcp.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BLOB_BYTES = 6 * 1024 * 1024;
@@ -591,9 +599,17 @@ async function handleQuotaRelease(send, body, env, user) {
 
 const NOT_PORTED = new Set([
   'portal_create', 'portal_get', 'stripe_checkout', 'payment_link_create', 'payment_events_get',
-  'stripe_transactions', 'connector_oauth_start', 'connector_telegram_link',
-  'connector_issue_approval_receipt', 'connector_send', 'mcp_tools_list',
-  'mcp_tool_call', 'mcp_write_tool_call'
+  'stripe_transactions'
+]);
+
+const CONNECTOR_ACTIONS = new Set([
+  'connector_accounts', 'connector_oauth_start', 'connector_google_start',
+  'connector_telegram_link', 'connector_issue_approval_receipt', 'connector_send',
+  'connector_google_api', 'connector_github_connect', 'connector_github_api'
+]);
+
+const MCP_ACTIONS = new Set([
+  'mcp_servers_list', 'mcp_tools_list', 'mcp_tool_call', 'mcp_write_tool_call'
 ]);
 
 export default {
@@ -608,6 +624,9 @@ export default {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
       return send({ ok: true, service: 'office-relay' });
+    }
+    if (request.method === 'GET' && (url.pathname === '/oauth/meta/callback' || url.pathname === '/oauth/google/callback')) {
+      return await handleConnectorCallback(request, env, url);
     }
     if (origin && !isAllowedOrigin(origin)) {
       return send({ ok: false, error: 'origin not allowed' }, 403);
@@ -704,11 +723,13 @@ export default {
           if (!payload.text) return send({ ok: false, error: 'text required' }, 400);
           return send(await deliverNotification(payload, env));
         }
-        case 'connector_accounts':
-          return send({ ok: true, accounts: [] });
-        case 'mcp_servers_list':
-          return send({ ok: true, servers: [] });
         default:
+          if (CONNECTOR_ACTIONS.has(action)) {
+            return await handleConnectorAction(action, body, env, user, send, request.url);
+          }
+          if (MCP_ACTIONS.has(action)) {
+            return await handleMcpAction(action, body, env, user, send);
+          }
           if (NOT_PORTED.has(action)) {
             return send({ ok: false, error: 'action not available on the Cloudflare relay yet' }, 501);
           }

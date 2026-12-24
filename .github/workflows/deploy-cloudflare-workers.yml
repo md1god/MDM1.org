@@ -34,6 +34,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: 4753ea0b34854c933fca60bb4ee26c90
           OFFICE_AI_WORKER_SECRET: ${{ secrets.OFFICE_AI_WORKER_SECRET }}
           OFFICE_QUEUE_SECRET: ${{ secrets.OFFICE_QUEUE_SECRET }}
+          OFFICE_CONNECTOR_OWNER_USER_ID: ${{ secrets.OFFICE_CONNECTOR_OWNER_USER_ID }}
+          OFFICE_CONNECTOR_ENCRYPTION_KEY: ${{ secrets.OFFICE_CONNECTOR_ENCRYPTION_KEY }}
+          OFFICE_APPROVAL_SIGNING_SECRET: ${{ secrets.OFFICE_APPROVAL_SIGNING_SECRET }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          OFFICE_TELEGRAM_BOT_USER_ID: ${{ secrets.OFFICE_TELEGRAM_BOT_USER_ID }}
+          META_APP_ID: ${{ secrets.META_APP_ID }}
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+          OFFICE_META_REDIRECT_URI: ${{ secrets.OFFICE_META_REDIRECT_URI }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          OFFICE_GOOGLE_REDIRECT_URI: ${{ secrets.OFFICE_GOOGLE_REDIRECT_URI }}
+          OFFICE_MCP_ALLOWLIST: ${{ secrets.OFFICE_MCP_ALLOWLIST }}
         run: |
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
@@ -62,6 +74,23 @@ jobs:
           else
             echo "::notice::OFFICE_QUEUE_SECRET is missing in GitHub Actions; deterministic queue will remain idle."
           fi
+          # Connector/MCP secrets are optional: each one is synced only when the
+          # matching GitHub Actions secret exists. Values travel through stdin
+          # and are never printed. Per-server OFFICE_MCP_TOKEN_* secrets are set
+          # directly in the Cloudflare dashboard and are not enumerated here.
+          for name in \
+            OFFICE_CONNECTOR_OWNER_USER_ID OFFICE_CONNECTOR_ENCRYPTION_KEY \
+            OFFICE_APPROVAL_SIGNING_SECRET TELEGRAM_BOT_TOKEN OFFICE_TELEGRAM_BOT_USER_ID \
+            META_APP_ID META_APP_SECRET OFFICE_META_REDIRECT_URI \
+            GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET OFFICE_GOOGLE_REDIRECT_URI \
+            OFFICE_MCP_ALLOWLIST; do
+            value="$(printenv "$name" || true)"
+            if [ -n "$value" ]; then
+              printf '%s' "$value" | npx --yes wrangler@4 secret put "$name" --config office-relay-worker/wrangler.toml
+            else
+              echo "::notice::Connector secret $name is missing in GitHub Actions; that connector stays unconfigured."
+            fi
+          done
           npx --yes wrangler@4 deploy --config office-relay-worker/wrangler.toml
 
           {

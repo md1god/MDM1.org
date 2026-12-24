@@ -17,8 +17,8 @@
    "risk": "low",
    "auth": {
     "method": "google-oauth",
-    "via": "Supabase Auth (Google)",
-    "tokenStorage": "supabase-edge-secrets"
+    "via": "office-relay (Cloudflare Worker) — Google OAuth",
+    "tokenStorage": "relay-encrypted-d1"
    },
    "scopes": {
     "read": [
@@ -30,8 +30,8 @@
    },
    "defaultAccess": "read",
    "setupSteps": [
-    "سجّل الدخول بحساب Google من لوحة الربط.",
-    "وافق على صلاحية القراءة فقط.",
+    "اضبط GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET على Relay مع عنوان تحويل /oauth/google/callback.",
+    "سجّل الدخول بحساب Google واضغط «ربط Google» ثم وافق على صلاحية القراءة فقط.",
     "حدّد الجداول المسموح بها بالاسم أو الرابط."
    ]
   },
@@ -44,8 +44,8 @@
    "risk": "medium",
    "auth": {
     "method": "google-oauth",
-    "via": "Supabase Auth (Google)",
-    "tokenStorage": "supabase-edge-secrets"
+    "via": "office-relay (Cloudflare Worker) — Google OAuth",
+    "tokenStorage": "relay-encrypted-d1"
    },
    "scopes": {
     "read": [
@@ -57,8 +57,8 @@
    },
    "defaultAccess": "read",
    "setupSteps": [
-    "سجّل الدخول بحساب Google.",
-    "وافق على قراءة التقويم.",
+    "اضبط GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET على Relay مع عنوان تحويل /oauth/google/callback.",
+    "سجّل الدخول بحساب Google واضغط «ربط Google» ثم وافق على قراءة التقويم.",
     "فعّل صلاحية إنشاء الأحداث فقط إذا أردت، وتبقى كل دعوة خارجية بموافقتك."
    ]
   },
@@ -71,8 +71,8 @@
    "risk": "high",
    "auth": {
     "method": "google-oauth",
-    "via": "Supabase Auth (Google)",
-    "tokenStorage": "supabase-edge-secrets"
+    "via": "office-relay (Cloudflare Worker) — Google OAuth",
+    "tokenStorage": "relay-encrypted-d1"
    },
    "scopes": {
     "read": [
@@ -87,8 +87,8 @@
     "send_email"
    ],
    "setupSteps": [
-    "سجّل الدخول بحساب Google.",
-    "وافق على القراءة فقط في البداية.",
+    "اضبط GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET على Relay مع عنوان تحويل /oauth/google/callback.",
+    "سجّل الدخول بحساب Google واضغط «ربط Google» ثم وافق على القراءة فقط في البداية.",
     "المسودات فقط عند تفعيل الكتابة، والإرسال الفعلي دائماً يدوي بموافقتك."
    ]
   },
@@ -101,8 +101,8 @@
    "risk": "high",
    "auth": {
     "method": "fine-grained-token-or-github-app",
-    "via": "خزنة المتصفح المشفّرة",
-    "tokenStorage": "browser-vault"
+    "via": "office-relay (Cloudflare Worker) — GitHub REST API",
+    "tokenStorage": "relay-encrypted-d1"
    },
    "scopes": {
     "read": [
@@ -123,9 +123,9 @@
     "حدّد المستودعات المسموحة بالاسم"
    ],
    "setupSteps": [
-    "أنشئ Fine-grained token أو ثبّت GitHub App على المستودعات المطلوبة فقط.",
-    "الصق التوكن في الخزنة المشفّرة، ولا تضعه في أي ملف في المستودع.",
-    "ابدأ بصلاحية القراءة."
+    "أنشئ Fine-grained token على المستودعات المطلوبة فقط بصلاحية القراءة.",
+    "ألصقه في «تحقق واربط GitHub» داخل لوحة الربط؛ يُرسل مرة واحدة إلى Relay ويُخزَّن مشفّراً ولا يُعاد للمتصفح.",
+    "المتصفح لا يتصل بـ api.github.com مباشرة؛ كل النداءات تمر عبر Relay."
    ]
   },
   {
@@ -137,8 +137,8 @@
    "risk": "medium",
    "auth": {
     "method": "bot-token",
-    "via": "office-relay (Supabase Edge Function)",
-    "tokenStorage": "supabase-edge-secrets"
+    "via": "office-relay (Cloudflare Worker)",
+    "tokenStorage": "relay-worker-secrets"
    },
    "scopes": {
     "read": [
@@ -154,8 +154,8 @@
     "broadcast"
    ],
    "setupSteps": [
-    "أنشئ بوت من BotFather وخزّن التوكن في أسرار Edge Function فقط.",
-    "ضع اسم البوت في telegram.botUsername داخل office-config.js (الاسم عام وليس سراً).",
+    "أنشئ بوتاً من BotFather واضبط TELEGRAM_BOT_TOKEN وOFFICE_TELEGRAM_BOT_USER_ID كأسرار على Cloudflare Worker.",
+    "أضف البوت مسؤولاً في القناة/المجموعة ثم أدخل معرّف المحادثة واضغط «تحقق واربط قناة Telegram».",
     "الرسائل الصادرة لجهات خارجية تمر عبر الموافقات."
    ]
   },
@@ -168,8 +168,8 @@
    "risk": "high",
    "auth": {
     "method": "per-server-token-or-oauth",
-    "via": "office-relay (Supabase Edge Function)",
-    "tokenStorage": "supabase-edge-secrets"
+    "via": "office-relay (Cloudflare Worker)",
+    "tokenStorage": "relay-worker-secrets"
    },
    "scopes": {
     "read": [
@@ -191,8 +191,8 @@
     "mcp_write_tool_call"
    ],
    "setupSteps": [
-    "نفّذ بوابة MCP داخل office-relay (لم تُنفَّذ بعد).",
-    "أضف خوادم MCP المسموحة بالاسم والرابط إلى قائمة السماح، وابدأ بأدوات القراءة.",
+    "بوابة MCP منفّذة داخل office-relay (Cloudflare Worker) بأدوات القراءة والكتابة والموافقات.",
+    "اضبط OFFICE_MCP_ALLOWLIST (JSON) وOFFICE_MCP_TOKEN_* كأسرار على Cloudflare، وابدأ بأدوات القراءة.",
     "يراجع مسؤول الأمان كل خادم قبل تغيير الحالة إلى enabled."
    ]
   }
