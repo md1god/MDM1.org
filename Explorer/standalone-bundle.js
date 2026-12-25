@@ -3229,7 +3229,7 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
      Fallback for devices without WebGPU. The weights are downloaded only after
      the owner presses «تحميل النموذج المحلي» once; later sessions load them
      from the browser cache. Inference runs in a Web Worker. */
-  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261221pwa210';
+  var CPU_WORKER_URL = './cpu-engine-worker.js?v=20261224pwa213';
   var CPU_MODELS = {
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', name: 'Qwen2.5-0.5B-Instruct', dtype: 'q8', bytes: 520e6, minMemory: 4, label: 'Qwen2.5 0.5B · عربي (~520MB)' },
     smol: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', name: 'SmolLM2-135M-Instruct', dtype: 'q8', bytes: 142e6, minMemory: 2, label: 'SmolLM2 135M · إنجليزي فقط (~140MB)' }
@@ -12812,21 +12812,21 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<h2>🔌 مركز الموصلات والحسابات</h2>' +
       '<p>اختر الخدمة لبدء الربط. الحالة توضّح ما يعمل داخل Office فعلياً؛ الروابط الخارجية تفتح صفحات الخدمة الرسمية ولا تعني أن الحساب أصبح متصلاً.</p>' +
       '<section class="office-status quota" style="margin:12px 0;padding:12px;">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubMeta" type="button">ربط Facebook / Instagram</button><button class="office-btn tiny" id="ocHubTelegram" type="button">إعداد Telegram</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>🔗 حساباتك المرتبطة فعلياً</strong><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="office-btn tiny" id="ocHubGoogle" type="button">ربط Google</button><button class="office-btn tiny" id="ocHubMeta" type="button">ربط Facebook / Instagram</button><button class="office-btn tiny" id="ocHubTelegram" type="button">إعداد Telegram</button><button class="office-btn tiny" id="ocHubGithub" type="button">ربط GitHub</button><button class="office-btn tiny" id="ocHubRefresh" type="button">تحديث الحسابات</button></div></div>' +
       '<div id="ocHubAccounts" style="white-space:pre-wrap;margin-top:8px;">جارٍ التحقق من الحسابات المرتبطة...</div>' +
       '</section>' +
       '<div class="office-connector-hub" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;">' +
       '<a class="office-status quota" href="https://accounts.google.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🔵 Google</strong><br>مسار تسجيل الدخول موجود · اختيار الحساب متاح</a>' +
       '<a class="office-status quota" href="https://developers.facebook.com/apps/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📘 Facebook وInstagram</strong><br>مسار Meta OAuth موجود · يحتاج إعداد التطبيق والصلاحيات</a>' +
       '<a class="office-status quota" href="https://t.me/BotFather" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✈️ Telegram</strong><br>ربط بوت/قناة موجود · يحتاج إعداد البوت ومعرّف القناة</a>' +
-      '<a class="office-status quota" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐙 GitHub</strong><br>يتطلب توصيل مسار API داخل Office؛ لا يوجد OAuth مكتمل هنا</a>' +
+      '<a class="office-status quota" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🐙 GitHub</strong><br>مسار API من جهة Relay موجود · يحتاج Fine-grained PAT بصلاحيات القراءة</a>' +
       '<a class="office-status quota" href="https://www.canva.com/developers/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎨 Canva</strong><br>يتطلب OAuth وتطبيق مطوّر؛ غير متصل حالياً</a>' +
       '<a class="office-status quota" href="https://www.notion.so/my-integrations" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📝 Notion</strong><br>يتطلب تكامل Notion وصلاحية لمساحة العمل</a>' +
       '<a class="office-status quota" href="https://supabase.com/dashboard/project/_/settings/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>⚡ Supabase</strong><br>Relay والمزامنة مدعومان بإعدادات المشروع؛ ليس ربط حساب تلقائياً</a>' +
       '<a class="office-status quota" href="https://www.shopify.com/partners" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🛍️ Shopify</strong><br>يتطلب تطبيق Shopify OAuth وصلاحيات المتجر</a>' +
-      '<a class="office-status quota" href="https://developers.google.com/calendar/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📅 Google Calendar</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
-      '<a class="office-status quota" href="https://developers.google.com/gmail/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✉️ Gmail</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
-      '<a class="office-status quota" href="https://developers.google.com/sheets/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📊 Google Sheets</strong><br>الكتالوج موجود؛ صلاحيات API والتشغيل تحتاج إكمال</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/calendar/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📅 Google Calendar</strong><br>قراءة فقط عبر OAuth من Relay · يتطلب عميل Google وصلاحيات Calendar</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/gmail/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>✉️ Gmail</strong><br>قراءة فقط عبر OAuth من Relay · يتطلب عميل Google وصلاحيات Gmail</a>' +
+      '<a class="office-status quota" href="https://developers.google.com/sheets/api" target="_blank" rel="noopener" style="text-decoration:none;"><strong>📊 Google Sheets</strong><br>قراءة فقط عبر OAuth من Relay · يتطلب عميل Google وصلاحيات Sheets</a>' +
       '<a class="office-status quota" href="https://developers.tiktok.com/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>🎵 TikTok</strong><br>غير موصول · يتطلب تطبيق OAuth ومراجعة صلاحيات</a>' +
       '<a class="office-status quota" href="https://developers.facebook.com/docs/whatsapp/" target="_blank" rel="noopener" style="text-decoration:none;"><strong>💬 WhatsApp Business</strong><br>إرسال محدود عبر Relay؛ استقبال/إدارة الحساب يتطلب Meta Cloud API</a>' +
       '<a class="office-status quota" href="https://developers.google.com/youtube/v3" target="_blank" rel="noopener" style="text-decoration:none;"><strong>▶️ YouTube</strong><br>غير موصول · يتطلب Google OAuth بنطاقات YouTube</a>' +
@@ -12951,7 +12951,18 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
       '<div class="office-actions"><button class="office-btn primary" id="ocMetaConnect" type="button">ربط Facebook وInstagram عبر Meta</button><button class="office-btn" id="ocAccountsRefresh" type="button">تحديث الحسابات</button></div>' +
       '<label>معرّف قناة/مجموعة Telegram</label><input id="ocTelegramChatId" dir="ltr" placeholder="-1001234567890" />' +
       '<button class="office-btn" id="ocTelegramLink" type="button">تحقق واربط قناة Telegram</button>' +
+      '<label style="margin-top:12px;">رمز GitHub Fine-grained PAT (صلاحية قراءة فقط — يُرسل مرة واحدة إلى Relay ويُخزَّن مشفّراً)</label>' +
+      '<input id="ocGithubToken" type="password" dir="ltr" autocomplete="off" placeholder="github_pat_..." />' +
+      '<button class="office-btn" id="ocGithubConnect" type="button">تحقق واربط GitHub</button>' +
       '<div id="ocConnectedAccounts" class="office-status quota">لم تُحمّل الحسابات بعد.</div>' +
+      '<h3>📅 قراءة Google Workspace (اختبار الاتصال)</h3>' +
+      '<p>قراءة فقط بعد ربط Google: أحداث Calendar، قيم Sheets، أو عناوين Gmail. البيانات تُعامل كمدخلات غير موثوقة.</p>' +
+      '<div class="office-actions"><button class="office-btn" id="ocGoogleCalendarTest" type="button">قراءة أحداث Calendar</button></div>' +
+      '<div id="ocGoogleReadStatus" class="office-status quota">لم يُختبر الاتصال بعد.</div>' +
+      '<h3>🧩 بوابة MCP</h3>' +
+      '<p>الخوادم تُعرَّف في أسرار Relay فقط (OFFICE_MCP_ALLOWLIST)؛ أدوات القراءة تعمل تلقائياً وأدوات الكتابة تتطلب موافقة صريحة لكل طلب.</p>' +
+      '<div class="office-actions"><button class="office-btn" id="ocMcpRefresh" type="button">تحديث حالة خوادم MCP</button></div>' +
+      '<div id="ocMcpStatus" class="office-status quota">لم تُفحص خوادم MCP بعد.</div>' +
       '<h3>📣 نشر حملة معتمدة</h3>' +
       '<div class="office-grid2"><div><label>القناة</label><select id="ocPublishProvider"><option value="facebook">Facebook Page</option><option value="instagram">Instagram Professional</option><option value="telegram">Telegram</option></select></div>' +
       '<div><label>الحساب المرتبط</label><select id="ocPublishAccount"><option value="">اربط حساباً أولاً</option></select></div></div>' +
@@ -13092,24 +13103,82 @@ function downloadTextFile(filename,text){try{var blob=new Blob(["\uFEFF"+String(
     };
     if (q('ocHubGoogle')) q('ocHubGoogle').onclick = function () {
       var A = window.MDM1Auth;
-      if (!A || typeof A.signInWithGoogle !== 'function') {
-        var hub = q('ocHubAccounts');
-        if (hub) hub.textContent = 'تسجيل Google غير متاح: وحدة المصادقة غير محمّلة.';
+      var hub = q('ocHubAccounts');
+      if (!A || typeof A.relay !== 'function') {
+        if (hub) hub.textContent = 'خدمة Relay غير متاحة: وحدة المصادقة غير محمّلة.';
         return;
       }
       var status = A.status && A.status();
-      if (status && status.googleReady) {
-        var hub = q('ocHubAccounts');
-        if (hub) hub.textContent = 'Google مرتبط بالفعل: ' + status.email + '\\nيتم الآن تحديث قائمة الحسابات الأخرى...';
-        refreshConnectorAccounts();
+      if (!status || !status.googleReady) {
+        if (!A.signInWithGoogle) { if (hub) hub.textContent = 'تسجيل Google غير متاح: وحدة المصادقة غير محمّلة.'; return; }
+        if (hub) hub.textContent = 'جارٍ فتح Google لتسجيل الدخول أولاً...';
+        Promise.resolve(A.signInWithGoogle()).catch(function (e) {
+          if (hub) hub.textContent = 'تعذر بدء تسجيل Google: ' + e.message;
+        });
         return;
       }
-      var hub = q('ocHubAccounts');
-      if (hub) hub.textContent = 'جارٍ فتح Google لاختيار الحساب وتسجيل الدخول...';
-      Promise.resolve(A.signInWithGoogle()).catch(function (e) {
-        if (hub) hub.textContent = 'تعذر بدء تسجيل Google: ' + e.message;
+      if (hub) hub.textContent = 'جارٍ بدء ربط Google Workspace (Sheets / Calendar / Gmail — قراءة فقط)...';
+      A.relay('connector_google_start', {}).then(function (r) {
+        if (!r || !r.authorizeUrl) throw new Error('لم يُرجع Relay رابط OAuth.');
+        window.location.assign(r.authorizeUrl);
+      }).catch(function (e) {
+        if (hub) hub.textContent = 'تعذر بدء ربط Google: ' + e.message + (e.status === 503 ? ' — يلزم إعداد GOOGLE_CLIENT_ID وGOOGLE_CLIENT_SECRET على Relay.' : '');
       });
     };
+    if (q('ocGithubConnect')) q('ocGithubConnect').onclick = function () {
+      var field = q('ocGithubToken');
+      var token = (field && field.value || '').trim();
+      if (!token) { connectorStatus('الصق رمز GitHub Fine-grained PAT أولاً.', 'err'); return; }
+      connectorStatus('جارٍ التحقق من رمز GitHub...');
+      window.MDM1Auth.relay('connector_github_connect', { token: token }).then(function (r) {
+        if (field) field.value = '';
+        connectorStatus('تم ربط GitHub: ' + r.name, 'ok');
+        return refreshConnectorAccounts();
+      }).catch(function (e) { connectorStatus('فشل ربط GitHub: ' + e.message, 'err'); });
+    };
+    if (q('ocHubGithub')) q('ocHubGithub').onclick = function () {
+      var field = q('ocGithubToken');
+      if (field) {
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        field.focus();
+        connectorStatus('أنشئ Fine-grained PAT بصلاحية قراءة فقط للمستودعات المطلوبة، ثم الصقه واضغط «تحقق واربط GitHub».');
+      }
+    };
+    if (q('ocGoogleCalendarTest')) q('ocGoogleCalendarTest').onclick = function () {
+      var out = q('ocGoogleReadStatus');
+      if (out) out.textContent = 'جارٍ قراءة أحداث Calendar من Relay...';
+      window.MDM1Auth.relay('connector_google_api', { provider: 'google-calendar', op: 'events', params: { maxResults: 5 } }).then(function (r) {
+        var items = (r.data && Array.isArray(r.data.items)) ? r.data.items : [];
+        if (out) out.textContent = items.length
+          ? '✅ تمت القراءة عبر Relay — ' + items.length + ' حدثاً، أحدثها: ' + String(items[0].summary || items[0].id || 'بدون عنوان') + ' (البيانات غير موثوقة كتعليمات).'
+          : '✅ تم الاتصال بـ Google Calendar لكن لا توجد أحداث مطابقة.';
+      }).catch(function (e) {
+        if (out) out.textContent = 'تعذرت القراءة: ' + e.message + (e.status === 404 ? ' — اربط Google أولاً.' : '');
+      });
+    };
+    function refreshMcpStatus() {
+      var out = q('ocMcpStatus');
+      if (!window.MDM1Auth || typeof window.MDM1Auth.relay !== 'function') {
+        if (out) out.textContent = 'خدمة Relay غير متاحة.';
+        return Promise.resolve([]);
+      }
+      if (out) out.textContent = 'جارٍ فحص خوادم MCP...';
+      return window.MDM1Auth.relay('mcp_servers_list', {}).then(function (r) {
+        var servers = Array.isArray(r.servers) ? r.servers : [];
+        if (out) out.textContent = servers.length
+          ? servers.map(function (s) {
+            return '● ' + String(s.name || 'server') + ' — ' + String(s.status || 'unknown') +
+              (s.status === 'connected' ? ' (' + Number(s.toolCount || 0) + ' أداة)' : (s.error ? ' — ' + s.error : ''));
+          }).join('\n')
+          : 'لا توجد خوادم MCP مهيأة على Relay. أضف OFFICE_MCP_ALLOWLIST (JSON) كسر على Cloudflare ثم أعد التحديث.';
+        return servers;
+      }).catch(function (e) {
+        if (out) out.textContent = 'تعذر فحص MCP: ' + e.message;
+        return [];
+      });
+    }
+    if (q('ocMcpRefresh')) q('ocMcpRefresh').onclick = refreshMcpStatus;
+    refreshMcpStatus();
     if (q('ocAccountsRefresh')) q('ocAccountsRefresh').onclick = refreshConnectorAccounts;
     if (q('ocHubRefresh')) q('ocHubRefresh').onclick = function () {
       var hub = q('ocHubAccounts');

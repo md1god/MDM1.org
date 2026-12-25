@@ -12,7 +12,14 @@ const parts = [
 /* Sloppy concatenation in global scope preserves the original indirect-eval semantics. */
 let out = '/* Generated safe concatenation; no eval. */\n';
 for (const part of parts) {
-  out += '\n/* ---- ' + part + ' ---- */\n' + fs.readFileSync(path.join(root, 'office', part), 'utf8') + '\n';
+  const source = fs.readFileSync(path.join(root, 'office', part), 'utf8');
+  /* A tool that saves with the wrong encoding turns every Arabic letter into '?'.
+     Stop here so damaged text is never bundled or deployed. */
+  if (/\?{4}/.test(source)) {
+    console.error('ENCODING DAMAGE in office/' + part + ' (runs of ????). Restore the Arabic text and save as UTF-8.');
+    process.exit(1);
+  }
+  out += '\n/* ---- ' + part + ' ---- */\n' + source + '\n';
 }
 const outputPath = path.join(root, 'office', 'standalone-bundle.js');
 /* Compare content, not checkout line endings: with core.autocrlf=true on
@@ -30,4 +37,12 @@ if (process.argv.includes('--check')) {
 } else {
   fs.writeFileSync(outputPath, out);
   console.log('Generated ' + outputPath);
+  /* Explorer ships a byte-identical copy of these files and Explorer/scripts-check.js
+     blocks the whole site deploy when they differ, so the mirror is written here too. */
+  const mirror = path.join(root, 'Explorer');
+  if (fs.existsSync(mirror)) {
+    const shared = parts.filter((p) => p.endsWith('.part.js')).concat('standalone.js', 'standalone-bundle.js');
+    for (const file of shared) fs.copyFileSync(path.join(root, 'office', file), path.join(mirror, file));
+    console.log('Synced ' + shared.length + ' files to Explorer/');
+  }
 }
