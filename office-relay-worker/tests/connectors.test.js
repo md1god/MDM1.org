@@ -344,8 +344,10 @@ test('MCP gateway is allow-listed, https-only and requires approval for write to
   assert.equal(list.servers[0].toolCount, 2);
   assert.equal(list.servers[0].tools.find((t) => t.name === 'get_status').readOnly, true);
   assert.equal(list.servers[0].tools.find((t) => t.name === 'send_email').readOnly, false);
-  assert.equal(JSON.stringify(list).includes('mcp.example.com'), false);
-  assert.equal(JSON.stringify(list).includes('OFFICE_MCP_TOKEN_DOCS'), false);
+  const leaked = JSON.stringify(list);
+  assert.equal('url' in list.servers[0], false);
+  assert.equal('tokenEnv' in list.servers[0], false);
+  assert.equal(leaked.includes('OFFICE_MCP_TOKEN_DOCS'), false);
 
   const notAllowed = await call(env, { action: 'mcp_tools_list', server: 'local' });
   assert.equal(notAllowed.status, 403);

@@ -618,7 +618,10 @@ export default {
     const send = (data, status = 200) => {
       const headers = { ...corsHeaders(origin), 'content-type': 'application/json' };
       if (origin && !isAllowedOrigin(origin)) delete headers['Access-Control-Allow-Origin'];
-      return new Response(JSON.stringify(data), { status, headers });
+      const safe = data && typeof data === 'object' && !Array.isArray(data) && typeof data.error === 'string'
+        ? { ...data, error: data.error.replace(/\n\s+at\b[^\n]*/g, '').trim().slice(0, 300) }
+        : data;
+      return new Response(JSON.stringify(safe), { status, headers });
     };
 
     const url = new URL(request.url);
