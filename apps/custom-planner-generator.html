@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولد ملفات PDF للخطط والدفاتر مع روابط داخلية وتصدير الإعدادات | MDM1</title>
+<meta name="description" content="أداة مجانية بالكامل في المتصفح تسمح لك باختيار الغلاف، التبويبات، تاريخ البدء، تخطيط الصفحات وأوراق الملصقات، ثم إنشاء ملف PDF تفاعلي بصيغ A4 أو A5 مع روابط داخلية، مع إمكانية تصدير أو استيراد الإعداد">
+<link rel="canonical" href="https://mdm1.org/apps/custom-planner-generator.html">
+<meta property="og:title" content="مولد ملفات PDF للخطط والدفاتر مع روابط داخلية وتصدير الإعدادات">
+<meta property="og:description" content="أداة مجانية بالكامل في المتصفح تسمح لك باختيار الغلاف، التبويبات، تاريخ البدء، تخطيط الصفحات وأوراق الملصقات، ثم إنشاء ملف PDF تفاعلي بصيغ A4 أو A5 مع روابط داخلية، مع إمكانية تصدير أو استيراد الإعداد">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/custom-planner-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{max-width:600px;margin:auto;padding:1rem;}
+.app .row{display:flex;align-items:center;margin-bottom:0.5rem;}
+.app label{margin-left:0.5rem;white-space:nowrap;}
+.app input, .app select{flex:1;}
+.app .out{margin-top:1rem;text-align:center;}
+.app a{color:var(--gold);font-weight:bold;display:inline-block;margin-top:0.5rem;}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CustomPlanPDF", "url": "https://mdm1.org/apps/custom-planner-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هي المتطلبات لتشغيل هذه الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "تحتاج فقط إلى متصفح حديث يدعم JavaScript ولا يتطلب أي اتصال بالإنترنت أو تسجيل حساب."}}, {"@type": "Question", "name": "هل يمكنني تعديل إعداداتي بعد إنشاء ملف PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تعديل أي حقل وإعادة إنشاء ملف PDF في أي وقت."}}, {"@type": "Question", "name": "كيف يمكنني حفظ الإعدادات لاستخدامها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير الإعدادات” لتوليد ملف JSON يمكنك تحميله واستيراده في أي جلسة لاحقة."}}, {"@type": "Question", "name": "هل يدعم التطبيق تنسيقات مختلفة للصفحات؟", "acceptedAnswer": {"@type": "Answer", "text": "يتوفر خيار اختيار تخطيط A4 أو A5 لتلبية أغلب الاحتياجات."}}, {"@type": "Question", "name": "هل يحتوي ملف PDF على روابط داخلية تعمل؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يحتوي الملف على روابط تسمح بالانتقال بين الغلاف وصفحات المحتوى بنقرة واحدة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CustomPlanPDF</h1>
+  <p class="page-sub">أداة مجانية بالكامل في المتصفح تسمح لك باختيار الغلاف، التبويبات، تاريخ البدء، تخطيط الصفحات وأوراق الملصقات، ثم إنشاء ملف PDF تفاعلي بصيغ A4 أو A5 مع روابط داخلية، مع إمكانية تصدير أو استيراد الإعداد</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>هذه الأداة تتيح لك إنشاء ملف PDF مخصص للخطط أو الدفاتر مباشرة في المتصفح دون الحاجة إلى حساب أو اتصال بالإنترنت. يمكنك اختيار الغلاف، تحديد التبويبات، إدخال تاريخ البدء، اختيار تخطيط الصفحات بين A4 و A5، وتحديد أوراق الملصقات. بعد ضبط الإعدادات، اضغط على زر الإنشاء لتحصل على ملف PDF يحتوي على روابط داخلية بين الأقسام، ويمكنك أيضاً تصدير إعداداتك إلى ملف JSON أو استيرادها مرة أخرى لتوفير الوقت.</p>
+  <div class="card">
+    <div class="row"><label for="cover">غلاف:</label><input id="cover" type="text" placeholder="اسم الغلاف"></div>
+    <div class="row"><label for="tabs">تبويبات (فواصل):</label><input id="tabs" type="text" placeholder="مثال: فصل، فصل"></div>
+    <div class="row"><label for="start">تاريخ البدء:</label><input id="start" type="date"></div>
+    <div class="row"><label for="layout">تخطيط الصفحات:</label><select id="layout"><option value="A4">A4</option><option value="A5">A5</option></select></div>
+    <div class="row"><label for="stickers">أوراق ملصقات (فواصل):</label><input id="stickers" type="text" placeholder="مثال: ملصق 1، ملصق 2"></div>
+    <div class="row"><button id="generate" class="button">إنشاء PDF</button><button id="export" class="button sec">تصدير الإعدادات</button><button id="importBtn" class="button sec">استيراد الإعدادات</button></div>
+    <input id="importFile" type="file" accept=".json" style="display:none">
+    <div class="out"><a id="downloadLink" href="#" style="display:none">تحميل PDF</a></div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هي المتطلبات لتشغيل هذه الأداة؟</h3><p>تحتاج فقط إلى متصفح حديث يدعم JavaScript ولا يتطلب أي اتصال بالإنترنت أو تسجيل حساب.</p><h3>هل يمكنني تعديل إعداداتي بعد إنشاء ملف PDF؟</h3><p>نعم، يمكنك تعديل أي حقل وإعادة إنشاء ملف PDF في أي وقت.</p><h3>كيف يمكنني حفظ الإعدادات لاستخدامها لاحقًا؟</h3><p>استخدم زر “تصدير الإعدادات” لتوليد ملف JSON يمكنك تحميله واستيراده في أي جلسة لاحقة.</p><h3>هل يدعم التطبيق تنسيقات مختلفة للصفحات؟</h3><p>يتوفر خيار اختيار تخطيط A4 أو A5 لتلبية أغلب الاحتياجات.</p><h3>هل يحتوي ملف PDF على روابط داخلية تعمل؟</h3><p>نعم، يحتوي الملف على روابط تسمح بالانتقال بين الغلاف وصفحات المحتوى بنقرة واحدة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="screen-step-documenter.html" style="color:var(--gold-bright);font-weight:700">دليل خطوات مصوّر من الشاشة مع صوت وتصدير PDF</a><span style="opacity:.75"> — سجّل الشاشة والصوت في المتصفح، التقط لقطات تلقائياً عند النقر أو بفواصل زمنية، رتّب الخطوات وأضف أسهماً…</span></li><li style="margin:.5rem 0"><a href="dish-blurb-maker.html" style="color:var(--gold-bright);font-weight:700">مولد أوصاف أطباق القائمة الذكي</a><span style="opacity:.75"> — أنشئ أوصاف جذابة لأطباقك من اسم الطبق ومكوناته باستخدام قوالب جاهزة وبنك كلمات، مع إمكانية النسخ والحفظ…</span></li><li style="margin:.5rem 0"><a href="error-watch-dashboard.html" style="color:var(--gold-bright);font-weight:700">لوحة مراقبة أخطاء المتصفح: التقاط وتحليل وتصدير محلي</a><span style="opacity:.75"> — التقط رسائل الخطأ والاستثناءات في متصفحك واعرضها مجمّعة بتردداتها وسياق المتصفح وسلسلة التتبع، مع فلترة وبحث…</span></li><li style="margin:.5rem 0"><a href="flight-compare-workbench.html" style="color:var(--gold-bright);font-weight:700">مستكشف عروض الرحلات: بحث ومقارنة وتصدير</a><span style="opacity:.75"> — تطبيق ويب دون اتصال لاستكشاف عروض الرحلات و vergleich... بحث حسب المطار والتواريخ والوقت والسعر وتصدير…</span></li><li style="margin:.5rem 0"><a href="local-photo-library.html" style="color:var(--gold-bright);font-weight:700">مكتبة صور محلية: عرض، وسوم، بحث وتصدير داخل المتصفح</a><span style="opacity:.75"> — نظّم مكتبتك من الصور المحلية داخل المتصفح: سحب وإفلات، استخراج EXIF والتاريخ، وسوم مخصصة، بحث سريع، مصغرات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-25 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const ids = ['cover','tabs','start','layout','stickers','generate','export','importBtn','importFile','downloadLink'];
+  const get = id => document.getElementById(id);
+  const pdfEscape = str => str.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
+  const buildPDF = () => {
+    const cover = pdfEscape(get('cover').value);
+    const tabs = pdfEscape(get('tabs').value);
+    const start = pdfEscape(get('start').value);
+    const layout = get('layout').value;
+    const stickers = pdfEscape(get('stickers').value);
+    const pageSize = layout === 'A5' ? [420,595] : [595,842];
+    const objects = [];
+    const add = content => { objects.push(content); return objects.length; };
+    // Font
+    const fontId = add('8 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj');
+    // Page 2 content
+    const page2Stream = `BT /F1 24 Tf 50 ${pageSize[1]-100} Td (${cover}) Tj ET`;
+    const page2StreamId = add(`5 0 obj\n<< /Length ${page2Stream.length} >>\nstream\n${page2Stream}\nendstream\nendobj`);
+    const page2Id = add(`6 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize[0]} ${pageSize[1]}] /Contents ${page2StreamId} 0 R /Resources << /Font << /F1 ${fontId} 0 R >> >> >>\nendobj`);
+    // Annotation linking to page 2
+    const annotId = add(`7 0 obj\n<< /Type /Annot /Subtype /Link /Rect [50 ${pageSize[1]-140} 200 ${pageSize[1]-120}] /Border [0 0 0] /A << /S /GoTo /D (${page2Id} 0 R) >> >>\nendobj`);
+    // Page 1 content with link text
+    const page1Lines = [
+      `BT /F1 24 Tf 50 ${pageSize[1]-100} Td (${cover}) Tj ET`,
+      `BT /F1 12 Tf 50 ${pageSize[1]-130} Td (تاريخ البدء: ${start}) Tj ET`,
+      `BT /F1 12 Tf 50 ${pageSize[1]-150} Td (تبويبات: ${tabs}) Tj ET`,
+      `BT /F1 12 Tf 50 ${pageSize[1]-170} Td (ملصقات: ${stickers}) Tj ET`,
+      `BT /F1 12 Tf 50 ${pageSize[1]-190} Td (الضغط للانتقال إلى المحتوى) Tj ET`
+    ];
+    const page1Stream = page1Lines.join('\n');
+    const page1StreamId = add(`4 0 obj\n<< /Length ${page1Stream.length} >>\nstream\n${page1Stream}\nendstream\nendobj`);
+    const page1Id = add(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageSize[0]} ${pageSize[1]}] /Contents ${page1StreamId} 0 R /Annots [${annotId} 0 R] /Resources << /Font << /F1 ${fontId} 0 R >> >> >>\nendobj`);
+    // Pages
+    const pagesId = add(`2 0 obj\n<< /Type /Pages /Kids [${page1Id} 0 R ${page2Id} 0 R] /Count 2 >>\nendobj`);
+    // Catalog
+    const catalogId = add(`1 0 obj\n<< /Type /Catalog /Pages ${pagesId} 0 R >>\nendobj`);
+    // Assemble PDF
+    let pdf = '%PDF-1.4\n';
+    const offsets = [0];
+    objects.forEach((obj, i) => {
+      offsets[i] = pdf.length;
+      pdf += obj + '\n';
+    });
+    const xrefPos = pdf.length;
+    pdf += 'xref\n';
+    pdf += `0 ${objects.length + 1}\n`;
+    pdf += '0000000000 65535 f\n';
+    offsets.forEach(off => {
+      pdf += String(off).padStart(10, '0') + ' 00000 n\n';
+    });
+    pdf += 'trailer\n';
+    pdf += `<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\n`;
+    pdf += `startxref\n${xrefPos}\n%%EOF`;
+    return new Blob([pdf], {type:'application/pdf'});
+  };
+  const downloadBlob = (blob, name) => {
+    const url = URL.createObjectURL(blob);
+    const link = get('downloadLink');
+    link.href = url;
+    link.download = name;
+    link.textContent = 'تحميل PDF';
+    link.style.display = 'inline';
+  };
+  get('generate').addEventListener('click', () => {
+    const pdfBlob = buildPDF();
+    downloadBlob(pdfBlob, 'plan.pdf');
+  });
+  get('export').addEventListener('click', () => {
+    const data = {
+      cover: get('cover').value,
+      tabs: get('tabs').value,
+      start: get('start').value,
+      layout: get('layout').value,
+      stickers: get('stickers').value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'settings.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+  get('importBtn').addEventListener('click', () => {
+    get('importFile').click();
+  });
+  get('importFile').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const obj = JSON.parse(ev.target.result);
+        if (obj.cover !== undefined) get('cover').value = obj.cover;
+        if (obj.tabs !== undefined) get('tabs').value = obj.tabs;
+        if (obj.start !== undefined) get('start').value = obj.start;
+        if (obj.layout !== undefined) get('layout').value = obj.layout;
+        if (obj.stickers !== undefined) get('stickers').value = obj.stickers;
+      } catch (err) {
+        // ignore parsing errors
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
