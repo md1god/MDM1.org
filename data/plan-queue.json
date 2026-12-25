@@ -1585,6 +1585,186 @@
    "detail": "no model answer",
    "date": "2026-12-24",
    "title": "GapDocket — خطة مشروع كاملة"
+  },
+  "541": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "Joul — خطة مشروع كاملة"
+  },
+  "545": {
+   "status": "skipped",
+   "detail": "The plan requires server-side rendering, accounts, payment systems, and API calls for search functionality, which cannot run as a client-side only page with no network calls.",
+   "date": "2026-12-25",
+   "title": "RawLink — خطة مشروع كاملة"
+  },
+  "581": {
+   "status": "skipped",
+   "detail": "the core needs a server, user accounts, payments, and a browser extension; it cannot run as a single client-side page",
+   "date": "2026-12-25",
+   "title": "CandidPath — خطة مشروع كاملة"
+  },
+  "585": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم ومعالجة صور ونموذج ذكاء اصطناعي وحسابات ومزامنة ودفع وبيانات قاصرين، ولا يمكن تنفيذه كصفحة عميل واحدة دون استدعاءات شبكة أو تخزين.",
+   "date": "2026-12-25",
+   "title": "SnapSolve — خطة مشروع كاملة"
+  },
+  "594": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "MenuSafe — خطة مشروع كاملة"
+  },
+  "596": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "AIMention — خطة مشروع كاملة"
+  },
+  "606": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "ActionTrail — خطة مشروع كاملة"
+  },
+  "616": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "ImportCost — خطة مشروع كاملة"
+  },
+  "617": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "BrowserArena — خطة مشروع كاملة"
+  },
+  "722": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "A11yCompass — خطة مشروع كاملة"
+  },
+  "733": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "SecurePulse — خطة مشروع كاملة"
+  },
+  "739": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "VirtualFit — خطة مشروع كاملة"
+  },
+  "744": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "CommunityOrbit — خطة مشروع كاملة"
+  },
+  "749": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "GameMint — خطة مشروع كاملة"
+  },
+  "758": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "BizThread — خطة مشروع كاملة"
+  },
+  "761": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "RivalAds — خطة مشروع كاملة"
+  },
+  "762": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "PreviewLink — خطة مشروع كاملة"
+  },
+  "785": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "DataAnswers — خطة مشروع كاملة"
+  },
+  "815": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "AgentLeash — خطة مشروع كاملة"
+  },
+  "886": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "MultiTouchSim — خطة مشروع كاملة"
+  },
+  "888": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "ClipStash — خطة مشروع كاملة"
+  },
+  "194": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "OneLetter — خطة مشروع كاملة"
+  },
+  "566": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "Wajiz — خطة مشروع كاملة"
+  },
+  "187": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "GafferOS — خطة مشروع كاملة"
+  },
+  "192": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "ClearStats — خطة مشروع كاملة"
+  },
+  "186": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "RoundForge — خطة مشروع كاملة"
+  },
+  "216": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "LifeVault — خطة مشروع كاملة"
+  },
+  "358": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "Rakiz CLI — خطة مشروع كاملة"
+  },
+  "531": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "PlatePortal — خطة مشروع كاملة"
+  },
+  "556": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-25",
+   "title": "LocalMind — خطة مشروع كاملة"
   }
  },
  "failed": {
