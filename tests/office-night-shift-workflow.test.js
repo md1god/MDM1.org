@@ -32,3 +32,13 @@ test('night shift requires explicit approval before opening PRs or sending Teleg
   assert.ok(workflow.includes('git push -q origin shift/log'));
   assert.ok(!workflow.includes('gh pr merge'));
 });
+
+test('the deferral record never dirties the tree before shift/log is checked out', () => {
+  const gate = workflow.indexOf('ADD_APP_DEFER_FILE="$deferred"');
+  const checkout = workflow.indexOf('git checkout -q -B shift/log FETCH_HEAD');
+  const append = workflow.indexOf('>> docs/shift/deferred-apps.md');
+  assert.ok(gate >= 0, 'the gate must write its refusal outside the working tree');
+  assert.ok(workflow.includes('deferred="$RUNNER_TEMP/'));
+  assert.ok(checkout > gate && append > checkout, 'append only after switching to shift/log');
+  assert.ok(workflow.includes('|| app_rc=$?'), 'a gate crash must reach the report under bash -e');
+});

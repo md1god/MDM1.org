@@ -217,6 +217,8 @@ jobs:
           note="$(head -c 1500 "$in/docs/shift/report.md" 2>/dev/null || true)"
           url=""
           result="لا تغيير"
+          deferred="$RUNNER_TEMP/deferred-entry.md"
+          rm -f "$deferred"
           open=$(gh pr list --state open --limit 50 --json headRefName --jq '[.[] | select(.headRefName | startswith("shift/app-"))] | length')
           if [ "$open" -ge 5 ]; then
             note="هناك 5 PRs تنتظر مراجعتك؛ لم أفتح جديدا. $note"
@@ -244,7 +246,11 @@ jobs:
               result="مسودة تحسين للمراجعة"
             fi
           elif { [ "$ROLE" = game ] || [ "$ROLE" = tool ]; } && [ -f "$in/docs/shift/app.json" ]; then
-            APP_JSON="$(cat "$in/docs/shift/app.json")" python3 scripts/add_app.py > /tmp/app.log 2>&1; app_rc=$?
+            # The gate logs refusals to docs/shift/deferred-apps.md, a file shift/log
+            # tracks. Keep the entry outside the tree until that branch is checked out.
+            app_rc=0
+            ADD_APP_DEFER_FILE="$deferred" APP_JSON="$(cat "$in/docs/shift/app.json")" \
+              python3 scripts/add_app.py > /tmp/app.log 2>&1 || app_rc=$?
             tail -3 /tmp/app.log
             rejection="$(grep -m1 '^handed-over app rejected:' /tmp/app.log || true)"
             if [ -n "$rejection" ]; then
@@ -288,6 +294,14 @@ jobs:
           fi
           if [ -f docs/shift/goals.md ]; then
             python3 scripts/shift_metrics.py --role "$ROLE" --result "$result" ${url:+--url "$url"} --report "$in/docs/shift/report.md" || echo "metrics update failed"
+          fi
+          if [ -f "$deferred" ]; then
+            mkdir -p docs/shift
+            if [ -f docs/shift/deferred-apps.md ]; then
+              grep '^- ' "$deferred" >> docs/shift/deferred-apps.md || true
+            else
+              cp "$deferred" docs/shift/deferred-apps.md
+            fi
           fi
           git add -- docs/shift
           if [ -f docs/shift/deferred-apps.md ]; then git add -f -- docs/shift/deferred-apps.md; fi
