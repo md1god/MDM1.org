@@ -1218,7 +1218,7 @@
 
     if (mode === 'openai') {
       if (!secret('openaiKey')) return Promise.resolve(fallback('أدخل مفتاح OpenAI.'));
-      if (!secret('openaiKey')) return Promise.resolve(fallback('?? ??? ??? ????? OpenAI. ???? ?? ???? ?????/?????????.'));
+      if (settings.freeOnly && !forcedModel) return Promise.resolve(fallback('OpenAI مزود مدفوع بالاستخدام. أوقف «المجاني فقط» واضبط سقف الميزانية الشهرية قبل إرسال أي طلب.'));
       return listOpenAiModels().then(function (listing) {
         if (!listing.connected) return fallback(listing.error);
         var pool = (listing.models || []).map(function (m) { return m.id; }).filter(Boolean);
@@ -1235,7 +1235,7 @@
   function aiGenerate(opts) {
     if (typeof state !== 'undefined' && state.emergencyMode && !(opts && opts.allowDuringEmergency)) {
       return Promise.resolve({
-        text: '? ??? ??????? ????? ? ?? ????? ??????? ??????? ????????. ????? ????? ??? ??????? ?? ???? ??????.',
+        text: '🚨 وضع الطوارئ نشط — تم إيقاف التوليد والتنفيذ مؤقتاً. استعد التشغيل من لوحة إدارة الأزمات.',
         mode: 'fallback', provider: currentMode(), model: 'emergency-hold',
         warning: 'emergency_mode_active', usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
       });
@@ -1245,7 +1245,7 @@
     var gate = budgetStatus();
     if (gate.exhausted) {
       return Promise.resolve({
-        text: '?? ?? ????? ?????: ?? ??????? ??????? ????????? ???? ????? (' + gate.budgetUsd.toFixed(2) + '$). ????? ??? ???? ?? ????????? ?? ?????? ???? ?????????.',
+        text: '🛑 توقف الطلب: بلغ الإنفاق الشهري على النماذج سقف ' + gate.budgetUsd.toFixed(2) + '$. ارفع السقف من «النماذج والمزودون» أو أوقف الطلبات المدفوعة.',
         mode: 'fallback', provider: currentMode(), model: 'budget-hold',
         warning: 'monthly_budget_exhausted',
         usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
@@ -1254,7 +1254,7 @@
     var gateChars = requestChars(opts && opts.systemPrompt, opts && opts.messages);
     if (gateChars > gate.maxRequestChars) {
       return Promise.resolve({
-        text: '?? ????? ???? ???? (' + gateChars + ' ???? ???? ' + gate.maxRequestChars + '). ????? ??????? ?? ???? ????? ??? ?????. ?? ??? ????? ?? ??? ???????.',
+        text: '🛑 الطلب أطول من الحد المسموح (' + gateChars + ' حرفاً مقابل ' + gate.maxRequestChars + '). اختصر النص أو ارفع «حد طول الطلب» في الإعدادات. لم يُرسل أي شيء إلى المزود.',
         mode: 'fallback', provider: currentMode(), model: 'length-hold',
         warning: 'request_too_long',
         usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }
@@ -1262,7 +1262,7 @@
     }
     if (opts && opts.budgetUsd && num(opts.budgetUsd, 0) > 0 && num(opts.taskSpentUsd != null ? opts.taskSpentUsd : (state.usageStats && state.usageStats.totalCostUsd), 0) >= num(opts.budgetUsd, 0)) {
       return Promise.resolve({
-        text: '?? ?? ????? ?????: ??????? ??? ?????? ??????? (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
+        text: '🛑 توقف الطلب: تجاوزت ميزانية هذه المهمة (' + num(opts.budgetUsd, 0).toFixed(2) + '$).',
         mode: 'fallback', provider: currentMode(), model: 'budget-hold',
         warning: 'task_budget_exhausted',
         usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0 }

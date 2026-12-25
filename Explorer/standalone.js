@@ -3,7 +3,7 @@
    scripts/build-office-standalone.js concatenates them safely at build time. */
 (function () {
   'use strict';
-  var VERSION = '20261221pwa210';
+  var VERSION = '20261224pwa213';
   var CACHE_BUST = 'bundlefix1';
   var failed = false;
   var resolveReady, rejectReady;
