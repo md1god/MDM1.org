@@ -720,6 +720,15 @@
    "date": "2026-12-23",
    "source": "Show HN: 600-1200x realtime TTS, 0.7 MB. Distilled KokoroTTS",
    "source_url": "https://news.ycombinator.com/item?id=51000025"
+  },
+  {
+   "slug": "tournament-bracket-generator",
+   "title": "مولد جدول مباريات المغلوب المتوازن",
+   "h1": "BracketBuilder",
+   "description": "أدخل أسماء المشاركين واختر نظام خروج المغلوب لتوليد جدول مباريات متوازن مع جولات واضحة، يدعم عدد غير متساوٍ من اللاعبين ويمكن طباعته بسهولة لتسهيل تنظيم أي بطولة.",
+   "date": "2026-12-25",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [

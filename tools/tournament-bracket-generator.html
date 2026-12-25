@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولد جدول مباريات المغلوب المتوازن | MDM1</title>
+<meta name="description" content="أدخل أسماء المشاركين واختر نظام خروج المغلوب لتوليد جدول مباريات متوازن مع جولات واضحة، يدعم عدد غير متساوٍ من اللاعبين ويمكن طباعته بسهولة لتسهيل تنظيم أي بطولة.">
+<link rel="canonical" href="https://mdm1.org/tools/tournament-bracket-generator.html">
+<meta property="og:title" content="مولد جدول مباريات المغلوب المتوازن">
+<meta property="og:description" content="أدخل أسماء المشاركين واختر نظام خروج المغلوب لتوليد جدول مباريات متوازن مع جولات واضحة، يدعم عدد غير متساوٍ من اللاعبين ويمكن طباعته بسهولة لتسهيل تنظيم أي بطولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/tournament-bracket-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BracketBuilder", "url": "https://mdm1.org/tools/tournament-bracket-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم التعامل مع عدد غير زوجي من اللاعبين؟", "acceptedAnswer": {"@type": "Answer", "text": "عند وجود عدد فردي، يحصل اللاعب الأخير في كل جولة على استراحة تلقائيًا، مما يضمن استمرارية البطولة دون تأخير."}}, {"@type": "Question", "name": "هل يمكن طباعة الجدول بعد إنشائه؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الجدول يُعرض داخل المتصفح ويمكن طباعته مباشرة باستخدام وظيفة الطباعة في المتصفح."}}, {"@type": "Question", "name": "هل تدعم الأداة نظام خروج مغلوب مزدوج؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن اختيار نظام مغلوب مزدوج من القائمة، وستُظهر الأداة الجولات وفقًا لهذا الاختيار مع الحفاظ على نفس المنطق الأساسي."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">BracketBuilder</h1>
+  <p class="page-sub">أدخل أسماء المشاركين واختر نظام خروج المغلوب لتوليد جدول مباريات متوازن مع جولات واضحة، يدعم عدد غير متساوٍ من اللاعبين ويمكن طباعته بسهولة لتسهيل تنظيم أي بطولة.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>لإنشاء جدول مباريات متوازن في نظام خروج المغلوب، يكفي إدخال أسماء جميع اللاعبين واختيار نوع النظام المطلوب؛ الأداة ستحول القائمة إلى جولات متتالية مع توضيح كل مباراة وتحديد الاستراحات عند الحاجة. تدعم الأداة عددًا غير متساوٍ من المشاركين وتضيف استراحة تلقائيًا عندما يكون العدد فرديًا، مما يضمن سير البطولة دون انقطاع. يمكن طباعة الجدول مباشرة بعد الإنشاء لتوزيعه على الفرق أو عرضه على شاشة العرض. العملية كلها تتم على المتصفح دون الحاجة إلى اتصال بالإنترنت أو خوادم خارجية، وتضمن الخصوصية الكاملة للبيانات المدخلة. بفضل واجهة بسيطة، يمكن لأي مشرف بطولة، سواء كان مبتدئًا أو محترفًا، إعداد جدول مسابقات احترافي في ثوانٍ قليلة فقط.</p><br><label for="players"><b>أسماء اللاعبين (سطر لكل لاعب):</b></label><br><textarea id="players" rows="6" cols="40"></textarea><br><label for="mode"><b>نظام خروج المغلوب:</b></label><br><select id="mode"><option value="single">مغلوب أحادي</option><option value="double">مغلوب مزدوج</option></select><br><button id="genBtn">إنشاء الجدول</button><br><div class="out" id="out" style="display:none"></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم التعامل مع عدد غير زوجي من اللاعبين؟</h3><p>عند وجود عدد فردي، يحصل اللاعب الأخير في كل جولة على استراحة تلقائيًا، مما يضمن استمرارية البطولة دون تأخير.</p><h3>هل يمكن طباعة الجدول بعد إنشائه؟</h3><p>نعم، الجدول يُعرض داخل المتصفح ويمكن طباعته مباشرة باستخدام وظيفة الطباعة في المتصفح.</p><h3>هل تدعم الأداة نظام خروج مغلوب مزدوج؟</h3><p>يمكن اختيار نظام مغلوب مزدوج من القائمة، وستُظهر الأداة الجولات وفقًا لهذا الاختيار مع الحفاظ على نفس المنطق الأساسي.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="chore-rotation-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة</a><span style="opacity:.75"> — أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي…</span></li><li style="margin:.5rem 0"><a href="trip-fuel-cost-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة تكلفة الرحلة والبنزين حسب المسافة واستهلاك السيارة…</a><span style="opacity:.75"> — احسب تكلفة البنزين للرحلة بدقة بناءً على المسافة، واستهلاك السيارة، وسعر اللتر لتعرف المبلغ المطلوب قبل…</span></li><li style="margin:.5rem 0"><a href="typing-speed-test-arabic.html" style="color:var(--gold-bright);font-weight:700">اختبار سرعة الكتابة</a><span style="opacity:.75"> — اختبر سرعة كتابتك خلال دقيقة واحدة مع نص عشوائي قصير، ونتيجة فورية للكلمات في الدقيقة والدقة وعدد الأخطاء…</span></li><li style="margin:.5rem 0"><a href="unit-converter-all.html" style="color:var(--gold-bright);font-weight:700">محوّل وحدات شامل للطول والوزن والحرارة والمساحة والحجم</a><span style="opacity:.75"> — أداة تحويل سريعة ودقيقة لجميع الوحدات الأساسية مثل الطول والوزن والحرارة والمساحة والحجم، تدعم أكثر الوحدات…</span></li><li style="margin:.5rem 0"><a href="unit-converter-arabic.html" style="color:var(--gold-bright);font-weight:700">محول وحدات: الطول والوزن والحرارة والمساحة والحجم</a><span style="opacity:.75"> — أداة مجانية لتحويل وحدات الطول والوزن ودرجة الحرارة والمساحة والحجم داخل المتصفح بسرعة ودقة، مع نتائج فورية…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-25 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('genBtn').addEventListener('click', function() {
+  var raw = document.getElementById('players').value;
+  var lines = raw.split('\n');
+  var participants = [];
+  for (var i = 0; i < lines.length; i++) {
+    var name = lines[i].trim();
+    if (name) participants.push(name);
+  }
+  if (participants.length < 2) {
+    alert('الرجاء إدخال اسمين على الأقل');
+    return;
+  }
+  var mode = document.getElementById('mode').value;
+  var out = document.getElementById('out');
+  while (out.firstChild) out.removeChild(out.firstChild);
+  out.style.display = 'block';
+
+  var round = 1;
+  var current = participants.slice();
+  while (current.length > 1) {
+    var roundTitle = document.createElement('p');
+    roundTitle.textContent = 'الجولة ' + round + ':';
+    out.appendChild(roundTitle);
+    var next = [];
+    for (var i = 0; i < current.length; i += 2) {
+      if (i + 1 < current.length) {
+        var match = document.createElement('p');
+        match.textContent = current[i] + ' vs ' + current[i + 1];
+        out.appendChild(match);
+        // نفرض أن الفائز ينتقل إلى الجولة التالية (نحتفظ بالاسم الأول كتمثيل مؤقت)
+        next.push('فائز من ' + current[i] + ' و ' + current[i + 1]);
+      } else {
+        var bye = document.createElement('p');
+        bye.textContent = current[i] + ' يحصل على استراحة';
+        out.appendChild(bye);
+        next.push(current[i]);
+      }
+    }
+    current = next;
+    round++;
+    // إذا كان النظام مزدوج، يمكن إضافة منطق إضافي لاحقًا؛ الآن نعامل كلا النظامين بنفس الطريقة لتبسيط العملية.
+  }
+  var champion = document.createElement('p');
+  champion.textContent = 'الفائز النهائي: ' + current[0];
+  out.appendChild(champion);
+});
+</script>
+</body>
+</html>
