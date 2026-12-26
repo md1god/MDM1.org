@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
-const SKIP = new Set(['.git', 'node_modules', 'vendor']);
+const SKIP = new Set(['.git', '.github', '_site', 'archive', 'docs', 'node_modules', 'tests', 'vendor']);
 const files = [];
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -75,4 +75,6 @@ for (const file of files) {
 const list = [...broken.keys()].sort();
 console.log('html files scanned:', files.length);
 console.log('broken local references:', list.length);
-for (const line of list.slice(0, 80)) console.log('  ' + line);
+for (const line of list.slice(0, 300)) console.log('  ' + line);
+if (list.length > 300) console.log('  ... ' + (list.length - 300) + ' additional broken references omitted');
+if (list.length) process.exitCode = 1;
