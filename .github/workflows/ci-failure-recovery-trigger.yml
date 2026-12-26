@@ -1,70 +1,7 @@
 name: CI failure recovery
 
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] -- no PR checkout or code execution; reads run metadata only, retries runner failures once, and creates a deduplicated issue.
-    workflows:
-      - "Rotate-theme.yml"
-      - "academy-generate.yml"
-      - "add-app.yml"
-      - "asset-status.yml"
-      - "atlas-ci.yml"
-      - "auto-fix-alerts.yml"
-      - "auto-merge.yml"
-      - "cleanup-obsolete-branches.yml"
-      - "content-check.yml"
-      - "daily-promo.yml"
-      - "deploy-cloudflare-workers.yml"
-      - "deploy-office-relay.yml"
-      - "deploy.yml"
-      - "directory.yml"
-      - "explorer-ui.yml"
-      - "forum-executor.yml"
-      - "generate-pages.yml"
-      - "github-repository-monitor.yml"
-      - "giza3d-data.yml"
-      - "giza3d-finish.yml"
-      - "indexnow-games.yml"
-      - "indexnow-sitemaps.yml"
-      - "mecca3d-data.yml"
-      - "mecca3d-photos.yml"
-      - "models-probe.yml"
-      - "office-ai-task-worker-scheduled.yml"
-      - "office-asset-monitor.yml"
-      - "office-build-bundle.yml"
-      - "office-ceo-worker-ci.yml"
-      - "office-cpu-engine.yml"
-      - "office-decision-policy-tests.yml"
-      - "office-night-shift.yml"
-      - "office-relay-typecheck.yml"
-      - "office-scheduler-self-heal.yml"
-      - "office-security-audit.yml"
-      - "office-shift.yml"
-      - "office-task-queue-background.yml"
-      - "office-task-queue-scheduled.yml"
-      - "office-task-queue.yml"
-      - "office-ui-smoke.yml"
-      - "office-web-push.yml"
-      - "office-worker-owner-check.yml"
-      - "opencode-cli-canary.yml"
-      - "opencode-probe.yml"
-      - "overture-mecca3d.yml"
-      - "plan-queue.yml"
-      - "promo-video.yml"
-      - "publish-i18n.yml"
-      - "publish-intl-tools.yml"
-      - "rea-scout.yml"
-      - "repo-health-weekly.yml"
-      - "repo-security-tests.yml"
-      - "repository-maintenance-trigger.yml"
-      - "seo-build.yml"
-      - "site-pwa-tests.yml"
-      - "site-steward.yml"
-      - "smoke-all.yml"
-      - "supabase-security-weekly.yml"
-      - "trend-pages.yml"
-      - "update-games.yml"
-      - "workflow-yaml-check.yml"
-      - "world-pwa-check.yml"
+  workflow_run:
     types: [completed]
 
 permissions:
@@ -77,7 +14,7 @@ jobs:
     if: >-
       ${{ github.event.workflow_run.name != 'CI failure recovery' &&
           contains(fromJSON('["failure","timed_out","startup_failure"]'), github.event.workflow_run.conclusion) }}
-    uses: md1god/MD-automation/.github/workflows/ci-failure-recovery.yml@d0d332b45315ea3fbdb50c832b7e575658d50d93
+    uses: md1god/MD-automation/.github/workflows/ci-failure-recovery.yml@fcbef3fbb90b241b9a4581093309c55344aa99e0
     permissions:
       actions: write
       contents: read
