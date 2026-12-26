@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تخطيط يوم التزلج ومقارنة تذاكر المنتجعات | MDM1</title>
+<meta name="description" content="احسب تكلفة يوم التزلج بدقة، قارن بين تذاكر المنتجعات المتعددة، سجل أيام التزلج الفعلية، أنشئ قائمة تجهيزات، وأدخل ملاحظات الطقس بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/ski-day-cost-planner.html">
+<meta property="og:title" content="تخطيط يوم التزلج ومقارنة تذاكر المنتجعات">
+<meta property="og:description" content="احسب تكلفة يوم التزلج بدقة، قارن بين تذاكر المنتجعات المتعددة، سجل أيام التزلج الفعلية، أنشئ قائمة تجهيزات، وأدخل ملاحظات الطقس بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/ski-day-cost-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{
+  direction: rtl;
+  text-align: right;
+  max-width: 800px;
+  margin:auto;
+  font-family: inherit;
+}
+.app .card{
+  margin:1rem 0;
+  padding:1rem;
+  background:var(--dark);
+  border:1px solid var(--gold-dim);
+  border-radius:6px;
+}
+.app .row{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  margin:0.5rem 0;
+}
+.app .row label{
+  flex:1 0 150px;
+}
+.app .row input,
+.app .row select,
+.app .row textarea{
+  flex:2 0 200px;
+}
+.app .out{
+  margin-top:0.5rem;
+  padding:0.5rem;
+  background:var(--dark);
+  color:var(--light);
+  border-radius:4px;
+}
+.app .big{
+  font-size:2rem;
+  color:var(--gold-bright);
+}
+.app button{
+  margin-top:0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "SkiSpend", "url": "https://mdm1.org/apps/ski-day-cost-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أحسب تكلفة اليوم؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل سعر التذكرة وعدد الأيام وتكاليف الرحلة ثم اضغط زر الحساب لتظهر النتيجة."}}, {"@type": "Question", "name": "هل يمكن مقارنة أكثر من منتجع؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، أضف بيانات كل منتجع باستخدام الحقول ثم اضغط زر الإضافة لتظهر في الجدول."}}, {"@type": "Question", "name": "كيف أحفظ بيانات الجلسة؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر التنزيل لتصدير ملف JSON، ويمكن استيراده لاحقاً عبر زر الاستيراد."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">SkiSpend</h1>
+  <p class="page-sub">احسب تكلفة يوم التزلج بدقة، قارن بين تذاكر المنتجعات المتعددة، سجل أيام التزلج الفعلية، أنشئ قائمة تجهيزات، وأدخل ملاحظات الطقس بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+<p>هذا التطبيق يساعدك على حساب تكلفة يوم التزلج ومقارنة تذاكر المنتجعات بسهولة. يتيح لك إدخال سعر التذكرة وعدد الأيام المشمولة وتكاليف الرحلة لتظهر لك تكلفة اليوم بدقة. بالإضافة إلى ذلك يمكنك إضافة عدة منتجعات لمقارنة أسعارها اليومية، تسجيل الأيام الفعلية التي قضيتها على المنحدرات، إنشاء قائمة تجهيزات شخصية، وإضافة ملاحظات حول حالة الطقس قبل الانطلاق. كل هذه الأدوات تعمل داخل الصفحة دون الحاجة إلى خادم أو تسجيل حساب.</p>
+
+<div class="card">
+<h2>مدخلات التكلفة</h2>
+<div class="row">
+<label for="ticketPrice" class="label">سعر التذكرة (بالعملة)</label>
+<input id="ticketPrice" class="input" type="number" min="0" step="0.01" placeholder="مثال: 300">
+</div>
+<div class="row">
+<label for="coveredDays" class="label">عدد الأيام المشمولة</label>
+<input id="coveredDays" class="input" type="number" min="1" step="1" placeholder="مثال: 5">
+</div>
+<div class="row">
+<label for="tripCost" class="label">تكاليف الرحلة (نقل وإقامة)</label>
+<input id="tripCost" class="input" type="number" min="0" step="0.01" placeholder="مثال: 200">
+</div>
+<button id="calcCost" class="button">احسب تكلفة اليوم</button>
+<div class="out"><span class="big" id="dailyCost">0</span> وحدة</div>
+</div>
+
+<div class="card">
+<h2>مقارنة التذاكر</h2>
+<table class="out" id="resortTable">
+<thead>
+<tr><th>المنتجع</th><th>سعر التذكرة</th><th>الأيام</th><th>تكلفة اليوم</th></tr>
+</thead>
+<tbody></tbody>
+</table>
+<div class="row">
+<label for="resortName" class="label">اسم المنتجع</label>
+<input id="resortName" class="input" type="text" placeholder="مثال: ألبس">
+</div>
+<div class="row">
+<label for="resortPrice" class="label">سعر التذكرة</label>
+<input id="resortPrice" class="input" type="number" min="0" step="0.01">
+</div>
+<div class="row">
+<label for="resortDays" class="label">عدد الأيام</label>
+<input id="resortDays" class="input" type="number" min="1" step="1">
+</div>
+<button id="addResort" class="button sec">إضافة للجدول</button>
+</div>
+
+<div class="card">
+<h2>سجل أيام التزلج</h2>
+<textarea id="actualDays" class="textarea" rows="3" placeholder="اكتب تواريخ الأيام الفعلية مفصولة بفواصل"></textarea>
+<button id="compareDays" class="button">قارن مع المخطط</button>
+<div id="dayComparison" class="out"></div>
+</div>
+
+<div class="card">
+<h2>قائمة التجهيزات</h2>
+<ul id="checklist">
+<li><label><input type="checkbox" class="checkbox"> خوذة</label></li>
+<li><label><input type="checkbox" class="checkbox"> نظارات</label></li>
+<li><label><input type="checkbox" class="checkbox"> قفازات</label></li>
+<li><label><input type="checkbox" class="checkbox"> ملابس عازلة</label></li>
+</ul>
+</div>
+
+<div class="card">
+<h2>ملاحظات الطقس</h2>
+<textarea id="weatherNote" class="textarea" rows="2" placeholder="مثال: توقع ثلوج خفيفة"></textarea>
+</div>
+
+<div class="card">
+<h2>تصدير / استيراد البيانات</h2>
+<button id="exportData" class="button">تنزيل JSON</button>
+<input id="importFile" class="input" type="file" accept=".json">
+<button id="importData" class="button sec">استيراد</button>
+</div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أحسب تكلفة اليوم؟</h3><p>أدخل سعر التذكرة وعدد الأيام وتكاليف الرحلة ثم اضغط زر الحساب لتظهر النتيجة.</p><h3>هل يمكن مقارنة أكثر من منتجع؟</h3><p>نعم، أضف بيانات كل منتجع باستخدام الحقول ثم اضغط زر الإضافة لتظهر في الجدول.</p><h3>كيف أحفظ بيانات الجلسة؟</h3><p>استخدم زر التنزيل لتصدير ملف JSON، ويمكن استيراده لاحقاً عبر زر الاستيراد.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="smart-shopping-list.html" style="color:var(--gold-bright);font-weight:700">قائمة تسوق تعمل داخل المتصفح: إجمالي تلقائي وميزانية ومقارنة…</a><span style="opacity:.75"> — أضف منتجاتك وأسعارها واحسب الإجمالي تلقائيًا، راقب ميزانيتك، قارن سعر الوحدة لاختيار العرض الأوفر، ونظّم…</span></li><li style="margin:.5rem 0"><a href="agent-pricing-lab.html" style="color:var(--gold-bright);font-weight:700">مصمم تسعير وكلاء الذكاء الاصطناعي: خطط وشرائح وعروض ومقارنة</a><span style="opacity:.75"> — تطبيق في المتصفح لتصميم ومقارنة تسعير وكلاء الذكاء الاصطناعي حسب الاستخدام أو الأرصدة أو النتائج، مع حاسبة…</span></li><li style="margin:.5rem 0"><a href="child-savings-projector.html" style="color:var(--gold-bright);font-weight:700">تخطيط ادخار الأطفال حتى سن الثامنة عشرة</a><span style="opacity:.75"> — أداة تخطيط الادخار للعائلات تسمح بحساب النمو التراكمي حتى عمر 18 سنة مع مراعاة العائد والتضخم ومقارنة…</span></li><li style="margin:.5rem 0"><a href="cross-channel-composer.html" style="color:var(--gold-bright);font-weight:700">استوديو تخطيط منشورات وتجهيزها لعدة قنوات</a><span style="opacity:.75"> — خطط وأدر منشوراتك على عدة قنوات في جلسة واحدة: محرر مسودات، عدّادات أحرف، قوالب، معاينة، جدول زمني، وتصدير…</span></li><li style="margin:.5rem 0"><a href="flight-compare-workbench.html" style="color:var(--gold-bright);font-weight:700">مستكشف عروض الرحلات: بحث ومقارنة وتصدير</a><span style="opacity:.75"> — تطبيق ويب دون اتصال لاستكشاف عروض الرحلات و vergleich... بحث حسب المطار والتواريخ والوقت والسعر وتصدير…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const ticketPrice = document.getElementById('ticketPrice');
+  const coveredDays = document.getElementById('coveredDays');
+  const tripCost = document.getElementById('tripCost');
+  const dailyCost = document.getElementById('dailyCost');
+  const calcCostBtn = document.getElementById('calcCost');
+
+  const resortName = document.getElementById('resortName');
+  const resortPrice = document.getElementById('resortPrice');
+  const resortDays = document.getElementById('resortDays');
+  const addResortBtn = document.getElementById('addResort');
+  const resortTableBody = document.querySelector('#resortTable tbody');
+
+  const actualDays = document.getElementById('actualDays');
+  const compareDaysBtn = document.getElementById('compareDays');
+  const dayComparison = document.getElementById('dayComparison');
+
+  const exportBtn = document.getElementById('exportData');
+  const importInput = document.getElementById('importFile');
+  const importBtn = document.getElementById('importData');
+
+  const weatherNote = document.getElementById('weatherNote');
+  const checklist = document.getElementById('checklist');
+
+  function toNumber(val){ return parseFloat(val) || 0; }
+
+  calcCostBtn.addEventListener('click', () => {
+    const price = toNumber(ticketPrice.value);
+    const days = toNumber(coveredDays.value);
+    const trip = toNumber(tripCost.value);
+    if(days > 0){
+      const cost = (price + trip) / days;
+      dailyCost.textContent = cost.toFixed(2);
+    } else {
+      dailyCost.textContent = '0';
+    }
+  });
+
+  addResortBtn.addEventListener('click', () => {
+    const name = resortName.value.trim() || '—';
+    const price = toNumber(resortPrice.value);
+    const days = toNumber(resortDays.value) || 1;
+    const costPerDay = (price / days).toFixed(2);
+
+    const tr = document.createElement('tr');
+    const tdName = document.createElement('td'); tdName.textContent = name;
+    const tdPrice = document.createElement('td'); tdPrice.textContent = price;
+    const tdDays = document.createElement('td'); tdDays.textContent = days;
+    const tdCost = document.createElement('td'); tdCost.textContent = costPerDay;
+
+    tr.appendChild(tdName);
+    tr.appendChild(tdPrice);
+    tr.appendChild(tdDays);
+    tr.appendChild(tdCost);
+    resortTableBody.appendChild(tr);
+  });
+
+  compareDaysBtn.addEventListener('click', () => {
+    const planned = toNumber(coveredDays.value);
+    const actualList = actualDays.value.split(',').map(s=>s.trim()).filter(s=>s);
+    const actualCount = actualList.length;
+    const diff = actualCount - planned;
+    let msg = `عدد الأيام المخطط لها: ${planned}. عدد الأيام الفعلية: ${actualCount}.`;
+    if(diff>0){
+      msg += ` هناك ${diff} أيام إضافية.`;
+    } else if(diff<0){
+      msg += ` هناك ${-diff} أيام ناقصة.`;
+    } else {
+      msg += ' تم الالتزام بالمخطط تماماً.';
+    }
+    dayComparison.textContent = msg;
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = {
+      ticketPrice: ticketPrice.value,
+      coveredDays: coveredDays.value,
+      tripCost: tripCost.value,
+      dailyCost: dailyCost.textContent,
+      resorts: Array.from(resortTableBody.children).map(tr => ({
+        name: tr.children[0].textContent,
+        price: tr.children[1].textContent,
+        days: tr.children[2].textContent,
+        costPerDay: tr.children[3].textContent
+      })),
+      actualDays: actualDays.value,
+      weatherNote: weatherNote.value,
+      checklist: Array.from(checklist.querySelectorAll('input')).map(cb => ({
+        label: cb.parentNode.textContent.trim(),
+        checked: cb.checked
+      }))
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'ski_planner_data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => {
+    const file = importInput.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try{
+        const data = JSON.parse(e.target.result);
+        ticketPrice.value = data.ticketPrice || '';
+        coveredDays.value = data.coveredDays || '';
+        tripCost.value = data.tripCost || '';
+        dailyCost.textContent = data.dailyCost || '0';
+
+        // clear table
+        resortTableBody.innerHTML = '';
+        (data.resorts || []).forEach(r => {
+          const tr = document.createElement('tr');
+          ['name','price','days','costPerDay'].forEach(key => {
+            const td = document.createElement('td');
+            td.textContent = r[key] || '';
+            tr.appendChild(td);
+          });
+          resortTableBody.appendChild(tr);
+        });
+
+        actualDays.value = data.actualDays || '';
+        weatherNote.value = data.weatherNote || '';
+
+        // checklist
+        const checks = data.checklist || [];
+        const inputs = checklist.querySelectorAll('input');
+        inputs.forEach((cb, idx) => {
+          if(checks[idx]) cb.checked = !!checks[idx].checked;
+        });
+      }catch(err){
+        console.error('Import error', err);
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
