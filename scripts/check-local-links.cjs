@@ -1,78 +1,134 @@
 'use strict';
-/* Repo-wide link check: every local href/src in every HTML file must resolve. */
+/* Repo-wide local link check for published HTML pages. */
 const fs = require('fs');
 const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
-const SKIP = new Set(['.git', 'node_modules', 'vendor']);
+const rootArg = process.argv.indexOf('--root');
+const ROOT = path.resolve(rootArg >= 0 && process.argv[rootArg + 1] ? process.argv[rootArg + 1] : path.resolve(__dirname, '..'));
+const SKIP = new Set(['.git', '.github', '_site', 'archive', 'docs', 'node_modules', 'tests', 'vendor']);
+const SKIP_FILES = new Set([path.resolve(ROOT, 'atlas/scripts/install-page.html')]);
 const files = [];
+
 (function walk(dir) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (SKIP.has(entry.name)) continue;
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(p);
-    else if (entry.name.endsWith('.html')) files.push(p);
+    if (entry.isDirectory() && SKIP.has(entry.name)) continue;
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(file);
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.html') && !SKIP_FILES.has(file)) files.push(file);
   }
 })(ROOT);
 
-const broken = new Map();
-const attrRe = /\b(?:href|src|poster|data-url)\s*=\s*("([^"]*)"|'([^']*)')/gi;
-function findTag(lower, name, from) {
-  const needle = '<' + name;
-  let at = lower.indexOf(needle, from);
-  while (at !== -1) {
-    const after = lower.charAt(at + needle.length);
-    if (!after || /[\s/>]/.test(after)) return at;
-    at = lower.indexOf(needle, at + 1);
+const broken = new Set();
+const LINK_ATTRS = new Set(['href', 'src', 'poster', 'data-url']);
+
+function findTagEnd(html, start) {
+  let quote = '';
+  for (let i = start + 1; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = '';
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === '>') {
+      return i;
+    }
   }
   return -1;
 }
-function stripRawTextElements(html) {
-  const lower = html.toLowerCase();
-  let out = '', i = 0;
-  for (;;) {
-    const script = findTag(lower, 'script', i);
-    const style = findTag(lower, 'style', i);
-    let next = -1, tag = '';
-    if (script !== -1 && (style === -1 || script < style)) { next = script; tag = 'script'; }
-    else if (style !== -1) { next = style; tag = 'style'; }
-    if (next === -1) return out + html.slice(i);
-    out += html.slice(i, next);
-    const end = findTag(lower, '/' + tag, next + 1);
-    if (end === -1) return out;
-    const close = html.indexOf('>', end);
-    if (close === -1) return out;
-    i = close + 1;
+
+function linksInTag(tag) {
+  const links = [];
+  const nameMatch = /^<\s*[a-z][\w:-]*/i.exec(tag);
+  if (!nameMatch) return links;
+  const attrs = tag.slice(nameMatch[0].length, -1);
+  const attrPattern = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g;
+  let match;
+  while ((match = attrPattern.exec(attrs))) {
+    const name = match[1].toLowerCase();
+    if (LINK_ATTRS.has(name)) links.push(match[2] ?? match[3] ?? match[4] ?? '');
   }
+  return links;
 }
-const localeRoot = (url) => {
-  const m = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/|$)/.exec(url);
-  if (!m) return null;
-  for (const base of ['languages', 'intl']) {
-    const dir = path.join(ROOT, base, m[1]);
-    if (fs.existsSync(dir)) return true;
+
+function collectLinks(html) {
+  const links = [];
+  let i = 0;
+  while (i < html.length) {
+    const at = html.indexOf('<', i);
+    if (at < 0) break;
+    if (html.startsWith('<!--', at)) {
+      const close = html.indexOf('-->', at + 4);
+      i = close < 0 ? html.length : close + 3;
+      continue;
+    }
+    const end = findTagEnd(html, at);
+    if (end < 0) break;
+    const tag = html.slice(at, end + 1);
+    const name = /^<\s*([a-z][\w:-]*)/i.exec(tag)?.[1]?.toLowerCase();
+    if (name) links.push(...linksInTag(tag));
+    i = end + 1;
+    if (name === 'script' || name === 'style') {
+      const close = new RegExp('</' + name + '\\s*>', 'ig');
+      close.lastIndex = i;
+      const found = close.exec(html);
+      i = found ? close.lastIndex : html.length;
+    }
   }
-  return null;
-};
+  return links;
+}
+
+function isFile(file) {
+  try { return fs.statSync(file).isFile(); } catch (_) { return false; }
+}
+
+function existingCandidate(candidates) {
+  return candidates.some(isFile);
+}
+
 for (const file of files) {
-  const raw = fs.readFileSync(file, 'utf8');
-  /* Markup only: script/style bodies contain JS template fragments, not links. */
-  const text = stripRawTextElements(raw);
-  let m;
-  while ((m = attrRe.exec(text)) !== null) {
-    let url = (m[2] != null ? m[2] : m[3] || '').trim();
-    if (!url || url.startsWith('#') || /^(?:https?:|mailto:|tel:|javascript:|data:|blob:|about:)/i.test(url)) continue;
+  const html = fs.readFileSync(file, 'utf8');
+  for (let url of collectLinks(html)) {
+    url = String(url || '').trim();
+    if (!url || url.startsWith('#') || /^\/\//.test(url) ||
+        /^(?:https?:|mailto:|tel:|javascript:|data:|blob:|about:)/i.test(url)) continue;
     url = url.split('#')[0].split('?')[0];
-    if (!url) continue;
-    if (url.startsWith('${') || /[{}]/.test(url)) continue; // template placeholders
-    if (localeRoot(url)) continue; // generated at deploy from languages/ or intl/
-    const target = url.startsWith('/') ? path.join(ROOT, decodeURIComponent(url)) : path.resolve(path.dirname(file), decodeURIComponent(url));
-    const candidates = [target, target + '.html', path.join(target, 'index.html')];
-    if (candidates.some((c) => fs.existsSync(c))) continue;
-    const key = path.relative(ROOT, file) + ' -> ' + url;
-    broken.set(key, true);
+    if (!url || url.startsWith('$' + '{') || /[{}]/.test(url)) continue;
+
+    let decoded;
+    try { decoded = decodeURIComponent(url); } catch (_) { decoded = url; }
+
+    const absolute = decoded.startsWith('/');
+    const target = absolute
+      ? path.resolve(ROOT, '.' + decoded)
+      : path.resolve(path.dirname(file), decoded);
+    const rootPrefix = ROOT.endsWith(path.sep) ? ROOT : ROOT + path.sep;
+    const candidates = [];
+    if (target === ROOT || target.startsWith(rootPrefix)) {
+      candidates.push(target, target + '.html', path.join(target, 'index.html'));
+    }
+
+    // Source-tree language pages deploy from languages/{lang}/ to /{lang}/.
+    // Resolve the exact translated path rather than skipping all locale URLs.
+    if (absolute) {
+      const locale = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/(.*))?$/.exec(decoded);
+      if (locale) {
+        const localeDir = path.resolve(ROOT, 'languages', locale[1]);
+        const localeTarget = path.resolve(localeDir, locale[2] || '');
+        if ((localeTarget === localeDir || localeTarget.startsWith(localeDir + path.sep)) &&
+            (localeDir === ROOT || localeDir.startsWith(rootPrefix))) {
+          candidates.push(localeTarget, localeTarget + '.html', path.join(localeTarget, 'index.html'));
+        }
+      }
+    }
+
+    if (!existingCandidate(candidates)) {
+      broken.add(path.relative(ROOT, file) + ' -> ' + url);
+    }
   }
 }
-const list = [...broken.keys()].sort();
+
+const list = [...broken].sort();
 console.log('html files scanned:', files.length);
 console.log('broken local references:', list.length);
-for (const line of list.slice(0, 80)) console.log('  ' + line);
+for (const item of list.slice(0, 300)) console.log('  ' + item);
+if (list.length > 300) console.log('  ... ' + (list.length - 300) + ' additional broken references omitted');
+if (list.length) process.exitCode = 1;

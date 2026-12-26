@@ -137,6 +137,7 @@ jobs:
             --exclude='_site/' \
             --exclude='/scripts/' \
             --exclude='/atlas/.grok/' \
+            --exclude='/atlas/scripts/install-page.html' \
             --exclude='/supabase/' \
             --exclude='/archive/' \
             --exclude='/build-pages.js' \
@@ -193,6 +194,9 @@ jobs:
 
       - name: 🧹 Remove currency references from published copy
         run: python3 scripts/strip_currency_terms.py --root _site --write
+
+      - name: 🔗 Verify every local link in the final published artifact
+        run: node scripts/check-local-links.cjs --root _site
 
       - name: 📦 Prepare Pages
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
