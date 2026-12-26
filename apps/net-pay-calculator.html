@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة صافي الأجر للسايقين في اقتصاد العمل الحر مع سجل الكيلومترات | MDM1</title>
+<meta name="description" content="أدخل أجر العرض والمسافة للذهاب والعودة ثم احسب صافي الأجر بعد خصم الوقود، الصيانة والضرائب لتعرف الكسب الفعلي لكل ساعة وميل.">
+<link rel="canonical" href="https://mdm1.org/apps/net-pay-calculator.html">
+<meta property="og:title" content="حاسبة صافي الأجر للسايقين في اقتصاد العمل الحر مع سجل الكيلومترات">
+<meta property="og:description" content="أدخل أجر العرض والمسافة للذهاب والعودة ثم احسب صافي الأجر بعد خصم الوقود، الصيانة والضرائب لتعرف الكسب الفعلي لكل ساعة وميل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/net-pay-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  font-family: inherit;
+  color: var(--light);
+}
+.app .card {
+  background: var(--dark);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  max-width: 600px;
+  margin: auto;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.app .row label {
+  flex: 1 0 150px;
+  margin-left: 0.5rem;
+}
+.app .row .input {
+  flex: 2 0 200px;
+  padding: 0.4rem;
+  border: 1px solid var(--gold-dim);
+  background: var(--dark);
+  color: var(--light);
+}
+.app .out {
+  background: var(--gold);
+  padding: 0.75rem;
+  border-radius: 0.4rem;
+  margin-top: 0.5rem;
+}
+.app .big {
+  font-size: 1.5rem;
+  font-weight: bold;
+}
+.app .divider {
+  height: 1px;
+  background: var(--gold-dim);
+  margin: 1rem 0;
+}
+.app table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.app th, .app td {
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+  text-align: center;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RidePayCalc", "url": "https://mdm1.org/apps/net-pay-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "لماذا يجب إدخال نسبة الصيانة والضريبة؟", "acceptedAnswer": {"@type": "Answer", "text": "هاتان النسبتان تعبران عن التكاليف المتوقعة التي تُخصم من أجر العرض لتظهر صافي الكسب."}}, {"@type": "Question", "name": "هل يمكن حفظ سجل الحسابات للرجوع إليه لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكن تصدير السجل كملف JSON واستيراده في أي وقت لاستعادة البيانات."}}, {"@type": "Question", "name": "ما هو أساس حساب الأجر لكل ساعة إذا لم أحدد عدد الساعات؟", "acceptedAnswer": {"@type": "Answer", "text": "عندما لا يُدخل عدد الساعات يُظهر الحقل علامة تعويضية (—) لتفادي القسمة على صفر."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RidePayCalc</h1>
+  <p class="page-sub">أدخل أجر العرض والمسافة للذهاب والعودة ثم احسب صافي الأجر بعد خصم الوقود، الصيانة والضرائب لتعرف الكسب الفعلي لكل ساعة وميل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>الأداة تحسب صافي الأجر للسايقين بعد خصم جميع التكاليف وتظهر الكسب لكل ساعة وميل. يمكن للسايق إدخال أجر العرض والمسافة المقطوعة للذهاب والعودة، إضافة إلى تكلفة الوقود واستهلاك الوقود، وكذلك نسب الصيانة والضريبة المتوقعة. بعد الضغط على زر الحساب يتم طرح جميع المصاريف من الأجر لتظهر القيمة الصافية، وتُسجَل النتائج في سجل يمكن تصديره أو استيراده لاحقاً. هذه العملية تُجرى بالكامل في المتصفح دون الحاجة إلى اتصال بالإنترنت أو أي خادم خارجي.</p>
+<div class="app">
+  <div class="card">
+    <div class="row">
+      <label for="offerPay">أجر العرض (ق.د)</label>
+      <input type="number" id="offerPay" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="outwardDist">المسافة للذهاب (كم)</label>
+      <input type="number" id="outwardDist" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="returnDist">المسافة للعودة (كم)</label>
+      <input type="number" id="returnDist" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="hours">عدد الساعات المتوقعة</label>
+      <input type="number" id="hours" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="fuelCost">تكلفة الوقود للتر (ق.د)</label>
+      <input type="number" id="fuelCost" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="fuelEff">استهلاك الوقود (ل/كم)</label>
+      <input type="number" id="fuelEff" class="input" min="0" step="any">
+    </div>
+    <div class="row">
+      <label for="maintenance">نسبة الصيانة (%)</label>
+      <input type="number" id="maintenance" class="input" min="0" max="100" step="any">
+    </div>
+    <div class="row">
+      <label for="tax">نسبة الضريبة المتوقعة (%)</label>
+      <input type="number" id="tax" class="input" min="0" max="100" step="any">
+    </div>
+    <div class="row">
+      <button id="calcBtn" class="button">احسب</button>
+      <button id="resetBtn" class="button sec">إعادة تعيين</button>
+    </div>
+    <div class="divider"></div>
+    <div class="out">
+      <p>صافي الأجر لكل ساعة: <span id="hourlyResult" class="big"></span> ق.د</p>
+      <p>صافي الأجر لكل كيلومتر: <span id="perMileResult" class="big"></span> ق.د/كم</p>
+    </div>
+    <div class="row">
+      <button id="exportBtn" class="button">تصدير السجل</button>
+      <button id="importBtn" class="button sec">استيراد السجل</button>
+      <input type="file" id="fileInput" accept=".json" style="display:none;">
+    </div>
+    <div class="row">
+      <h3 class="badge">السجل</h3>
+      <table class="out" id="logTable">
+        <thead>
+          <tr><th>التاريخ</th><th>الأجر الصافي</th><th>الساعة</th><th>الكيلومتر</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>لماذا يجب إدخال نسبة الصيانة والضريبة؟</h3><p>هاتان النسبتان تعبران عن التكاليف المتوقعة التي تُخصم من أجر العرض لتظهر صافي الكسب.</p><h3>هل يمكن حفظ سجل الحسابات للرجوع إليه لاحقاً؟</h3><p>نعم، يمكن تصدير السجل كملف JSON واستيراده في أي وقت لاستعادة البيانات.</p><h3>ما هو أساس حساب الأجر لكل ساعة إذا لم أحدد عدد الساعات؟</h3><p>عندما لا يُدخل عدد الساعات يُظهر الحقل علامة تعويضية (—) لتفادي القسمة على صفر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="personal-finance-dashboard.html" style="color:var(--gold-bright);font-weight:700">حساب صافي الثروة والميزانية الشخصية في المتصفح</a><span style="opacity:.75"> — تطبيق ويب يعمل بالكامل في المتصفح لتسجيل الحسابات المصرفية، الاستثمارات، العملات الرقمية، والأصول يدويًا أو…</span></li><li style="margin:.5rem 0"><a href="private-calorie-diary.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز ودفتر الطعام اليومي في المتصفح</a><span style="opacity:.75"> — سجّل طعامك وشرابك مقابل هدف يومي من السعرات والماكروز يُحسب من طولك ووزنك وعمرك ونشاطك، مع قاعدة أطعمة…</span></li><li style="margin:.5rem 0"><a href="tea-recipe-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مكونات كوب الشاي وتكلفته</a><span style="opacity:.75"> — احسب الكافيين والسكر والسعرات وتكلفة كوب الشاي حسب النوع والعبوة والإضافات، مع جدول مقارنة للعبوات وبطاقة…</span></li><li style="margin:.5rem 0"><a href="arabic-scientific-calculator.html" style="color:var(--gold-bright);font-weight:700">آلة حاسبة علمية: مصفوفات ومعادلات ورسم بياني</a><span style="opacity:.75"> — آلة حاسبة علمية دون إنترنت: مثلثات ولوغاريتمات وجذور، مصفوفات، معادلات خطية وتربيعية بالخطوات، رسم بياني…</span></li><li style="margin:.5rem 0"><a href="calorie-macro-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز</a><span style="opacity:.75"> — احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إضافة أطعمة مخصصة وتتبع المجموع…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const ids = ['offerPay','outwardDist','returnDist','hours','fuelCost','fuelEff','maintenance','tax'];
+  const get = (id) => document.getElementById(id);
+  const parse = (id) => parseFloat(get(id).value) || 0;
+  const resultHour = document.getElementById('hourlyResult');
+  const resultMile = document.getElementById('perMileResult');
+  const logBody = document.querySelector('#logTable tbody');
+  let log = [];
+
+  const formatNumber = (n) => {
+    return isNaN(n) ? '—' : n.toFixed(2);
+  };
+
+  const addLogEntry = (net, hour, km) => {
+    const tr = document.createElement('tr');
+    const dateTd = document.createElement('td');
+    const netTd = document.createElement('td');
+    const hourTd = document.createElement('td');
+    const kmTd = document.createElement('td');
+
+    const now = new Date();
+    dateTd.textContent = now.toLocaleString();
+    netTd.textContent = formatNumber(net);
+    hourTd.textContent = formatNumber(hour);
+    kmTd.textContent = formatNumber(km);
+
+    tr.appendChild(dateTd);
+    tr.appendChild(netTd);
+    tr.appendChild(hourTd);
+    tr.appendChild(kmTd);
+    logBody.appendChild(tr);
+  };
+
+  const calculate = () => {
+    const offer = parse('offerPay');
+    const outDist = parse('outwardDist');
+    const retDist = parse('returnDist');
+    const hours = parse('hours');
+    const fuelCost = parse('fuelCost');
+    const fuelEff = parse('fuelEff');
+    const maintPct = parse('maintenance');
+    const taxPct = parse('tax');
+
+    const totalDist = outDist + retDist;
+    const fuelLiters = totalDist * fuelEff;
+    const fuelExpense = fuelLiters * fuelCost;
+    const maintExpense = (maintPct / 100) * offer;
+    const taxExpense = (taxPct / 100) * offer;
+    const net = offer - (fuelExpense + maintExpense + taxExpense);
+
+    const perKm = totalDist ? net / totalDist : 0;
+    const perHour = hours ? net / hours : 0;
+
+    resultHour.textContent = formatNumber(perHour);
+    resultMile.textContent = formatNumber(perKm);
+
+    addLogEntry(net, perHour, perKm);
+  };
+
+  const reset = () => {
+    ids.forEach(id => get(id).value = '');
+    resultHour.textContent = '';
+    resultMile.textContent = '';
+    log = [];
+    while (logBody.firstChild) { logBody.removeChild(logBody.firstChild); }
+  };
+
+  const exportLog = () => {
+    const data = JSON.stringify(log);
+    const blob = new Blob([data], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'driver-wage-log.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importLog = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const arr = JSON.parse(e.target.result);
+        if (Array.isArray(arr)) {
+          log = arr;
+          while (logBody.firstChild) { logBody.removeChild(logBody.firstChild); }
+          log.forEach(entry => {
+            const tr = document.createElement('tr');
+            ['date','net','hour','km'].forEach(key => {
+              const td = document.createElement('td');
+              td.textContent = entry[key];
+              tr.appendChild(td);
+            });
+            logBody.appendChild(tr);
+          });
+        }
+      } catch (_) { /* ignore malformed file */ }
+    };
+    reader.readAsText(file);
+  };
+
+  document.getElementById('calcBtn').addEventListener('click', calculate);
+  document.getElementById('resetBtn').addEventListener('click', reset);
+  document.getElementById('exportBtn').addEventListener('click', exportLog);
+  document.getElementById('importBtn').addEventListener('click', () => {
+    document.getElementById('fileInput').click();
+  });
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) { importLog(file); }
+    e.target.value = '';
+  });
+})();
+</script>
+</body>
+</html>
