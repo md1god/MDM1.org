@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منظم الغرف والحجوزات لأماكن الإقامة | MDM1</title>
+<meta name="description" content="أداة لإدارة غرف الإقامة والحجوزات في جلسة واحدة، مع جدول زمني يكشف التعارضات ويعرض الإشغال والإيراد وملخصًا جاهزًا للطباعة.">
+<link rel="canonical" href="https://mdm1.org/apps/room-booking-planner.html">
+<meta property="og:title" content="منظم الغرف والحجوزات لأماكن الإقامة">
+<meta property="og:description" content="أداة لإدارة غرف الإقامة والحجوزات في جلسة واحدة، مع جدول زمني يكشف التعارضات ويعرض الإشغال والإيراد وملخصًا جاهزًا للطباعة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/room-booking-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; }
+.app-intro { margin: 0 0 16px; line-height: 1.9; font-size: 1rem; }
+.app-section { margin-bottom: 16px; }
+.app-section h2 { margin-top: 0; margin-bottom: 8px; }
+.app-muted { opacity: .85; margin: 0 0 12px; line-height: 1.7; }
+.app-form-row { align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.app-field { display: flex; flex-direction: column; gap: 6px; min-width: 150px; flex: 1 1 150px; }
+.app-field-action { min-width: 140px; flex: 0 0 auto; }
+.app-msg { margin-top: 12px; min-height: 24px; }
+.app-table-wrap { overflow-x: auto; margin-top: 12px; }
+.app-table { width: 100%; border-collapse: collapse; min-width: 640px; }
+.app-table th, .app-table td { padding: 10px 8px; text-align: right; border-bottom: 1px solid rgba(255,255,255,.12); vertical-align: middle; }
+.app-table th { color: var(--gold); font-weight: 700; white-space: nowrap; }
+.app-empty { text-align: center; opacity: .75; padding: 18px 8px; }
+.app-actions-cell { white-space: nowrap; }
+.app-small-btn { padding: 6px 10px; font-size: .9rem; }
+.app-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 4px; }
+.app-leg-item { display: inline-flex; align-items: center; gap: 8px; }
+.app-swatch { width: 16px; height: 16px; border-radius: 3px; display: inline-block; border: 1px solid rgba(255,255,255,.2); }
+.app-swatch-free { background: rgba(255,255,255,.06); }
+.app-swatch-booked { background: rgba(212,175,55,.35); border-color: var(--gold); }
+.app-swatch-conflict { background: rgba(180,60,60,.45); border-color: #d46a6a; }
+.app-timeline { width: 100%; border-collapse: collapse; min-width: 720px; font-size: .92rem; }
+.app-timeline th, .app-timeline td { border: 1px solid rgba(255,255,255,.12); padding: 6px 4px; text-align: center; }
+.app-timeline th { color: var(--gold); }
+.app-tl-room { text-align: right; white-space: nowrap; font-weight: 700; min-width: 120px; }
+.app-tl-free { background: rgba(255,255,255,.03); color: rgba(255,255,255,.35); }
+.app-tl-booked { background: rgba(212,175,55,.28); color: var(--gold-bright); font-weight: 700; }
+.app-tl-conflict { background: rgba(180,60,60,.4); color: #ffb3b3; font-weight: 700; }
+.app-stats-row { gap: 12px; flex-wrap: wrap; }
+.app-stat { flex: 1 1 180px; background: rgba(255,255,255,.03); border: 1px solid rgba(212,175,55,.2); border-radius: 8px; padding: 14px; min-width: 160px; }
+.app-stat-label { display: block; margin-bottom: 8px; color: var(--gold); font-size: .95rem; }
+.app-print-area { margin-top: 16px; padding: 14px; border: 1px solid rgba(212,175,55,.25); border-radius: 8px; background: rgba(0,0,0,.15); }
+.app-print-area h3 { margin-top: 0; color: var(--gold); }
+.app-summary-body ul { margin: 8px 0 0; padding-right: 20px; line-height: 1.8; }
+.app-summary-block { margin-bottom: 14px; }
+.app-summary-title { color: var(--gold); margin: 0 0 6px; font-size: 1rem; }
+.app-hidden-input { display: none; }
+.app-badge-ok { color: #9ad39a; }
+.app-badge-warn { color: #ffb3b3; font-weight: 700; }
+@media (max-width: 700px) {
+  .app-field { min-width: 100%; flex-basis: 100%; }
+  .app-field-action { min-width: 100%; }
+  .app-table { min-width: 560px; }
+}
+@media print {
+  body * { visibility: hidden; }
+  .app, .app * { visibility: visible; }
+  .app { position: absolute; right: 0; top: 0; width: 100%; background: #fff; color: #111; }
+  .no-print, .app-hidden-input, #roomMsg, #bookMsg, #dataMsg { display: none !important; }
+  .app-table th, .app-table td, .app-timeline th, .app-timeline td { border-color: #999; color: #111; }
+  .app-stat { border-color: #999; background: #fff; }
+  .app-tl-booked { background: #f2e7b8; color: #111; }
+  .app-tl-conflict { background: #f5caca; color: #111; }
+  .app-tl-free { color: #666; }
+  .app-print-area { border-color: #999; background: #fff; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RoomAgenda", "url": "https://mdm1.org/apps/room-booking-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف غرفة جديدة؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل اسم الغرفة واختر نوعها وحدد سعر الليلة ثم اضغط على زر إضافة غرفة، وستظهر مباشرة في القائمة وفي جدول الحجوزات."}}, {"@type": "Question", "name": "هل تنبهني الأداة عند تعارض حجزين؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. عند إضافة حجز يتداخل مع حجز آخر في نفس الغرفة تظهر رسالة تنبيه، كما يظهر التعارض في قائمة الحجوزات والجدول الزمني."}}, {"@type": "Question", "name": "كيف يعمل الجدول الزمني؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر تاريخ البداية وعدد الأيام، ثم يعرض الجدول كل غرفة على صف منفصل مع تلوين الأيام المحجوزة وتمييز أيام التعارض بشكل واضح."}}, {"@type": "Question", "name": "هل يمكن حفظ البيانات والعودة إليها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. يمكنك تصدير البيانات إلى ملف JSON ثم استيراد الملف نفسه لاحقًا لاستعادة الغرف والحجوزات داخل الجلسة."}}, {"@type": "Question", "name": "ما الذي يتضمنه ملخص النوبة؟", "acceptedAnswer": {"@type": "Answer", "text": "يتضمن مؤشرات الإشغال خلال الفترة المحددة، وعدد الليالي المشغولة والمتاحة، والإيراد التقديري، وقائمة الغرف والحجوزات الواقعة ضمن الفترة مع إمكانية طباعته."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RoomAgenda</h1>
+  <p class="page-sub">أداة لإدارة غرف الإقامة والحجوزات في جلسة واحدة، مع جدول زمني يكشف التعارضات ويعرض الإشغال والإيراد وملخصًا جاهزًا للطباعة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" lang="ar">
+  <p class="app-intro">إجابة سريعة: هذه الأداة تمنحك مكانًا واحدًا لتنظيم غرف مكان الإقامة وتتبع الحجوزات خطوة بخطوة أثناء العمل اليومي. يمكنك تعريف كل غرفة مع نوعها وسعر الليلة، ثم تسجيل حجوزات الضيوف بتواريخ الوصول والمغادرة ومراجعتها على جدول زمني واضح يبرز الفترات المحجوزة وينبهك عند وجود تعارض بين حجزين. كما تساعدك الأداة على متابعة عدد الليالي المشغولة والإيراد التقديري، وتجهيز ملخص منظم يمكن طباعته لتسليم النوبة أو مراجعة اليوم. كل ذلك يعمل مباشرة داخل الصفحة ويتيح لك حفظ بيانات الجلسة في ملف واستعادتها لاحقًا عند الحاجة.</p>
+
+  <div class="card app-section">
+    <h2>١. الغرف وأنواعها</h2>
+    <p class="app-muted">أضف الغرف مع النوع وسعر الليلة لليلة الواحدة.</p>
+    <div class="row app-form-row">
+      <div class="app-field">
+        <label for="roomName">اسم الغرفة</label>
+        <input id="roomName" type="text" placeholder="مثال: غرفة ١٠١">
+      </div>
+      <div class="app-field">
+        <label for="roomType">نوع الغرفة</label>
+        <select id="roomType">
+          <option value="مفردة">مفردة</option>
+          <option value="مزدوجة">مزدوجة</option>
+          <option value="عائلية">عائلية</option>
+          <option value="جناح">جناح</option>
+          <option value="مشتركة">مشتركة</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="roomPrice">سعر الليلة</label>
+        <input id="roomPrice" type="number" min="0" step="1" placeholder="0">
+      </div>
+      <div class="app-field app-field-action">
+        <label for="addRoomBtn">إضافة</label>
+        <button id="addRoomBtn" type="button">إضافة غرفة</button>
+      </div>
+    </div>
+    <div id="roomMsg" class="out app-msg" aria-live="polite">لم تتم إضافة غرف بعد.</div>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>اسم الغرفة</th>
+            <th>النوع</th>
+            <th>سعر الليلة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="roomsBody">
+          <tr id="roomsEmptyRow"><td colspan="4" class="app-empty">لا توجد غرف مسجلة.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card app-section">
+    <h2>٢. تسجيل حجز جديد</h2>
+    <p class="app-muted">اختر الغرفة وأدخل بيانات الضيف والتواريخ. يتم تنبيهك تلقائيًا عند وجود تعارض.</p>
+    <div class="row app-form-row">
+      <div class="app-field">
+        <label for="bookRoom">الغرفة</label>
+        <select id="bookRoom">
+          <option value="">اختر غرفة</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="guestName">اسم الضيف</label>
+        <input id="guestName" type="text" placeholder="اسم الضيف">
+      </div>
+      <div class="app-field">
+        <label for="checkIn">تاريخ الوصول</label>
+        <input id="checkIn" type="date">
+      </div>
+      <div class="app-field">
+        <label for="checkOut">تاريخ المغادرة</label>
+        <input id="checkOut" type="date">
+      </div>
+      <div class="app-field app-field-action">
+        <label for="addBookingBtn">إضافة</label>
+        <button id="addBookingBtn" type="button">إضافة حجز</button>
+      </div>
+    </div>
+    <div id="bookMsg" class="out app-msg" aria-live="polite">أدخل بيانات الحجز ثم اضغط إضافة حجز.</div>
+  </div>
+
+  <div class="card app-section">
+    <h2>٣. قائمة الحجوزات</h2>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>الغرفة</th>
+            <th>الضيف</th>
+            <th>الوصول</th>
+            <th>المغادرة</th>
+            <th>الليالي</th>
+            <th>الحالة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="bookingsBody">
+          <tr id="bookingsEmptyRow"><td colspan="7" class="app-empty">لا توجد حجوزات مسجلة.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card app-section">
+    <h2>٤. الجدول الزمني</h2>
+    <p class="app-muted">يعرض الجدول حالة كل غرفة خلال الفترة المحددة. اللون الذهبي يعني محجوز، واللون الأحمر يعني تعارض.</p>
+    <div class="row app-form-row no-print">
+      <div class="app-field">
+        <label for="tlStart">بداية العرض</label>
+        <input id="tlStart" type="date">
+      </div>
+      <div class="app-field">
+        <label for="tlDays">عدد الأيام</label>
+        <select id="tlDays">
+          <option value="7">٧ أيام</option>
+          <option value="14" selected>١٤ يومًا</option>
+          <option value="30">٣٠ يومًا</option>
+        </select>
+      </div>
+      <div class="app-field app-field-action">
+        <label for="refreshTlBtn">تحديث</label>
+        <button id="refreshTlBtn" type="button" class="sec">تحديث الجدول</button>
+      </div>
+    </div>
+    <div class="app-legend">
+      <span class="app-leg-item"><span class="app-swatch app-swatch-free"></span>متاح</span>
+      <span class="app-leg-item"><span class="app-swatch app-swatch-booked"></span>محجوز</span>
+      <span class="app-leg-item"><span class="app-swatch app-swatch-conflict"></span>تعارض</span>
+    </div>
+    <div id="timelineWrap" class="app-table-wrap app-timeline-wrap">
+      <p class="app-empty">أضف غرفًا لعرض الجدول الزمني.</p>
+    </div>
+  </div>
+
+  <div class="card app-section">
+    <h2>٥. الإحصاءات وملخص النوبة</h2>
+    <div class="row app-stats-row">
+      <div class="app-stat">
+        <span class="app-stat-label">عدد الغرف</span>
+        <span id="statRooms" class="big">0</span>
+      </div>
+      <div class="app-stat">
+        <span class="app-stat-label">الليالي المشغولة / المتاحة</span>
+        <span id="statNights" class="big">0 / 0</span>
+      </div>
+      <div class="app-stat">
+        <span class="app-stat-label">الإيراد التقديري</span>
+        <span id="statRevenue" class="big">0</span>
+      </div>
+      <div class="app-stat">
+        <span class="app-stat-label">حجوزات متعارضة</span>
+        <span id="statConflicts" class="big">0</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="row app-form-row no-print">
+      <div class="app-field app-field-action">
+        <label for="printBtn">طباعة</label>
+        <button id="printBtn" type="button">طباعة الملخص</button>
+      </div>
+      <div class="app-field app-field-action">
+        <label for="exportBtn">حفظ</label>
+        <button id="exportBtn" type="button" class="sec">تصدير ملف بيانات</button>
+      </div>
+      <div class="app-field app-field-action">
+        <label for="importBtn">استعادة</label>
+        <button id="importBtn" type="button" class="sec">استيراد ملف بيانات</button>
+      </div>
+      <div class="app-field app-field-action">
+        <label for="resetBtn">تفريغ</label>
+        <button id="resetBtn" type="button" class="sec">مسح بيانات الجلسة</button>
+      </div>
+    </div>
+    <input id="importFile" type="file" accept=".json,application/json" class="app-hidden-input">
+    <div id="dataMsg" class="out app-msg" aria-live="polite">يمكنك تصدير البيانات إلى ملف JSON أو استيرادها لاحقًا.</div>
+
+    <div id="printArea" class="app-print-area print-area">
+      <h3>ملخص النوبة / اليوم</h3>
+      <p id="summaryMeta" class="app-muted"></p>
+      <div id="summaryBody" class="app-summary-body"></div>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف غرفة جديدة؟</h3><p>أدخل اسم الغرفة واختر نوعها وحدد سعر الليلة ثم اضغط على زر إضافة غرفة، وستظهر مباشرة في القائمة وفي جدول الحجوزات.</p><h3>هل تنبهني الأداة عند تعارض حجزين؟</h3><p>نعم. عند إضافة حجز يتداخل مع حجز آخر في نفس الغرفة تظهر رسالة تنبيه، كما يظهر التعارض في قائمة الحجوزات والجدول الزمني.</p><h3>كيف يعمل الجدول الزمني؟</h3><p>اختر تاريخ البداية وعدد الأيام، ثم يعرض الجدول كل غرفة على صف منفصل مع تلوين الأيام المحجوزة وتمييز أيام التعارض بشكل واضح.</p><h3>هل يمكن حفظ البيانات والعودة إليها لاحقًا؟</h3><p>نعم. يمكنك تصدير البيانات إلى ملف JSON ثم استيراد الملف نفسه لاحقًا لاستعادة الغرف والحجوزات داخل الجلسة.</p><h3>ما الذي يتضمنه ملخص النوبة؟</h3><p>يتضمن مؤشرات الإشغال خلال الفترة المحددة، وعدد الليالي المشغولة والمتاحة، والإيراد التقديري، وقائمة الغرف والحجوزات الواقعة ضمن الفترة مع إمكانية طباعته.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="room-restyle-canvas.html" style="color:var(--gold-bright);font-weight:700">مصمم إعادة تصميم الغرف والواجهات والحدائق من صورة</a><span style="opacity:.75"> — أداة ويب مجانية تعيد تصميم غرفك وواجهاتك وحدائقك انطلاقاً من صورة: طابع لوني وخامات وأثاث ونباتات قابلة…</span></li><li style="margin:.5rem 0"><a href="glp1-shot-pill-companion.html" style="color:var(--gold-bright);font-weight:700">منظم جرعات أدوية السكر والوزن: جدولة وتدوير مواضع الحقن</a><span style="opacity:.75"> — تطبيق مجاني لجدولة جرعات أدوية السكر والوزن وتدوير مواضع الحقن وتقدير تركيز الدواء، مع تسجيل الآثار الجانبية…</span></li><li style="margin:.5rem 0"><a href="local-unified-workspace.html" style="color:var(--gold-bright);font-weight:700">منظم موحد للمهام والملاحظات وجهات الاتصال ولوحة التخطيط</a><span style="opacity:.75"> — نظّم مهامك وملاحظاتك وجهات اتصالك ولوحة تخطيطك في تطبيق واحد يعمل داخل المتصفح ويحفظ كل شيء محليًا في…</span></li><li style="margin:.5rem 0"><a href="saas-launch-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو الاشتراكات المحلي</a><span style="opacity:.75"> — صمّم منتج اشتراكات تجريبي داخل المتصفح دون خادم: أنشئ الباقات والأسعار، حاكِ الفوترة، أدر الأدوار والمدونة…</span></li><li style="margin:.5rem 0"><a href="saas-stack-planner.html" style="color:var(--gold-bright);font-weight:700">مولّد مخططات SaaS: هيكل مشروع جاهز للإطلاق</a><span style="opacity:.75"> — أنشئ مخطط مشروع SaaS متكامل باختيار التطبيقات والوحدات، واحصل فورًا على شجرة الملفات وملفات الإعداد…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var rooms = [
+    { id: 'r1', name: 'غرفة 101', type: 'مفردة', price: 250 },
+    { id: 'r2', name: 'غرفة 102', type: 'مزدوجة', price: 350 },
+    { id: 'r3', name: 'جناح 201', type: 'جناح', price: 600 }
+  ];
+  var bookings = [
+    { id: 'b1', roomId: 'r1', guest: 'سالم أحمد', checkIn: '', checkOut: '' },
+    { id: 'b2', roomId: 'r2', guest: 'ليلى محمد', checkIn: '', checkOut: '' }
+  ];
+
+  function pad(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+  function toDateStr(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function addDays(dateStr, n) {
+    var parts = dateStr.split('-');
+    var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+    d.setDate(d.getDate() + n);
+    return toDateStr(d);
+  }
+
+  function todayStr() {
+    return toDateStr(new Date());
+  }
+
+  function uid(prefix) {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function nightCount(checkIn, checkOut) {
+    var a = new Date(checkIn + 'T00:00:00');
+    var b = new Date(checkOut + 'T00:00:00');
+    var diff = Math.round((b - a) / 86400000);
+    return diff;
+  }
+
+  function datesOverlap(aStart, aEnd, bStart, bEnd) {
+    return aStart < bEnd && bStart < aEnd;
+  }
+
+  function getRoomById(id) {
+    for (var i = 0; i < rooms.length; i++) {
+      if (rooms[i].id === id) return rooms[i];
+    }
+    return null;
+  }
+
+  function getConflictIds() {
+    var map = {};
+    for (var i = 0; i < bookings.length; i++) {
+      for (var j = i + 1; j < bookings.length; j++) {
+        var a = bookings[i];
+        var b = bookings[j];
+        if (a.roomId === b.roomId && datesOverlap(a.checkIn, a.checkOut, b.checkIn, b.checkOut)) {
+          map[a.id] = true;
+          map[b.id] = true;
+        }
+      }
+    }
+    return map;
+  }
+
+  function hasConflictForBooking(booking, ignoreId) {
+    for (var i = 0; i < bookings.length; i++) {
+      var b = bookings[i];
+      if (ignoreId && b.id === ignoreId) continue;
+      if (b.roomId !== booking.roomId) continue;
+      if (datesOverlap(booking.checkIn, booking.checkOut, b.checkIn, b.checkOut)) return true;
+    }
+    return false;
+  }
+
+  function setMsg(id, text, isError) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.style.borderColor = isError ? '#d46a6a' : '';
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) {
+      el.removeChild(el.firstChild);
+    }
+  }
+
+  function makeCell(tag, text, className) {
+    var el = document.createElement(tag);
+    el.textContent = text;
+    if (className) el.className = className;
+    return el;
+  }
+
+  function renderRoomSelect() {
+    var sel = document.getElementById('bookRoom');
+    clearEl(sel);
+    var opt0 = document.createElement('option');
+    opt0.value = '';
+    opt0.textContent = 'اختر غرفة';
+    sel.appendChild(opt0);
+    for (var i = 0; i < rooms.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = rooms[i].id;
+      opt.textContent = rooms[i].name + ' (' + rooms[i].type + ')';
+      sel.appendChild(opt);
+    }
+  }
+
+  function renderRooms() {
+    var body = document.getElementById('roomsBody');
+    clearEl(body);
+    if (rooms.length === 0) {
+      var tr = document.createElement('tr');
+      var td = document.createElement('td');
+      td.colSpan = 4;
+      td.className = 'app-empty';
+      td.textContent = 'لا توجد غرف مسجلة.';
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    for (var i = 0; i < rooms.length; i++) {
+      (function (room) {
+        var tr = document.createElement('tr');
+        tr.appendChild(makeCell('td', room.name));
+        tr.appendChild(makeCell('td', room.type));
+        tr.appendChild(makeCell('td', String(room.price)));
+        var actionTd = document.createElement('td');
+        actionTd.className = 'app-actions-cell';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sec app-small-btn';
+        btn.id = 'del-room-' + room.id;
+        btn.textContent = 'حذف';
+        btn.addEventListener('click', function () {
+          deleteRoom(room.id);
+        });
+        actionTd.appendChild(btn);
+        tr.appendChild(actionTd);
+        body.appendChild(tr);
+      })(rooms[i]);
+    }
+  }
+
+  function renderBookings() {
+    var body = document.getElementById('bookingsBody');
+    clearEl(body);
+    if (bookings.length === 0) {
+      var tr = document.createElement('tr');
+      var td = document.createElement('td');
+      td.colSpan = 7;
+      td.className = 'app-empty';
+      td.textContent = 'لا توجد حجوزات مسجلة.';
+      tr.appendChild(td);
+      body.appendChild(tr);
+      return;
+    }
+    var conflictIds = getConflictIds();
+    var sorted = bookings.slice().sort(function (a, b) {
+      if (a.checkIn < b.checkIn) return -1;
+      if (a.checkIn > b.checkIn) return 1;
+      return 0;
+    });
+    for (var i = 0; i < sorted.length; i++) {
+      (function (bk) {
+        var room = getRoomById(bk.roomId);
+        var roomName = room ? room.name : 'غرفة محذوفة';
+        var nights = nightCount(bk.checkIn, bk.checkOut);
+        var tr = document.createElement('tr');
+        tr.appendChild(makeCell('td', roomName));
+        tr.appendChild(makeCell('td', bk.guest));
+        tr.appendChild(makeCell('td', bk.checkIn));
+        tr.appendChild(makeCell('td', bk.checkOut));
+        tr.appendChild(makeCell('td', nights > 0 ? String(nights) : '0'));
+        var statusTd = document.createElement('td');
+        if (conflictIds[bk.id]) {
+          statusTd.textContent = 'تعارض';
+          statusTd.className = 'app-badge-warn';
+        } else {
+          statusTd.textContent = 'سليم';
+          statusTd.className = 'app-badge-ok';
+        }
+        tr.appendChild(statusTd);
+        var actionTd = document.createElement('td');
+        actionTd.className = 'app-actions-cell';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sec app-small-btn';
+        btn.id = 'del-book-' + bk.id;
+        btn.textContent = 'حذف';
+        btn.addEventListener('click', function () {
+          deleteBooking(bk.id);
+        });
+        actionTd.appendChild(btn);
+        tr.appendChild(actionTd);
+        body.appendChild(tr);
+      })(sorted[i]);
+    }
+  }
+
+  function getBookingForRoomOnDay(roomId, dayStr) {
+    var matches = [];
+    for (var i = 0; i < bookings.length; i++) {
+      var b = bookings[i];
+      if (b.roomId === roomId && b.checkIn <= dayStr && b.checkOut > dayStr) {
+        matches.push(b);
+      }
+    }
+    return matches;
+  }
+
+  function renderTimeline() {
+    var wrap = document.getElementById('timelineWrap');
+    clearEl(wrap);
+    if (rooms.length === 0) {
+      var p = document.createElement('p');
+      p.className = 'app-empty';
+      p.textContent = 'أضف غرفًا لعرض الجدول الزمني.';
+      wrap.appendChild(p);
+      return;
+    }
+    var start = document.getElementById('tlStart').value;
+    var days = parseInt(document.getElementById('tlDays').value, 10);
+    if (!start) {
+      start = todayStr();
+      document.getElementById('tlStart').value = start;
+    }
+    if (!days || days < 1) days = 14;
+
+    var table = document.createElement('table');
+    table.className = 'app-timeline';
+    var thead = document.createElement('thead');
+    var headRow = document.createElement('tr');
+    headRow.appendChild(makeCell('th', 'الغرفة', 'app-tl-room'));
+    for (var d = 0; d < days; d++) {
+      var ds = addDays(start, d);
+      var label = ds.slice(5);
+      var th = makeCell('th', label);
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = document.createElement('tbody');
+    for (var r = 0; r < rooms.length; r++) {
+      (function (room) {
+        var tr = document.createElement('tr');
+        var nameTd = makeCell('td', room.name, 'app-tl-room');
+        tr.appendChild(nameTd);
+        for (var d = 0; d < days; d++) {
+          var dayStr = addDays(start, d);
+          var matches = getBookingForRoomOnDay(room.id, dayStr);
+          var td = document.createElement('td');
+          if (matches.length === 0) {
+            td.className = 'app-tl-free';
+            td.textContent = '·';
+            td.title = 'متاح';
+          } else if (matches.length === 1) {
+            td.className = 'app-tl-booked';
+            td.textContent = '■';
+            td.title = matches[0].guest;
+          } else {
+            td.className = 'app-tl-conflict';
+            td.textContent = '!';
+            var names = [];
+            for (var m = 0; m < matches.length; m++) names.push(matches[m].guest);
+            td.title = 'تعارض: ' + names.join('، ');
+          }
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      })(rooms[r]);
+    }
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function calcStats() {
+    var start = document.getElementById('tlStart').value || todayStr();
+    var days = parseInt(document.getElementById('tlDays').value, 10) || 14;
+    var totalSlots = rooms.length * days;
+    var occupied = 0;
+    var revenue = 0;
+    var conflictIds = getConflictIds();
+    var conflictCount = 0;
+    for (var k in conflictIds) {
+      if (Object.prototype.hasOwnProperty.call(conflictIds, k)) conflictCount++;
+    }
+    for (var r = 0; r < rooms.length; r++) {
+      var room = rooms[r];
+      for (var d = 0; d < days; d++) {
+        var dayStr = addDays(start, d);
+        var matches = getBookingForRoomOnDay(room.id, dayStr);
+        if (matches.length > 0) {
+          occupied++;
+          revenue += Number(room.price) || 0;
+        }
+      }
+    }
+    return { totalSlots: totalSlots, occupied: occupied, revenue: revenue, conflicts: conflictCount, start: start, days: days };
+  }
+
+  function renderStats() {
+    var s = calcStats();
+    document.getElementById('statRooms').textContent = String(rooms.length);
+    document.getElementById('statNights').textContent = s.occupied + ' / ' + s.totalSlots;
+    document.getElementById('statRevenue').textContent = String(s.revenue);
+    document.getElementById('statConflicts').textContent = String(s.conflicts);
+  }
+
+  function renderSummary() {
+    var s = calcStats();
+    var meta = document.getElementById('summaryMeta');
+    meta.textContent = 'الفترة: من ' + s.start + ' لمدة ' + s.days + ' يومًا. تاريخ إنشاء الملخص: ' + todayStr() + '.';
+    var body = document.getElementById('summaryBody');
+    clearEl(body);
+
+    var statsBlock = document.createElement('div');
+    statsBlock.className = 'app-summary-block';
+    var statsTitle = document.createElement('p');
+    statsTitle.className = 'app-summary-title';
+    statsTitle.textContent = 'مؤشرات سريعة';
+    statsBlock.appendChild(statsTitle);
+    var ul1 = document.createElement('ul');
+    var li1 = document.createElement('li');
+    li1.textContent = 'عدد الغرف: ' + rooms.length;
+    ul1.appendChild(li1);
+    var li2 = document.createElement('li');
+    li2.textContent = 'الليالي المشغولة: ' + s.occupied + ' من أصل ' + s.totalSlots;
+    ul1.appendChild(li2);
+    var li3 = document.createElement('li');
+    li3.textContent = 'الإيراد التقديري: ' + s.revenue;
+    ul1.appendChild(li3);
+    var li4 = document.createElement('li');
+    li4.textContent = 'عدد الحجوزات المتعارضة: ' + s.conflicts;
+    ul1.appendChild(li4);
+    statsBlock.appendChild(ul1);
+    body.appendChild(statsBlock);
+
+    var roomsBlock = document.createElement('div');
+    roomsBlock.className = 'app-summary-block';
+    var roomsTitle = document.createElement('p');
+    roomsTitle.className = 'app-summary-title';
+    roomsTitle.textContent = 'حالة الغرف';
+    roomsBlock.appendChild(roomsTitle);
+    if (rooms.length === 0) {
+      var emptyP = document.createElement('p');
+      emptyP.textContent = 'لا توجد غرف مسجلة.';
+      roomsBlock.appendChild(emptyP);
+    } else {
+      var ul2 = document.createElement('ul');
+      for (var i = 0; i < rooms.length; i++) {
+        var rm = rooms[i];
+        var count = 0;
+        for (var b = 0; b < bookings.length; b++) {
+          if (bookings[b].roomId === rm.id) count++;
+        }
+        var li = document.createElement('li');
+        li.textContent = rm.name + ' — ' + rm.type + ' — سعر الليلة: ' + rm.price + ' — عدد الحجوزات: ' + count;
+        ul2.appendChild(li);
+      }
+      roomsBlock.appendChild(ul2);
+    }
+    body.appendChild(roomsBlock);
+
+    var bkBlock = document.createElement('div');
+    bkBlock.className = 'app-summary-block';
+    var bkTitle = document.createElement('p');
+    bkTitle.className = 'app-summary-title';
+    bkTitle.textContent = 'الحجوزات ضمن الفترة';
+    bkBlock.appendChild(bkTitle);
+    var rangeStart = s.start;
+    var rangeEnd = addDays(s.start, s.days);
+    var inRange = [];
+    for (var j = 0; j < bookings.length; j++) {
+      var bk = bookings[j];
+      if (datesOverlap(bk.checkIn, bk.checkOut, rangeStart, rangeEnd)) {
+        inRange.push(bk);
+      }
+    }
+    inRange.sort(function (a, b) {
+      if (a.checkIn < b.checkIn) return -1;
+      if (a.checkIn > b.checkIn) return 1;
+      return 0;
+    });
+    if (inRange.length === 0) {
+      var emptyB = document.createElement('p');
+      emptyB.textContent = 'لا توجد حجوزات ضمن هذه الفترة.';
+      bkBlock.appendChild(emptyB);
+    } else {
+      var conflictIds = getConflictIds();
+      var ul3 = document.createElement('ul');
+      for (var m = 0; m < inRange.length; m++) {
+        var item = inRange[m];
+        var room = getRoomById(item.roomId);
+        var rname = room ? room.name : 'غرفة محذوفة';
+        var flag = conflictIds[item.id] ? ' (تعارض)' : '';
+        var liB = document.createElement('li');
+        liB.textContent = rname + ' — ' + item.guest + ' — من ' + item.checkIn + ' إلى ' + item.checkOut + flag;
+        ul3.appendChild(liB);
+      }
+      bkBlock.appendChild(ul3);
+    }
+    body.appendChild(bkBlock);
+  }
+
+  function renderAll() {
+    renderRoomSelect();
+    renderRooms();
+    renderBookings();
+    renderTimeline();
+    renderStats();
+    renderSummary();
+  }
+
+  function addRoom() {
+    var name = document.getElementById('roomName').value.trim();
+    var type = document.getElementById('roomType').value;
+    var priceVal = document.getElementById('roomPrice').value;
+    var price = Number(priceVal);
+    if (!name) {
+      setMsg('roomMsg', 'يرجى إدخال اسم الغرفة.', true);
+      return;
+    }
+    if (priceVal === '' || isNaN(price) || price < 0) {
+      setMsg('roomMsg', 'يرجى إدخال سعر ليلة صحيح.', true);
+      return;
+    }
+    for (var i = 0; i < rooms.length; i++) {
+      if (rooms[i].name === name) {
+        setMsg('roomMsg', 'يوجد غرفة بنفس الاسم بالفعل. استخدم اسمًا مختلفًا.', true);
+        return;
+      }
+    }
+    rooms.push({ id: uid('r'), name: name, type: type, price: price });
+    document.getElementById('roomName').value = '';
+    document.getElementById('roomPrice').value = '';
+    setMsg('roomMsg', 'تمت إضافة الغرفة بنجاح.', false);
+    renderAll();
+  }
+
+  function deleteRoom(roomId) {
+    var newRooms = [];
+    for (var i = 0; i < rooms.length; i++) {
+      if (rooms[i].id !== roomId) newRooms.push(rooms[i]);
+    }
+    rooms = newRooms;
+    var newBookings = [];
+    for (var j = 0; j < bookings.length; j++) {
+      if (bookings[j].roomId !== roomId) newBookings.push(bookings[j]);
+    }
+    bookings = newBookings;
+    setMsg('roomMsg', 'تم حذف الغرفة والحجوزات المرتبطة بها.', false);
+    renderAll();
+  }
+
+  function addBooking() {
+    var roomId = document.getElementById('bookRoom').value;
+    var guest = document.getElementById('guestName').value.trim();
+    var checkIn = document.getElementById('checkIn').value;
+    var checkOut = document.getElementById('checkOut').value;
+
+    if (!roomId) {
+      setMsg('bookMsg', 'يرجى اختيار الغرفة.', true);
+      return;
+    }
+    if (!guest) {
+      setMsg('bookMsg', 'يرجى إدخال اسم الضيف.', true);
+      return;
+    }
+    if (!checkIn || !checkOut) {
+      setMsg('bookMsg', 'يرجى تحديد تاريخ الوصول والمغادرة.', true);
+      return;
+    }
+    if (checkOut <= checkIn) {
+      setMsg('bookMsg', 'تاريخ المغادرة يجب أن يكون بعد تاريخ الوصول.', true);
+      return;
+    }
+    var room = getRoomById(roomId);
+    if (!room) {
+      setMsg('bookMsg', 'الغرفة المحددة غير موجودة.', true);
+      return;
+    }
+    var booking = { id: uid('b'), roomId: roomId, guest: guest, checkIn: checkIn, checkOut: checkOut };
+    var conflict = hasConflictForBooking(booking, null);
+    bookings.push(booking);
+    document.getElementById('guestName').value = '';
+    if (conflict) {
+      setMsg('bookMsg', 'تمت إضافة الحجز، لكن يوجد تعارض مع حجز آخر على نفس الغرفة. راجع الجدول الزمني.', true);
+    } else {
+      setMsg('bookMsg', 'تمت إضافة الحجز بنجاح.', false);
+    }
+    renderAll();
+  }
+
+  function deleteBooking(bookingId) {
+    var next = [];
+    for (var i = 0; i < bookings.length; i++) {
+      if (bookings[i].id !== bookingId) next.push(bookings[i]);
+    }
+    bookings = next;
+    setMsg('bookMsg', 'تم حذف الحجز.', false);
+    renderAll();
+  }
+
+  function exportData() {
+    var data = JSON.stringify({ rooms: rooms, bookings: bookings }, null, 2);
+    var blob = new Blob([data], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'stay-bookings-data.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMsg('dataMsg', 'تم تجهيز ملف البيانات للتنزيل.', false);
+  }
+
+  function importDataFromFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        if (!data || !Array.isArray(data.rooms) || !Array.isArray(data.bookings)) {
+          setMsg('dataMsg', 'ملف البيانات غير صالح. تأكد من أنه يحتوي على غرف وحجوزات.', true);
+          return;
+        }
+        var cleanRooms = [];
+        for (var i = 0; i < data.rooms.length; i++) {
+          var r = data.rooms[i];
+          if (r && typeof r.name === 'string' && typeof r.type === 'string') {
+            var price = Number(r.price);
+            if (isNaN(price) || price < 0) price = 0;
+            cleanRooms.push({
+              id: typeof r.id === 'string' ? r.id : uid('r'),
+              name: r.name,
+              type: r.type,
+              price: price
+            });
+          }
+        }
+        var roomIds = {};
+        for (var rr = 0; rr < cleanRooms.length; rr++) roomIds[cleanRooms[rr].id] = true;
+        var cleanBookings = [];
+        for (var j = 0; j < data.bookings.length; j++) {
+          var b = data.bookings[j];
+          if (b && typeof b.roomId === 'string' && typeof b.guest === 'string' && typeof b.checkIn === 'string' && typeof b.checkOut === 'string') {
+            if (roomIds[b.roomId] && b.checkOut > b.checkIn) {
+              cleanBookings.push({
+                id: typeof b.id === 'string' ? b.id : uid('b'),
+                roomId: b.roomId,
+                guest: b.guest,
+                checkIn: b.checkIn,
+                checkOut: b.checkOut
+              });
+            }
+          }
+        }
+        rooms = cleanRooms;
+        bookings = cleanBookings;
+        setMsg('dataMsg', 'تم استيراد البيانات بنجاح.', false);
+        renderAll();
+      } catch (err) {
+        setMsg('dataMsg', 'تعذر قراءة الملف. تأكد من أنه ملف JSON صالح.', true);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function resetData() {
+    rooms = [];
+    bookings = [];
+    setMsg('dataMsg', 'تم مسح بيانات الجلسة الحالية.', false);
+    setMsg('roomMsg', 'لم تتم إضافة غرف بعد.', false);
+    setMsg('bookMsg', 'أدخل بيانات الحجز ثم اضغط إضافة حجز.', false);
+    renderAll();
+  }
+
+  function setDefaultDates() {
+    var t = todayStr();
+    document.getElementById('tlStart').value = t;
+    document.getElementById('checkIn').value = t;
+    document.getElementById('checkOut').value = addDays(t, 1);
+  }
+
+  function seedSampleDates() {
+    var t = todayStr();
+    for (var i = 0; i < bookings.length; i++) {
+      if (bookings[i].id === 'b1') {
+        bookings[i].checkIn = t;
+        bookings[i].checkOut = addDays(t, 2);
+      }
+      if (bookings[i].id === 'b2') {
+        bookings[i].checkIn = addDays(t, 1);
+        bookings[i].checkOut = addDays(t, 4);
+      }
+    }
+  }
+
+  function bindEvents() {
+    document.getElementById('addRoomBtn').addEventListener('click', addRoom);
+    document.getElementById('addBookingBtn').addEventListener('click', addBooking);
+    document.getElementById('refreshTlBtn').addEventListener('click', function () {
+      renderTimeline();
+      renderStats();
+      renderSummary();
+    });
+    document.getElementById('tlStart').addEventListener('change', function () {
+      renderTimeline();
+      renderStats();
+      renderSummary();
+    });
+    document.getElementById('tlDays').addEventListener('change', function () {
+      renderTimeline();
+      renderStats();
+      renderSummary();
+    });
+    document.getElementById('printBtn').addEventListener('click', function () {
+      window.print();
+    });
+    document.getElementById('exportBtn').addEventListener('click', exportData);
+    document.getElementById('importBtn').addEventListener('click', function () {
+      document.getElementById('importFile').click();
+    });
+    document.getElementById('importFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      importDataFromFile(file);
+      e.target.value = '';
+    });
+    document.getElementById('resetBtn').addEventListener('click', resetData);
+  }
+
+  setDefaultDates();
+  seedSampleDates();
+  bindEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>
