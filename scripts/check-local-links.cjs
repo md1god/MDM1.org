@@ -78,7 +78,7 @@ function collectLinks(html) {
 }
 
 const localeRoot = (url) => {
-  const m = /^\\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\\/|$)/.exec(url);
+  const m = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/|$)/.exec(url);
   if (!m) return null;
   for (const base of ['languages', 'intl']) { const dir = path.join(ROOT, base, m[1]); if (fs.existsSync(dir)) return true; }
   return null;
