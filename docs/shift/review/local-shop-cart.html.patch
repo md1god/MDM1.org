@@ -1,0 +1,910 @@
+--- a/apps/local-shop-cart.html
++++ b/apps/local-shop-cart.html
+@@ -3,51 +3,83 @@
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+-<title>متجر إلكتروني مصغّر: منتجات وسلة ودفع وفاتورة محلية | MDM1</title>
+-<meta name="description" content="تطبيق متجر إلكتروني مصغّر يعمل داخل المتصفح: أضف المنتجات بالصور والأسعار والأقسام، تصفّح الكتالوج، أدر سلة التسوق، وأتمم الشراء مع فاتورة قابلة للطباعة.">
++<title>ShopStack — متجر وسلة وفاتورة محلية | Local Shop Cart | MDM1</title>
++<meta name="description" content="تطبيق متجر محلي داخل المتصفح: كتالوج منتجات وسلة تسوق وحساب الخصومات والشحن وفواتير قابلة للطباعة وتصدير CSV وJSON، بلا خادم. Local catalog, cart, invoices and local export.">
+ <link rel="canonical" href="https://mdm1.org/apps/local-shop-cart.html">
+-<meta property="og:title" content="متجر إلكتروني مصغّر: منتجات وسلة ودفع وفاتورة محلية">
+-<meta property="og:description" content="تطبيق متجر إلكتروني مصغّر يعمل داخل المتصفح: أضف المنتجات بالصور والأسعار والأقسام، تصفّح الكتالوج، أدر سلة التسوق، وأتمم الشراء مع فاتورة قابلة للطباعة.">
++<meta property="og:title" content="ShopStack — متجر وسلة وفاتورة محلية | Local Shop Cart">
++<meta property="og:description" content="تطبيق متجر محلي داخل المتصفح: كتالوج منتجات وسلة تسوق وحساب الخصومات والشحن وفواتير قابلة للطباعة وتصدير CSV وJSON، بلا خادم. Local catalog, cart, invoices and local export.">
+ <meta property="og:type" content="website">
+ <meta property="og:url" content="https://mdm1.org/apps/local-shop-cart.html">
+ <link rel="stylesheet" href="../css/global.css">
+ <link rel="stylesheet" href="../css/pages.css">
+-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+-.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+-.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
++<style>.tool label{display:block;margin:.8rem 0 .25rem;color:var(--gold)}
++.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit;font-size:16px}
++.tool button{margin-top:1rem;width:100%;padding:.8rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+ .tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
++.tool .big{font-size:1.7rem;color:var(--gold-bright);font-weight:700}
+ .tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+-.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{direction:rtl;text-align:right;max-width:1100px;margin:0 auto}
++.app{direction:rtl;text-align:right;max-width:1100px;margin:0 auto;min-width:0}
+ .app-intro{line-height:1.9}
+-.app-tabs{gap:.5rem;flex-wrap:wrap;margin:1rem 0}
++.en-sub{display:block;font-size:.76rem;opacity:.7;font-weight:400;letter-spacing:0;line-height:1.35}
++.app-en{direction:ltr;text-align:left;font-size:.9rem;line-height:1.8;opacity:.8;border-left:3px solid var(--gold-dim);padding:0 .8rem;margin:.8rem 0 1.2rem}
++.app .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:.8rem;align-items:start;margin:.8rem 0}
++.app .row>*{min-width:0}
++.app .row.app-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin:1rem 0}
++.app-tabs .button{margin-top:0;padding:.6rem .5rem;line-height:1.35;min-height:56px}
+ .app-tabs .on{outline:2px solid var(--gold-bright);outline-offset:1px}
+ .app-panel{display:none}
+ .app-panel.on{display:block}
+-.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-top:1rem}
+-.app-prod{border:1px solid var(--gold-dim);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);display:flex;flex-direction:column}
++.app :focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
++.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
++.app button:disabled{opacity:.55;cursor:not-allowed}
++.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:1rem;margin-top:1rem}
++.app-prod{border:1px solid var(--gold-dim);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);display:flex;flex-direction:column;min-width:0}
+ .app-prod img{width:100%;height:150px;object-fit:cover}
+-.app-prod .app-pbody{padding:.7rem;display:flex;flex-direction:column;gap:.45rem;flex:1}
+-.app-ph{height:150px;display:flex;align-items:center;justify-content:center;color:var(--gold-dim);background:rgba(0,0,0,.25)}
+-.app-item .app-ph,.app-item img{width:56px;height:56px;object-fit:cover;border-radius:8px;font-size:.7rem}
++.app-prod .app-pbody{padding:.8rem;display:flex;flex-direction:column;gap:.45rem;flex:1;min-width:0;overflow-wrap:anywhere}
++.app-ph{height:150px;display:flex;align-items:center;justify-content:center;color:var(--gold-dim);background:rgba(0,0,0,.25);text-align:center;padding:.4rem}
++.app-prod .button{margin-top:auto;padding:.6rem .7rem;min-height:44px}
++.app-item .app-ph,.app-item img{width:56px;height:56px;object-fit:cover;border-radius:8px;font-size:.7rem;flex:none}
+ .app-price{font-weight:700;color:var(--gold-bright)}
+ .app-old{text-decoration:line-through;opacity:.6;font-size:.85rem}
+-.app-item{display:flex;gap:.75rem;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding:.55rem 0}
+-.app-grow{flex:1;line-height:1.7}
++.app-item{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;border-bottom:1px solid rgba(255,255,255,.08);padding:.7rem 0}
++.app-grow{flex:1 1 160px;min-width:0;line-height:1.7;overflow-wrap:anywhere}
++.app-actions{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-inline-start:auto}
++.app-item button{width:auto;margin-top:0;padding:.45rem .8rem;font-size:.88rem;min-height:40px;white-space:nowrap}
+ .app-qty{display:flex;gap:.35rem;align-items:center}
+-.app-sum{display:flex;justify-content:space-between;gap:1rem;padding:.25rem 0}
++.app-qty button{padding:.3rem .7rem;min-width:38px;font-size:1rem}
++.app-sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;padding:.3rem 0}
+ .app-total{font-size:1.15rem;font-weight:700}
+-.app-msg{min-height:1.3rem;color:var(--gold-bright);font-size:.92rem;margin:.4rem 0}
++.app-msg{min-height:1.3rem;color:var(--gold-bright);font-size:.9rem;margin:.4rem 0;overflow-wrap:anywhere}
+ .app-msg.err{color:#ff8a8a}
+-.app-preview img{width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--gold-dim);margin-top:1rem}
++.app-preview img{width:90px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--gold-dim);margin-top:.8rem}
+ .app-hidden{display:none}
+ .app-invoice{border:1px solid var(--gold-dim);border-radius:14px;padding:1rem;background:rgba(0,0,0,.3);margin-top:1rem}
+-.app-invoice table{width:100%;border-collapse:collapse;margin:.8rem 0}
++.app-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
++.app-invoice table{width:100%;min-width:420px;border-collapse:collapse;margin:.8rem 0}
+ .app-invoice th,.app-invoice td{border-bottom:1px solid rgba(255,255,255,.14);padding:.45rem;text-align:right;font-size:.9rem}
+-@media print{.app *{visibility:hidden}.app-invoice,.app-invoice *{visibility:visible}.app-invoice{position:absolute;top:0;right:0;left:0;border:none}}</style>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ShopStack", "url": "https://mdm1.org/apps/local-shop-cart.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "أين تُحفظ المنتجات والطلبات والسلة؟", "acceptedAnswer": {"@type": "Answer", "text": "تُحفظ جميعها داخل متصفحك عبر localStorage، فلا تُرسل إلى أي خادم ولا تحتاج اتصالًا بالإنترنت، وتبقى متاحة عند إعادة فتح الصفحة على الجهاز نفسه."}}, {"@type": "Question", "name": "كيف أضيف منتجًا بصورة؟", "acceptedAnswer": {"@type": "Answer", "text": "انتقل إلى تبويب «إدارة المنتجات»، ثم أدخل الاسم والسعر والقسم والمخزون ونسبة الخصم، واختر صورة فيتم تصغيرها ومعالجتها داخل المتصفح قبل حفظها مع المنتج."}}, {"@type": "Question", "name": "ما أكواد الخصم المتاحة وكيف تعمل؟", "acceptedAnswer": {"@type": "Answer", "text": "عند إتمام الشراء أدخل الكود SAVE10 لخصم 10% أو GOLD20 لخصم 20%؛ يُطبّق الخصم على المجموع بعد خصومات المنتجات، ويُضاف الشحن 25 ر.س تلقائيًا ويتحول إلى مجاني عند تجاوز 500 ر.س."}}, {"@type": "Question", "name": "هل ينقص المخزون بعد البيع؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، عند تأكيد الطلب تُخصم كميات المنتجات من المخزون مباشرة، ويمنع التطبيق إضافة كمية أكبر من المتاح ويُظهر تنبيهًا واضحًا عند نقص المخزون."}}, {"@type": "Question", "name": "كيف أطبع الفاتورة؟", "acceptedAnswer": {"@type": "Answer", "text": "افتح تبويب «الطلبات»، اضغط «عرض الفاتورة» لأي طلب، ثم اضغط «طباعة الفاتورة المعروضة»؛ تُطبع الفاتورة وحدها دون بقية عناصر الصفحة."}}]}]}</script>
++.app-hint{font-size:.88rem;opacity:.8;line-height:1.7;margin:.5rem 0}
++.app-export{display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0}
++.app-export .button{margin-top:0;width:auto;padding:.55rem .9rem;font-size:.9rem;min-height:42px}
++@media (max-width:640px){
++.app .row.app-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
++.app-tabs .button{font-size:.9rem;padding:.5rem .35rem;min-height:52px}
++.app-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,155px),1fr));gap:.7rem}
++.app-prod img,.app-ph{height:130px}
++.app-item .app-actions{width:100%;justify-content:flex-start;margin-inline-start:0}
++.app-invoice{padding:.75rem}
++.app-invoice th,.app-invoice td{font-size:.82rem;padding:.4rem}
++}
++@media print{
++body *{visibility:hidden !important}
++#invoice-box,#invoice-box *{visibility:visible !important}
++#invoice-box{position:absolute;top:0;right:0;left:0;width:100%;margin:0;padding:0}
++.app-invoice{border:none;background:#fff;color:#000;border-radius:0}
++.app-invoice th,.app-invoice td{border-color:#999;color:#000}
++.app-invoice .en-sub,.app-invoice .app-hint{color:#444}
++.app-table-wrap{overflow:visible}
++.app-invoice table{min-width:0}
++}</style>
++<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ShopStack", "alternateName": "Local Shop Cart", "url": "https://mdm1.org/apps/local-shop-cart.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "أين تُحفظ المنتجات والطلبات والسلة؟", "acceptedAnswer": {"@type": "Answer", "text": "تُحفظ جميعها داخل متصفحك عبر localStorage، فلا تُرسل إلى أي خادم ولا تحتاج اتصالًا بالإنترنت، وتبقى متاحة عند إعادة فتح الصفحة على الجهاز نفسه. يمكنك تصدير نسخة JSON أو CSV من تبويب الطلبات والتصدير."}}, {"@type": "Question", "name": "كيف أضيف منتجًا بصورة؟", "acceptedAnswer": {"@type": "Answer", "text": "انتقل إلى تبويب «إدارة المنتجات»، ثم أدخل الاسم والسعر والقسم والمخزون ونسبة الخصم، واختر صورة لا يتجاوز حجمها 5 ميغابايت فيتم تصغيرها إلى 320 بكسل داخل المتصفح قبل حفظها مع المنتج."}}, {"@type": "Question", "name": "ما أكواد الخصم المتاحة وكيف تعمل؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل الكود SAVE10 لخصم 10% أو GOLD20 لخصم 20%؛ يُطبّق الخصم على المجموع بعد خصومات المنتجات، ويُضاف الشحن 25 ر.س ويصبح مجانيًا عند 500 ر.س فأكثر بعد الخصومات."}}, {"@type": "Question", "name": "هل ينقص المخزون وهل تتم معالجة دفع؟", "acceptedAnswer": {"@type": "Answer", "text": "عند تسجيل الطلب محليًا تُخصم الكميات من المخزون ويُمنع تجاوز المتاح. لا تتم أي معالجة دفع داخل الصفحة؛ تُسجَّل طريقة الدفع المختارة في الفاتورة المحلية فقط."}}, {"@type": "Question", "name": "كيف أطبع أو أصدّر النتائج؟", "acceptedAnswer": {"@type": "Answer", "text": "من تبويب «الطلبات والتصدير» اضغط «عرض الفاتورة» ثم «طباعة الفاتورة»، أو صدّر أرشيف الطلبات إلى CSV، أو نسخة كاملة إلى JSON، أو الفاتورة المعروضة إلى TXT. كل التصدير محلي داخل المتصفح."}}]}]}</script>
+   <meta property="og:image" content="https://mdm1.org/images/apps/apps-local-shop-cart-card.png">
+   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-local-shop-cart-card.png">
+   <meta name="twitter:card" content="summary_large_image">
+@@ -65,105 +97,118 @@
+   <div class="page-label">MDM1 · تطبيقات مجانية</div>
+   <h1 class="page-title">ShopStack</h1>
+ <p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">متجر إلكتروني مصغّر يعمل بالكامل داخل المتصفح</p>
+-  <p class="page-sub">تطبيق متجر إلكتروني مصغّر يعمل داخل المتصفح: أضف المنتجات بالصور والأسعار والأقسام، تصفّح الكتالوج، أدر سلة التسوق، وأتمم الشراء مع فاتورة قابلة للطباعة محفوظة محليًا.</p>
++  <p class="page-sub">كتالوج منتجات وسلة تسوق وخصومات وشحن وفواتير محلية قابلة للطباعة والتصدير، بلا خادم ولا معالجة دفع.</p>
+ </header>
+ <main class="page-content">
+ <div class="tool app"><div class="card"><div class="app" id="app" dir="rtl">
+-<p class="app-intro">هذا التطبيق متجر إلكتروني مصغّر يعمل بالكامل داخل المتصفح دون أي خادم أو اتصال بالإنترنت. يتيح لصاحب المتجر إضافة المنتجات مع صورها وأسعارها وأقسامها وكميات المخزون ونسب الخصم، ويمنح الزبون واجهة تصفّح للكتالوج مع بحث وتصفية حسب القسم وإضافة المنتجات إلى سلة التسوق. تُحفظ المنتجات والطلبات والسلة محليًا عبر localStorage داخل جهازك، وتُخصم الكميات من المخزون تلقائيًا بعد كل عملية شراء ناجحة. كما يوفّر التطبيق صفحة إتمام شراء تحسب المجموع الفرعي والخصومات وكود الخصم ورسوم الشحن، ثم تولّد فاتورة قابلة للطباعة مع أرشيف لكل الطلبات السابقة وحالات المخزون المنخفض.</p>
++<p class="app-intro">تطبيق متجر محلي يعمل داخل متصفحك دون خادم أو حساب أو معالجة دفع. أضف منتجاتك بصورها وأسعارها وأقسامها ومخزونها وخصوماتها، وتصفّح الكتالوج بالبحث والتصفية، ثم اجمع السلة وسجّل الطلب محليًا لتُخصم الكميات من المخزون وتُولَّد فاتورة قابلة للطباعة. تُحفظ المنتجات والطلبات والسلة في <span dir="ltr">localStorage</span> على جهازك وحده، ويمكنك تصدير أرشيف الطلبات إلى <span dir="ltr">CSV</span> أو نسخة كاملة إلى <span dir="ltr">JSON</span> أو الفاتورة المعروضة إلى <span dir="ltr">TXT</span>.</p>
++<p class="app-en" lang="en" dir="ltr">ShopStack is a browser-only shop demo: manage a product catalog, build a cart, apply discounts and shipping rules, record orders locally, and update stock. Nothing is uploaded and no payment is processed. Print the invoice or export orders as CSV, a full JSON snapshot, or the displayed invoice as TXT.</p>
+ 
+-<div class="row app-tabs">
+-<button id="tab-store" class="button on">تصفّح المتجر</button>
+-<button id="tab-cart" class="button sec">السلة والدفع <span id="cart-badge" class="badge">0</span></button>
+-<button id="tab-admin" class="button sec">إدارة المنتجات</button>
+-<button id="tab-orders" class="button sec">الطلبات</button>
++<div class="row app-tabs" role="tablist" aria-label="أقسام التطبيق / App sections">
++<button id="tab-store" type="button" class="button on" role="tab" aria-selected="true" aria-controls="panel-store">تصفّح المتجر <span class="en-sub">Browse store</span></button>
++<button id="tab-cart" type="button" class="button sec" role="tab" aria-selected="false" aria-controls="panel-cart">السلة والدفع <span id="cart-badge" class="badge">0</span> <span class="en-sub">Cart &amp; checkout</span></button>
++<button id="tab-admin" type="button" class="button sec" role="tab" aria-selected="false" aria-controls="panel-admin">إدارة المنتجات <span class="en-sub">Products</span></button>
++<button id="tab-orders" type="button" class="button sec" role="tab" aria-selected="false" aria-controls="panel-orders">الطلبات والتصدير <span class="en-sub">Orders &amp; export</span></button>
+ </div>
+ 
+-<section class="app-panel on" id="panel-store">
+-<h2>الكتالوج</h2>
++<section class="app-panel on" id="panel-store" role="tabpanel" aria-labelledby="tab-store">
++<h2>الكتالوج <span class="en-sub">Catalog</span></h2>
+ <div class="row">
+-<div><label for="cat-filter">تصفية حسب القسم</label><select id="cat-filter" class="select"><option value="">كل الأقسام</option></select></div>
+-<div><label for="cat-search">بحث باسم المنتج</label><input id="cat-search" class="input" type="text" placeholder="اكتب اسم المنتج..."></div>
++<div><label for="cat-filter">تصفية حسب القسم <span class="en-sub">Filter by category</span></label><select id="cat-filter" class="select"><option value="">كل الأقسام / All categories</option></select></div>
++<div><label for="cat-search">بحث بالاسم أو القسم <span class="en-sub">Search name or category</span></label><input id="cat-search" class="input" type="text" dir="auto" maxlength="80" placeholder="اكتب اسم المنتج أو القسم..."></div>
+ </div>
+-<p class="app-msg" id="shop-msg"></p>
++<p class="app-msg" id="shop-msg" aria-live="polite"></p>
+ <div class="app-grid" id="catalog"></div>
+ </section>
+ 
+-<section class="app-panel" id="panel-cart">
+-<h2>سلة التسوق وإتمام الشراء</h2>
++<section class="app-panel" id="panel-cart" role="tabpanel" aria-labelledby="tab-cart">
++<h2>سلة التسوق وتسجيل الطلب <span class="en-sub">Cart &amp; local checkout</span></h2>
+ <div id="cart-list"></div>
+-<p class="app-msg" id="cart-msg"></p>
++<p class="app-msg" id="cart-msg" aria-live="polite"></p>
++<div class="row">
++<div><label for="coupon-input">كود الخصم <span class="en-sub">Coupon code</span></label><input id="coupon-input" class="input" type="text" dir="ltr" maxlength="20" placeholder="SAVE10 أو GOLD20" autocomplete="off"></div>
++<div><label for="coupon-apply">تطبيق الكود <span class="en-sub">Apply / clear</span></label><button id="coupon-apply" type="button" class="button sec">تطبيق <span class="en-sub">Apply</span></button></div>
++</div>
+ <div class="row">
+-<div><label for="coupon-input">كود الخصم</label><input id="coupon-input" class="input" type="text" placeholder="SAVE10 أو GOLD20"></div>
+-<div><label for="coupon-apply">تطبيق الكود</label><button id="coupon-apply" class="button sec">تطبيق كود الخصم</button></div>
++<button id="coupon-clear" type="button" class="button sec">إلغاء كود الخصم <span class="en-sub">Remove coupon</span></button>
+ </div>
+ <div class="out">
+-<div class="app-sum"><span>المجموع الفرعي</span><b id="cart-sub">0.00 ر.س</b></div>
+-<div class="app-sum"><span>خصم المنتجات</span><b id="cart-proddisc">0.00 ر.س</b></div>
+-<div class="app-sum"><span>خصم الكود</span><b id="cart-coupon">0.00 ر.س</b></div>
+-<div class="app-sum"><span>رسوم الشحن</span><b id="cart-ship">0.00 ر.س</b></div>
++<div class="app-sum"><span>المجموع الفرعي <span class="en-sub">Subtotal</span></span><b id="cart-sub">0.00 ر.س</b></div>
++<div class="app-sum"><span>خصم المنتجات <span class="en-sub">Product discounts</span></span><b id="cart-proddisc">0.00 ر.س</b></div>
++<div class="app-sum"><span>خصم الكود <span class="en-sub">Coupon discount</span></span><b id="cart-coupon">0.00 ر.س</b></div>
++<div class="app-sum"><span>رسوم الشحن <span class="en-sub">Shipping</span></span><b id="cart-ship">0.00 ر.س</b></div>
+ <div class="divider"></div>
+-<div class="app-sum app-total"><span>الإجمالي المستحق</span><b class="big" id="cart-total">0.00 ر.س</b></div>
++<div class="app-sum app-total"><span>الإجمالي <span class="en-sub">Total</span></span><b class="big" id="cart-total">0.00 ر.س</b></div>
+ </div>
+-<h3>بيانات العميل</h3>
++<p class="app-hint" id="ship-hint" aria-live="polite"></p>
++<h3>بيانات الطلب <span class="en-sub">Order details</span></h3>
+ <div class="row">
+-<div><label for="co-name">الاسم الكامل</label><input id="co-name" class="input" type="text" placeholder="مثال: سارة العلي"></div>
+-<div><label for="co-phone">رقم الهاتف</label><input id="co-phone" class="input" type="text" placeholder="05xxxxxxxx"></div>
++<div><label for="co-name">الاسم <span class="en-sub">Full name</span></label><input id="co-name" class="input" type="text" dir="auto" maxlength="120" placeholder="مثال: سارة العلي" autocomplete="name"></div>
++<div><label for="co-phone">رقم الهاتف <span class="en-sub">Phone number</span></label><input id="co-phone" class="input" type="tel" dir="ltr" maxlength="20" placeholder="05xxxxxxxx" autocomplete="tel"></div>
+ </div>
+ <div class="row">
+-<div><label for="co-address">عنوان التوصيل</label><input id="co-address" class="input" type="text" placeholder="المدينة، الحي، الشارع"></div>
+-<div><label for="co-pay">طريقة الدفع</label><select id="co-pay" class="select"><option>الدفع عند الاستلام</option><option>تحويل بنكي</option><option>بطاقة مدى</option></select></div>
++<div><label for="co-address">عنوان التوصيل <span class="en-sub">Delivery address</span></label><input id="co-address" class="input" type="text" dir="auto" maxlength="240" placeholder="المدينة، الحي، الشارع"></div>
++<div><label for="co-pay">طريقة الدفع (للتسجيل فقط) <span class="en-sub">Payment method (record only)</span></label><select id="co-pay" class="select"><option value="الدفع عند الاستلام">الدفع عند الاستلام / Cash on delivery</option><option value="تحويل بنكي">تحويل بنكي / Bank transfer</option><option value="أخرى">أخرى / Other</option></select></div>
+ </div>
+-<div><label for="co-notes">ملاحظات إضافية</label><textarea id="co-notes" class="textarea" placeholder="أي تعليمات للتوصيل (اختياري)"></textarea></div>
++<div><label for="co-notes">ملاحظات إضافية <span class="en-sub">Notes (optional)</span></label><textarea id="co-notes" class="textarea" dir="auto" maxlength="300" placeholder="أي تعليمات للتوصيل (اختياري)"></textarea></div>
++<p class="app-hint">لا تتم أي عملية دفع داخل هذه الصفحة؛ تُسجَّل الطريقة المختارة في الفاتورة المحلية فقط. <span lang="en" dir="ltr">No payment is processed here; the selected method is recorded on the local invoice only.</span></p>
+ <div class="row">
+-<button id="co-submit" class="button">تأكيد الطلب وتوليد الفاتورة</button>
+-<button id="cart-clear" class="button sec">تفريغ السلة</button>
++<button id="co-submit" type="button" class="button">تسجيل الطلب محليًا وتوليد الفاتورة <span class="en-sub">Save order locally &amp; create invoice</span></button>
++<button id="cart-clear" type="button" class="button sec">تفريغ السلة <span class="en-sub">Clear cart</span></button>
+ </div>
+-<p class="app-msg" id="co-msg"></p>
++<p class="app-msg" id="co-msg" aria-live="polite"></p>
+ </section>
+ 
+-<section class="app-panel" id="panel-admin">
+-<h2>إضافة منتج جديد</h2>
++<section class="app-panel" id="panel-admin" role="tabpanel" aria-labelledby="tab-admin">
++<h2>إضافة منتج أو تعديله <span class="en-sub">Add / edit product</span></h2>
+ <div class="row">
+-<div><label for="pf-name">اسم المنتج</label><input id="pf-name" class="input" type="text" placeholder="مثال: حقيبة جلدية"></div>
+-<div><label for="pf-price">السعر (ر.س)</label><input id="pf-price" class="input" type="number" min="0" step="0.01" placeholder="0.00"></div>
++<div><label for="pf-name">اسم المنتج <span class="en-sub">Product name</span></label><input id="pf-name" class="input" type="text" dir="auto" maxlength="120" placeholder="مثال: حقيبة جلدية"></div>
++<div><label for="pf-price">السعر (ر.س) <span class="en-sub">Price (SAR)</span></label><input id="pf-price" class="input" type="number" min="0" max="99999999.99" step="0.01" inputmode="decimal" placeholder="0.00"></div>
+ </div>
+ <div class="row">
+-<div><label for="pf-cat">القسم</label><input id="pf-cat" class="input" type="text" placeholder="مثال: إلكترونيات"></div>
+-<div><label for="pf-stock">كمية المخزون</label><input id="pf-stock" class="input" type="number" min="0" step="1" placeholder="0"></div>
+-<div><label for="pf-disc">نسبة الخصم %</label><input id="pf-disc" class="input" type="number" min="0" max="90" step="1" placeholder="0"></div>
++<div><label for="pf-cat">القسم <span class="en-sub">Category</span></label><input id="pf-cat" class="input" type="text" dir="auto" maxlength="60" placeholder="مثال: إلكترونيات"></div>
++<div><label for="pf-stock">كمية المخزون <span class="en-sub">Stock quantity</span></label><input id="pf-stock" class="input" type="number" min="0" max="99999" step="1" inputmode="numeric" placeholder="0"></div>
++<div><label for="pf-disc">نسبة الخصم % <span class="en-sub">Discount %</span></label><input id="pf-disc" class="input" type="number" min="0" max="90" step="0.01" inputmode="decimal" placeholder="0"></div>
+ </div>
+ <div class="row">
+-<div><label for="pf-img">صورة المنتج</label><input id="pf-img" class="input" type="file" accept="image/*"></div>
++<div><label for="pf-img">صورة المنتج (حد أقصى 5 ميغابايت) <span class="en-sub">Product image (max 5 MB)</span></label><input id="pf-img" class="input" type="file" accept="image/*"></div>
+ <div id="pf-img-preview" class="app-preview"></div>
+ </div>
+ <div class="row">
+-<button id="pf-add" class="button">إضافة المنتج</button>
+-<button id="pf-cancel" class="button sec app-hidden">إلغاء التعديل</button>
++<button id="pf-add" type="button" class="button">إضافة المنتج <span class="en-sub">Add product</span></button>
++<button id="pf-cancel" type="button" class="button sec app-hidden">إلغاء التعديل <span class="en-sub">Cancel edit</span></button>
++<button id="pf-img-clear" type="button" class="button sec app-hidden">إزالة الصورة <span class="en-sub">Remove image</span></button>
+ </div>
+-<p class="app-msg" id="pf-msg"></p>
++<p class="app-msg" id="pf-msg" aria-live="polite"></p>
+ <div class="divider"></div>
+-<h2>منتجات المتجر</h2>
++<h2>منتجات المتجر <span class="en-sub">Stored products</span></h2>
+ <div class="row">
+-<button id="seed-btn" class="button sec">تعبئة بيانات تجريبية</button>
+-<button id="wipe-btn" class="button sec">حذف كل المنتجات</button>
++<button id="seed-btn" type="button" class="button sec">تعبئة بيانات تجريبية <span class="en-sub">Add sample products</span></button>
++<button id="wipe-btn" type="button" class="button sec">حذف كل المنتجات <span class="en-sub">Delete all products</span></button>
+ </div>
+ <div id="products-list"></div>
+ </section>
+ 
+-<section class="app-panel" id="panel-orders">
+-<h2>أرشيف الطلبات</h2>
++<section class="app-panel" id="panel-orders" role="tabpanel" aria-labelledby="tab-orders">
++<h2>أرشيف الطلبات والتصدير <span class="en-sub">Orders &amp; exports</span></h2>
++<div class="app-export">
++<button id="orders-csv" type="button" class="button sec">تصدير الطلبات CSV <span class="en-sub">Export orders CSV</span></button>
++<button id="orders-json" type="button" class="button sec">تصدير نسخة JSON <span class="en-sub">Export JSON snapshot</span></button>
++<button id="invoice-txt" type="button" class="button sec">تنزيل الفاتورة TXT <span class="en-sub">Download invoice TXT</span></button>
++</div>
++<p class="app-hint">ملف <span dir="ltr">CSV</span> بترميز <span dir="ltr">UTF-8</span> مع علامة BOM لفتحه في جداول البيانات، وملف <span dir="ltr">JSON</span> يحوي المنتجات والطلبات والسلة بنفس بنية التخزين المحلي. <span lang="en" dir="ltr">CSV uses UTF-8 with BOM for spreadsheets; the JSON snapshot keeps the same local data structure.</span></p>
+ <div class="row">
+-<button id="orders-clear" class="button sec">حذف كل الطلبات</button>
++<button id="orders-clear" type="button" class="button sec">حذف كل الطلبات <span class="en-sub">Delete all orders</span></button>
+ </div>
+-<p class="app-msg" id="orders-msg"></p>
++<p class="app-msg" id="orders-msg" aria-live="polite"></p>
+ <div id="orders-list"></div>
+ <div class="divider"></div>
+ <div class="row">
+-<button id="invoice-print" class="button">طباعة الفاتورة المعروضة</button>
++<button id="invoice-print" type="button" class="button">طباعة الفاتورة المعروضة <span class="en-sub">Print shown invoice</span></button>
+ </div>
+-<div id="invoice-box"></div>
++<div id="invoice-box" aria-live="polite"></div>
+ </section>
+-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>أين تُحفظ المنتجات والطلبات والسلة؟</h3><p>تُحفظ جميعها داخل متصفحك عبر localStorage، فلا تُرسل إلى أي خادم ولا تحتاج اتصالًا بالإنترنت، وتبقى متاحة عند إعادة فتح الصفحة على الجهاز نفسه.</p><h3>كيف أضيف منتجًا بصورة؟</h3><p>انتقل إلى تبويب «إدارة المنتجات»، ثم أدخل الاسم والسعر والقسم والمخزون ونسبة الخصم، واختر صورة فيتم تصغيرها ومعالجتها داخل المتصفح قبل حفظها مع المنتج.</p><h3>ما أكواد الخصم المتاحة وكيف تعمل؟</h3><p>عند إتمام الشراء أدخل الكود SAVE10 لخصم 10% أو GOLD20 لخصم 20%؛ يُطبّق الخصم على المجموع بعد خصومات المنتجات، ويُضاف الشحن 25 ر.س تلقائيًا ويتحول إلى مجاني عند تجاوز 500 ر.س.</p><h3>هل ينقص المخزون بعد البيع؟</h3><p>نعم، عند تأكيد الطلب تُخصم كميات المنتجات من المخزون مباشرة، ويمنع التطبيق إضافة كمية أكبر من المتاح ويُظهر تنبيهًا واضحًا عند نقص المخزون.</p><h3>كيف أطبع الفاتورة؟</h3><p>افتح تبويب «الطلبات»، اضغط «عرض الفاتورة» لأي طلب، ثم اضغط «طباعة الفاتورة المعروضة»؛ تُطبع الفاتورة وحدها دون بقية عناصر الصفحة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
++</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة <span class="en-sub">Frequently asked questions</span></h2><h3>أين تُحفظ المنتجات والطلبات والسلة؟</h3><p>تُحفظ جميعها داخل متصفحك عبر <span dir="ltr">localStorage</span>، فلا تُرسل إلى أي خادم ولا تحتاج اتصالًا بالإنترنت، وتبقى متاحة عند إعادة فتح الصفحة على الجهاز نفسه. يمكنك تصدير نسخة <span dir="ltr">JSON</span> أو <span dir="ltr">CSV</span> من تبويب «الطلبات والتصدير».</p><h3>كيف أضيف منتجًا بصورة؟</h3><p>انتقل إلى تبويب «إدارة المنتجات»، ثم أدخل الاسم والسعر والقسم والمخزون ونسبة الخصم، واختر صورة لا يتجاوز حجمها 5 ميغابايت فيتم تصغيرها إلى 320 بكسل داخل المتصفح قبل حفظها مع المنتج.</p><h3>ما أكواد الخصم المتاحة وكيف تعمل؟</h3><p>أدخل الكود <span dir="ltr">SAVE10</span> لخصم 10% أو <span dir="ltr">GOLD20</span> لخصم 20%؛ يُطبّق الخصم على المجموع بعد خصومات المنتجات، ويُضاف الشحن 25 ر.س ويصبح مجانيًا عند 500 ر.س فأكثر بعد الخصومات.</p><h3>هل ينقص المخزون وهل تتم معالجة دفع؟</h3><p>عند تسجيل الطلب محليًا تُخصم الكميات من المخزون ويُمنع تجاوز المتاح. لا تتم أي معالجة دفع داخل الصفحة؛ تُسجَّل طريقة الدفع المختارة في الفاتورة المحلية فقط.</p><h3>كيف أطبع أو أصدّر النتائج؟</h3><p>من تبويب «الطلبات والتصدير» اضغط «عرض الفاتورة» ثم «طباعة الفاتورة»، أو صدّر أرشيف الطلبات إلى <span dir="ltr">CSV</span>، أو نسخة كاملة إلى <span dir="ltr">JSON</span>، أو الفاتورة المعروضة إلى <span dir="ltr">TXT</span>. كل التصدير محلي داخل المتصفح.</p><div lang="en" dir="ltr" style="margin-top:1.5rem;border-top:1px solid rgba(201,168,76,.25);padding-top:1rem"><h3 style="color:var(--gold-bright)">English quick answers</h3><p><b>Where is data stored?</b> In your browser's localStorage only. No server, no account, no network requests. Export a JSON snapshot or orders CSV from the Orders &amp; export tab.</p><p><b>How do I add a product with an image?</b> Use the Products tab. Enter name, price, category, stock and discount, then pick an image up to 5 MB; it is resized to 320 px locally before saving.</p><p><b>What coupons and shipping rules apply?</b> SAVE10 takes 10% and GOLD20 takes 20% off the total after product discounts. Shipping is 25 SAR, and free at 500 SAR or more after discounts.</p><p><b>Is stock reduced? Is payment processed?</b> Stock is reduced when you record a local order and quantities cannot exceed stock. No payment is processed; the chosen method is only written on the local invoice.</p><p><b>How do I print or export?</b> Open a displayed invoice to print it, or export orders CSV, a full JSON snapshot, or the displayed invoice as TXT. All files are generated locally.</p></div></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+ </main>
+ <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="storefront-basket-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة متجر إلكتروني متعدد البائعين مع سلة تسوق وإدارة مخزون</a><span style="opacity:.75"> — تطبيق ويب كامل يعمل في المتصفح لتجربة إنشاء كتالوج منتجات متعددة البائعين، ضبط أسعار الجملة والخصومات…</span></li><li style="margin:.5rem 0"><a href="offline-secure-workspace.html" style="color:var(--gold-bright);font-weight:700">مساحة عمل محلية مغلقة للاستدلال والوثائق</a><span style="opacity:.75"> — مساحة عمل تعمل بالكامل داخل متصفحك دون اتصال بالشبكة، لتخزين الوثائق والمحادثات في localStorage، مع مساعد…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li><li style="margin:.5rem 0"><a href="seo-atlas-local.html" style="color:var(--gold-bright);font-weight:700">منصة SEO محلية للكلمات والتدقيق والروابط</a><span style="opacity:.75"> — حلّل الكلمات المفتاحية، جمّعها حسب النية والتشابه، قارن المنافسين، افحص الصفحات، وقيّم جاهزية المحتوى مع حفظ…</span></li><li style="margin:.5rem 0"><a href="usage-invoice-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة العدّادات والتسعير مع فواتير محلية</a><span style="opacity:.75"> — تطبيق ويب RTL لحساب واستخدام العدّادات مثل التقارير والعملاء واستدعاءات API، إنشاء خطط أسعار، توليد فواتير…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+ <footer class="page-footer">✦ MDM1 · 2026-10-11 ✦</footer>
+@@ -173,9 +218,13 @@
+ "use strict";
+ var LS={P:"mini_store_products_v1",O:"mini_store_orders_v1",C:"mini_store_cart_v1"};
+ var COUPONS={SAVE10:0.10,GOLD20:0.20};
+-var products=[],orders=[],cart=[],coupon=0,couponCode="",editId=null,pendingImage="";
++var SHIP=25,FREE=500,MAX_IMG=5*1024*1024;
++var products=[],orders=[],cart=[],coupon=0,couponCode="",editId=null,pendingImage="",shownOrder=null;
+ function $(id){return document.getElementById(id);}
+ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
++function round2(n){return Math.round((Number(n)||0)*100)/100;}
++function money(n){return round2(n).toFixed(2)+" ر.س";}
++function str(v,max){return String(v==null?"":v).trim().slice(0,max);}
+ function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
+ function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true;}catch(e){return false;}}
+ function saveProducts(){return store(LS.P,products);}
+@@ -183,29 +232,95 @@
+ function saveCart(){return store(LS.C,cart);}
+ function find(id){for(var i=0;i<products.length;i++){if(products[i].id===id){return products[i];}}return null;}
+ function findOrder(id){for(var i=0;i<orders.length;i++){if(orders[i].id===id){return orders[i];}}return null;}
+-function money(n){n=Math.round((n||0)*100)/100;return n.toFixed(2)+" ر.س";}
+-function msg(id,t,err){var el=$(id);if(!el){return;}el.textContent=t;el.className="app-msg"+(err?" err":"");}
++function cartQty(id){for(var i=0;i<cart.length;i++){if(cart[i].id===id){return cart[i].qty;}}return 0;}
++function okImg(s){return typeof s==="string"&&s.length<1500000&&/^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);}
++function msg(id,ar,en,err){var el=$(id);if(!el){return;}el.textContent=ar+" / "+en;el.className="app-msg"+(err?" err":"");}
++function cleanProduct(p){
++if(!p||typeof p!=="object"){return null;}
++var id=str(p.id,60),name=str(p.name,120);
++if(!id||!name){return null;}
++var price=Number(p.price),stock=Number(p.stock),disc=Number(p.disc||0);
++return {id:id,name:name,price:isFinite(price)&&price>=0?round2(Math.min(price,99999999.99)):0,cat:str(p.cat,60)||"عام",stock:isFinite(stock)&&stock>=0?Math.floor(Math.min(stock,99999)):0,disc:isFinite(disc)&&disc>=0?Math.min(90,round2(disc)):0,img:okImg(p.img)?p.img:""};
++}
++function cleanOrder(o){
++if(!o||typeof o!=="object"){return null;}
++var id=str(o.id,60);
++if(!id||!Array.isArray(o.items)){return null;}
++var c=o.customer||{},items=[];
++o.items.forEach(function(it){
++if(!it||typeof it!=="object"){return;}
++var name=str(it.name,120),qty=Math.floor(Number(it.qty));
++if(!name||!isFinite(qty)||qty<=0){return;}
++items.push({id:str(it.id,60),name:name,qty:qty,price:isFinite(Number(it.price))?round2(Math.max(0,Number(it.price))):0,disc:isFinite(Number(it.disc))?Math.min(90,Math.max(0,Number(it.disc))):0,line:isFinite(Number(it.line))?round2(Math.max(0,Number(it.line))):0});
++});
++if(!items.length){return null;}
++function m(v){return isFinite(Number(v))?round2(Math.max(0,Number(v))):0;}
++return {id:id,date:str(o.date,80),customer:{name:str(c.name,120),phone:str(c.phone,40),address:str(c.address,240),pay:str(c.pay,60),notes:str(c.notes,300)},items:items,sub:m(o.sub),disc:m(o.disc),coupon:m(o.coupon),couponCode:str(o.couponCode,20),shipping:m(o.shipping),total:m(o.total)};
++}
++function cleanCart(list,clamp){
++if(!Array.isArray(list)){return {list:[],changed:true};}
++var seen={},out=[],changed=false;
++list.forEach(function(l){
++if(!l||typeof l!=="object"){changed=true;return;}
++var id=str(l.id,60),qty=Math.floor(Number(l.qty)),p=find(id);
++if(!id||!isFinite(qty)||qty<=0||seen[id]||!p){changed=true;return;}
++seen[id]=1;
++if(clamp&&qty>p.stock){qty=p.stock;changed=true;}
++if(qty>0){out.push({id:id,qty:Math.min(qty,99999)});}
++});
++return {list:out,changed:changed};
++}
++function parseMoney(v){var s=String(v==null?"":v).trim();if(!/^\d{1,8}(\.\d{1,2})?$/.test(s)){return NaN;}return Number(s);}
++function parseCount(v){var s=String(v==null?"":v).trim();if(!/^\d{1,5}$/.test(s)){return NaN;}return Number(s);}
++function parseDisc(v){var s=String(v==null?"":v).trim();if(s===""){return 0;}if(!/^\d{1,2}(\.\d{1,2})?$/.test(s)){return NaN;}var n=Number(s);return n<=90?n:NaN;}
++function parsePhone(v){var s=str(v,40),d=s.replace(/[^0-9]/g,"");return /^[0-9+\-\s]{7,20}$/.test(s)&&d.length>=7&&d.length<=15;}
++function downloadText(text,name,mime){
++try{
++var blob=new Blob([text],{type:mime});
++var url=URL.createObjectURL(blob);
++var a=document.createElement("a");
++a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
++setTimeout(function(){URL.revokeObjectURL(url);},1000);
++return true;
++}catch(e){return false;}
++}
++function csvCell(v){
++var s=String(v==null?"":v);
++if(/^[=+\-@\t\r]/.test(s)&&!/^-?\d+(\.\d+)?$/.test(s)){s="'"+s;}
++return '"'+s.replace(/"/g,'""')+'"';
++}
++function csvRow(a){return a.map(csvCell).join(",");}
+ function switchTab(n){
+ ["store","cart","admin","orders"].forEach(function(k){
+-$("panel-"+k).className="app-panel"+(k===n?" on":"");
+-$("tab-"+k).className="button"+(k===n?" on":" sec");
++var on=k===n;
++$("panel-"+k).className="app-panel"+(on?" on":"");
++$("panel-"+k).hidden=!on;
++$("tab-"+k).className="button"+(on?" on":" sec");
++$("tab-"+k).setAttribute("aria-selected",on?"true":"false");
+ });
+ }
+ 
+ function resizeImage(file,max,cb){
+-if(!file){cb(null,"لم يتم اختيار صورة.");return;}
+-if(file.type.indexOf("image/")!==0){cb(null,"صيغة الملف غير مدعومة، اختر صورة.");return;}
++if(!file){cb(null,"لم تُختر صورة.","No image selected.");return;}
++if(file.type.indexOf("image/")!==0){cb(null,"صيغة الملف غير مدعومة، اختر صورة.","Unsupported file type; choose an image.");return;}
++if(file.size>MAX_IMG){cb(null,"حجم الصورة يتجاوز 5 ميغابايت.","Image exceeds 5 MB.");return;}
+ var r=new FileReader();
+-r.onerror=function(){cb(null,"تعذّر قراءة ملف الصورة.");};
++r.onerror=function(){cb(null,"تعذّر قراءة ملف الصورة.","Could not read the image file.");};
+ r.onload=function(){
+ var im=new Image();
+-im.onerror=function(){cb(null,"تعذّر تحميل الصورة المختارة.");};
++im.onerror=function(){cb(null,"تعذّر تحميل الصورة المختارة.","Could not load the selected image.");};
+ im.onload=function(){
+ var w=im.width,h=im.height,s=Math.min(1,max/Math.max(w||1,h||1));
+ var c=document.createElement("canvas");
+ c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+-var x=c.getContext("2d");x.drawImage(im,0,0,c.width,c.height);
+-try{cb(c.toDataURL("image/jpeg",0.72));}catch(e){cb(null,"تعذّر معالجة الصورة.");}
++var x=c.getContext("2d");
++x.fillStyle="#ffffff";x.fillRect(0,0,c.width,c.height);
++x.drawImage(im,0,0,c.width,c.height);
++try{
++var url=c.toDataURL("image/jpeg",0.72);
++if(!okImg(url)){cb(null,"الصورة الناتجة كبيرة جدًا، جرّب صورة أصغر.","Processed image is too large; try a smaller one.");return;}
++cb(url,"","");
++}catch(e){cb(null,"تعذّر معالجة الصورة.","Could not process the image.");}
+ };
+ im.src=r.result;
+ };
+@@ -220,76 +335,78 @@
+ pd+=p.price*l.qty*(p.disc||0)/100;
+ items+=l.qty;
+ });
+-var after=sub-pd;
+-var cv=after*coupon;
+-var afterCoupon=after-cv;
+-var ship=afterCoupon>0?(afterCoupon>=500?0:25):0;
+-return {sub:sub,pd:pd,cv:cv,ship:ship,items:items,total:afterCoupon+ship};
++sub=round2(sub);pd=round2(pd);
++var after=round2(sub-pd);
++var cv=round2(after*coupon);
++var afterCoupon=round2(after-cv);
++var ship=afterCoupon>0?(afterCoupon>=FREE?0:SHIP):0;
++return {sub:sub,pd:pd,cv:cv,ship:ship,items:items,afterCoupon:afterCoupon,total:round2(afterCoupon+ship)};
+ }
+ 
+ function addToCart(id){
+ var p=find(id);if(!p){return;}
+-if(p.stock<=0){msg("shop-msg","هذا المنتج نفد من المخزون حاليًا.",1);return;}
++if(p.stock<=0){msg("shop-msg","«"+p.name+"» نفد من المخزون.","\""+p.name+"\" is out of stock.",1);return;}
+ var line=null;
+ for(var i=0;i<cart.length;i++){if(cart[i].id===id){line=cart[i];}}
++if(line&&line.qty+1>p.stock){msg("shop-msg","الكمية المتاحة من «"+p.name+"» هي "+p.stock+" فقط.","Only "+p.stock+" available of "+p.name+".",1);return;}
+ if(!line){line={id:id,qty:0};cart.push(line);}
+-if(line.qty+1>p.stock){msg("shop-msg","الكمية المتاحة من «"+p.name+"» هي "+p.stock+" فقط.",1);return;}
+ line.qty++;
+ saveCart();renderCatalog();renderCart();
+-msg("shop-msg","تمت إضافة «"+p.name+"» إلى السلة.");
++msg("shop-msg","أُضيف «"+p.name+"» إلى السلة.","Added "+p.name+" to the cart.");
+ }
+ 
+ function renderCatalog(){
+ var sel=$("cat-filter"),cur=sel.value,q=($("cat-search").value||"").trim().toLowerCase();
+ var cats=[];
+ products.forEach(function(p){if(cats.indexOf(p.cat)<0){cats.push(p.cat);}});
+-sel.innerHTML='<option value="">كل الأقسام</option>'+cats.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
++sel.innerHTML='<option value="">كل الأقسام / All categories</option>'+cats.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>';}).join("");
+ sel.value=cats.indexOf(cur)>=0?cur:"";
+ var list=products.filter(function(p){
+-return (!sel.value||p.cat===sel.value)&&(!q||p.name.toLowerCase().indexOf(q)>=0);
++return (!sel.value||p.cat===sel.value)&&(!q||p.name.toLowerCase().indexOf(q)>=0||p.cat.toLowerCase().indexOf(q)>=0);
+ });
+ var box=$("catalog");
+ if(!list.length){
+-box.innerHTML='<p class="app-msg">لا توجد منتجات مطابقة حاليًا. أضف منتجات من تبويب «إدارة المنتجات» أو استخدم زر «تعبئة بيانات تجريبية».</p>';
++box.innerHTML='<p class="app-msg">لا توجد منتجات مطابقة حاليًا. أضف منتجات من تبويب «إدارة المنتجات» أو استخدم «تعبئة بيانات تجريبية». / No matching products. Add products in the Products tab or load sample data.</p>';
+ return;
+ }
+ box.innerHTML=list.map(function(p){
+-var net=p.price*(1-(p.disc||0)/100);
+-var img=p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">لا توجد صورة</div>';
++var net=round2(p.price*(1-(p.disc||0)/100));
++var img=okImg(p.img)?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">لا توجد صورة <span class="en-sub">No image</span></div>';
+ var priceHtml=p.disc>0?'<div class="app-price">'+esc(money(net))+' <span class="app-old">'+esc(money(p.price))+'</span> <span class="badge">-'+esc(p.disc)+'%</span></div>':'<div class="app-price">'+esc(money(p.price))+'</div>';
+-var stockHtml=p.stock<=0?'<span class="badge">نفد المخزون</span>':(p.stock<=3?'<span class="badge">آخر '+esc(p.stock)+' قطع</span>':'<span class="badge">متوفر: '+esc(p.stock)+'</span>');
+-var btn=p.stock<=0?'<button class="button" id="add-'+esc(p.id)+'" data-add="'+esc(p.id)+'" disabled>نفد المخزون</button>':'<button class="button" id="add-'+esc(p.id)+'" data-add="'+esc(p.id)+'">أضف إلى السلة</button>';
++var stockHtml=p.stock<=0?'<span class="badge badge-red">نفد المخزون <span class="en-sub">Out of stock</span></span>':(p.stock<=3?'<span class="badge badge-gold">آخر '+esc(p.stock)+' قطع <span class="en-sub">Only '+esc(p.stock)+' left</span></span>':'<span class="badge badge-green">متوفر: '+esc(p.stock)+' <span class="en-sub">In stock</span></span>');
++var btn=p.stock<=0?'<button type="button" class="button" data-add="'+esc(p.id)+'" disabled>نفد المخزون <span class="en-sub">Out of stock</span></button>':'<button type="button" class="button" data-add="'+esc(p.id)+'">أضف إلى السلة <span class="en-sub">Add to cart</span></button>';
+ return '<div class="app-prod">'+img+'<div class="app-pbody"><div><b>'+esc(p.name)+'</b></div><div><span class="badge">'+esc(p.cat)+'</span></div>'+priceHtml+stockHtml+btn+'</div></div>';
+ }).join("");
+ }
+ 
+ function renderAdmin(){
+ var box=$("products-list");
+-if(!products.length){box.innerHTML='<p class="app-msg">لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه.</p>';return;}
++if(!products.length){box.innerHTML='<p class="app-msg">لا توجد منتجات بعد. أضف أول منتج من النموذج أعلاه. / No products yet. Add one using the form above.</p>';return;}
+ box.innerHTML=products.map(function(p){
+-var net=p.price*(1-(p.disc||0)/100);
+-var img=p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">-</div>';
+-var low=p.stock<=3?' <span class="badge">مخزون منخفض</span>':"";
++var net=round2(p.price*(1-(p.disc||0)/100));
++var img=okImg(p.img)?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">-</div>';
++var low=p.stock<=3?' <span class="badge badge-gold">مخزون منخفض <span class="en-sub">Low stock</span></span>':"";
+ return '<div class="app-item">'+img+'<div class="app-grow"><div><b>'+esc(p.name)+'</b> <span class="badge">'+esc(p.cat)+'</span></div>'+
+ '<div>السعر: '+esc(money(p.price))+' • بعد الخصم: '+esc(money(net))+(p.disc>0?" ("+esc(p.disc)+"%)":"")+'</div>'+
+ '<div>المخزون: '+esc(p.stock)+low+'</div></div>'+
+-'<button class="button sec" id="edit-'+esc(p.id)+'" data-edit="'+esc(p.id)+'">تعديل</button>'+
+-'<button class="button sec" id="del-'+esc(p.id)+'" data-del="'+esc(p.id)+'">حذف</button></div>';
++'<div class="app-actions"><button type="button" class="button sec" data-edit="'+esc(p.id)+'">تعديل <span class="en-sub">Edit</span></button>'+
++'<button type="button" class="button sec" data-del="'+esc(p.id)+'">حذف <span class="en-sub">Delete</span></button></div></div>';
+ }).join("");
+ }
+ 
+ function renderCart(){
+ var box=$("cart-list"),t=totals();
+ if(!cart.length){
+-box.innerHTML='<p class="app-msg">سلتك فارغة حاليًا. انتقل إلى تبويب «تصفّح المتجر» وأضف منتجات.</p>';
++box.innerHTML='<p class="app-msg">سلتك فارغة حاليًا. انتقل إلى تبويب «تصفّح المتجر» وأضف منتجات. / Your cart is empty. Browse the store to add products.</p>';
+ }else{
+ box.innerHTML=cart.map(function(l){
+ var p=find(l.id);if(!p){return "";}
+-var line=p.price*l.qty*(1-(p.disc||0)/100);
+-var img=p.img?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">-</div>';
+-return '<div class="app-item">'+img+'<div class="app-grow"><div><b>'+esc(p.name)+'</b></div><div class="app-price">'+esc(money(line))+'</div><div>الكمية المتاحة: '+esc(p.stock)+'</div></div>'+
+-'<div class="app-qty"><button class="button sec" id="dec-'+esc(l.id)+'" data-dec="'+esc(l.id)+'">−</button><span>'+esc(l.qty)+'</span><button class="button sec" id="inc-'+esc(l.id)+'" data-inc="'+esc(l.id)+'">+</button></div>'+
+-'<button class="button sec" id="rem-'+esc(l.id)+'" data-rem="'+esc(l.id)+'">حذف</button></div>';
++var unit=round2(p.price*(1-(p.disc||0)/100));
++var line=round2(unit*l.qty);
++var img=okImg(p.img)?'<img src="'+esc(p.img)+'" alt="'+esc(p.name)+'">':'<div class="app-ph">-</div>';
++return '<div class="app-item">'+img+'<div class="app-grow"><div><b>'+esc(p.name)+'</b></div><div class="app-price">'+esc(money(line))+'</div><div>'+esc(money(unit))+' × '+esc(l.qty)+' <span class="en-sub">Unit × qty</span> · '+esc(p.stock)+' <span class="en-sub">available</span></div></div>'+
++'<div class="app-actions"><div class="app-qty"><button type="button" class="button sec" data-dec="'+esc(l.id)+'" aria-label="إنقاص كمية '+esc(p.name)+' / Decrease quantity of '+esc(p.name)+'">−</button><span>'+esc(l.qty)+'</span><button type="button" class="button sec" data-inc="'+esc(l.id)+'" aria-label="زيادة كمية '+esc(p.name)+' / Increase quantity of '+esc(p.name)+'">+</button></div>'+
++'<button type="button" class="button sec" data-rem="'+esc(l.id)+'">حذف <span class="en-sub">Remove</span></button></div></div>';
+ }).join("");
+ }
+ $("cart-sub").textContent=money(t.sub);
+@@ -298,39 +415,44 @@
+ $("cart-ship").textContent=money(t.ship);
+ $("cart-total").textContent=money(t.total);
+ $("cart-badge").textContent=t.items;
++var hint=$("ship-hint");
++if(t.items===0){hint.textContent="الشحن 25 ر.س، ويصبح مجانيًا عند 500 ر.س فأكثر بعد الخصومات. / Shipping is 25 SAR, free at 500 SAR or more after discounts.";}
++else if(t.ship===SHIP){hint.textContent="أضف "+round2(FREE-t.afterCoupon).toFixed(2)+" ر.س للشحن المجاني. / Add "+round2(FREE-t.afterCoupon).toFixed(2)+" SAR for free shipping.";}
++else{hint.textContent="الشحن مجاني لهذا الطلب. / Shipping is free for this order.";}
+ }
+ 
+ function renderOrders(){
+ var box=$("orders-list");
+-if(!orders.length){box.innerHTML='<p class="app-msg">لا توجد طلبات محفوظة حتى الآن. أتمم عملية شراء ليظهر الطلب هنا.</p>';return;}
++if(!orders.length){box.innerHTML='<p class="app-msg">لا توجد طلبات محفوظة حتى الآن. سجّل طلبًا محليًا ليظهر هنا. / No saved orders yet. Record a local order to see it here.</p>';return;}
+ box.innerHTML=orders.map(function(o){
+ var qty=o.items.reduce(function(s,i){return s+i.qty;},0);
+-return '<div class="app-item"><div class="app-grow"><div><b>'+esc(o.id)+'</b> <span class="badge">مكتمل</span></div>'+
++return '<div class="app-item"><div class="app-grow"><div><b>'+esc(o.id)+'</b> <span class="badge badge-green">محفوظ محليًا <span class="en-sub">Local</span></span></div>'+
+ '<div>'+esc(o.date)+' — العميل: '+esc(o.customer.name)+'</div>'+
+-'<div>عدد القطع: '+qty+' • الإجمالي: '+money(o.total)+' • الدفع: '+esc(o.customer.pay)+'</div></div>'+
+-'<button class="button sec" id="inv-'+esc(o.id)+'" data-inv="'+esc(o.id)+'">عرض الفاتورة</button></div>';
++'<div>عدد القطع: '+qty+' • الإجمالي: '+esc(money(o.total))+' • الدفع: '+esc(o.customer.pay)+'</div></div>'+
++'<div class="app-actions"><button type="button" class="button sec" data-inv="'+esc(o.id)+'">عرض الفاتورة <span class="en-sub">View invoice</span></button></div></div>';
+ }).join("");
+ }
+ 
+ function renderInvoice(o){
+ if(!o){return;}
++shownOrder=o;
+ var rows=o.items.map(function(it){
+-return '<tr><td>'+esc(it.name)+'</td><td>'+it.qty+'</td><td>'+money(it.price)+'</td><td>'+money(it.line)+'</td></tr>';
++return '<tr><td>'+esc(it.name)+'</td><td>'+esc(it.qty)+'</td><td>'+esc(money(it.price))+'</td><td>'+esc(money(it.line))+'</td></tr>';
+ }).join("");
+ $("invoice-box").innerHTML='<div class="app-invoice" id="invoice-doc">'+
+-'<h3>فاتورة رقم '+esc(o.id)+'</h3>'+
+-'<p>التاريخ: '+esc(o.date)+'</p>'+
+-'<p>العميل: '+esc(o.customer.name)+' — الهاتف: '+esc(o.customer.phone)+'</p>'+
+-'<p>عنوان التوصيل: '+esc(o.customer.address)+'</p>'+
+-'<p>طريقة الدفع: '+esc(o.customer.pay)+(o.customer.notes?' — ملاحظات: '+esc(o.customer.notes):"")+'</p>'+
+-'<table><thead><tr><th>المنتج</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+-'<div class="app-sum"><span>المجموع الفرعي</span><b>'+money(o.sub)+'</b></div>'+
+-'<div class="app-sum"><span>خصم المنتجات</span><b>'+money(o.disc)+'</b></div>'+
+-'<div class="app-sum"><span>خصم الكود</span><b>'+money(o.coupon)+(o.couponCode?" ("+esc(o.couponCode)+")":"")+'</b></div>'+
+-'<div class="app-sum"><span>رسوم الشحن</span><b>'+money(o.shipping)+'</b></div>'+
++'<h3>فاتورة رقم '+esc(o.id)+' <span class="en-sub">Invoice</span></h3>'+
++'<p>التاريخ / Date: '+esc(o.date)+'</p>'+
++'<p>العميل / Customer: '+esc(o.customer.name)+' — الهاتف / Phone: '+esc(o.customer.phone)+'</p>'+
++'<p>عنوان التوصيل / Delivery address: '+esc(o.customer.address)+'</p>'+
++'<p>طريقة الدفع / Payment method: '+esc(o.customer.pay)+(o.customer.notes?' — ملاحظات / Notes: '+esc(o.customer.notes):"")+'</p>'+
++'<div class="app-table-wrap"><table><thead><tr><th>المنتج <span class="en-sub">Item</span></th><th>الكمية <span class="en-sub">Qty</span></th><th>السعر <span class="en-sub">Price</span></th><th>الإجمالي <span class="en-sub">Line total</span></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
++'<div class="app-sum"><span>المجموع الفرعي <span class="en-sub">Subtotal</span></span><b>'+esc(money(o.sub))+'</b></div>'+
++'<div class="app-sum"><span>خصم المنتجات <span class="en-sub">Product discounts</span></span><b>'+esc(money(o.disc))+'</b></div>'+
++'<div class="app-sum"><span>خصم الكود <span class="en-sub">Coupon discount</span>'+(o.couponCode?' ('+esc(o.couponCode)+')':"")+'</span><b>'+esc(money(o.coupon))+'</b></div>'+
++'<div class="app-sum"><span>رسوم الشحن <span class="en-sub">Shipping</span></span><b>'+esc(money(o.shipping))+'</b></div>'+
+ '<div class="divider"></div>'+
+-'<div class="app-sum app-total"><span>الإجمالي المستحق</span><b>'+money(o.total)+'</b></div>'+
+-'<p>شكرًا لتسوقكم معنا، يمكنك طباعة هذه الفاتورة للاحتفاظ بها.</p>'+
++'<div class="app-sum app-total"><span>الإجمالي <span class="en-sub">Total</span></span><b>'+esc(money(o.total))+'</b></div>'+
++'<p class="app-hint">فاتورة محلية منشأة داخل المتصفح؛ لا تتضمن عملية دفع. / Local invoice created in the browser; no payment was processed.</p>'+
+ '</div>';
+ }
+ 
+@@ -338,8 +460,47 @@
+ editId=null;pendingImage="";
+ $("pf-name").value="";$("pf-price").value="";$("pf-cat").value="";$("pf-stock").value="";$("pf-disc").value="";$("pf-img").value="";
+ $("pf-img-preview").innerHTML="";
+-$("pf-add").textContent="إضافة المنتج";
++$("pf-add").innerHTML='إضافة المنتج <span class="en-sub">Add product</span>';
+ $("pf-cancel").className="button sec app-hidden";
++$("pf-img-clear").className="button sec app-hidden";
++}
++function newOrderId(){
++var id,tries=0;
++do{id="INV-"+Date.now().toString(36).toUpperCase()+"-"+Math.floor(Math.random()*900+100);tries++;}while(findOrder(id)&&tries<20);
++return id;
++}
++function restoreStock(list){list.forEach(function(x){x.p.stock+=x.qty;});}
++function exportOrdersCsv(){
++if(!orders.length){msg("orders-msg","لا توجد طلبات لتصديرها.","No orders to export.",1);return;}
++var head=["Invoice ID","Date","Customer","Phone","Address","Payment","Item count","Subtotal SAR","Product discount SAR","Coupon","Coupon discount SAR","Shipping SAR","Total SAR","Notes"];
++var rows=orders.map(function(o){
++return [o.id,o.date,o.customer.name,o.customer.phone,o.customer.address,o.customer.pay,o.items.reduce(function(s,i){return s+i.qty;},0),o.sub.toFixed(2),o.disc.toFixed(2),o.couponCode,o.coupon.toFixed(2),o.shipping.toFixed(2),o.total.toFixed(2),o.customer.notes];
++});
++var text="\uFEFF"+[csvRow(head)].concat(rows.map(csvRow)).join("\r\n");
++var ok=downloadText(text,"shopstack-orders.csv","text/csv;charset=utf-8");
++msg("orders-msg",ok?"تم تصدير "+orders.length+" طلبًا إلى shopstack-orders.csv.":"تعذّر تنزيل ملف CSV في هذا المتصفح.",ok?"Exported "+orders.length+" order(s) to shopstack-orders.csv.":"Could not download the CSV file.",!ok);
++}
++function exportBackupJson(){
++var payload={version:1,exportedAt:new Date().toISOString(),products:products,orders:orders,cart:cart};
++var ok=downloadText(JSON.stringify(payload,null,2),"shopstack-snapshot.json","application/json;charset=utf-8");
++msg("orders-msg",ok?"تم تصدير نسخة المنتجات والطلبات والسلة إلى shopstack-snapshot.json.":"تعذّر تنزيل ملف JSON في هذا المتصفح.",ok?"Exported products, orders and cart to shopstack-snapshot.json.":"Could not download the JSON file.",!ok);
++}
++function exportInvoiceTxt(){
++if(!shownOrder){msg("orders-msg","اعرض فاتورة أولًا من قائمة الطلبات.","Display an invoice from the orders list first.",1);return;}
++var o=shownOrder;
++var lines=["ShopStack — Invoice / فاتورة","Invoice / رقم الفاتورة: "+o.id,"Date / التاريخ: "+o.date,"Customer / العميل: "+o.customer.name,"Phone / الهاتف: "+o.customer.phone,"Address / العنوان: "+o.customer.address,"Payment method / طريقة الدفع: "+o.customer.pay,""];
++if(o.customer.notes){lines.push("Notes / ملاحظات: "+o.customer.notes);}
++lines.push("Items / المنتجات:");
++o.items.forEach(function(it){lines.push("- "+it.name+" | "+it.qty+" x "+it.price.toFixed(2)+" = "+it.line.toFixed(2)+" SAR");});
++lines.push("Subtotal / المجموع الفرعي: "+o.sub.toFixed(2)+" SAR");
++lines.push("Product discounts / خصم المنتجات: "+o.disc.toFixed(2)+" SAR");
++lines.push("Coupon / خصم الكود"+(o.couponCode?" ("+o.couponCode+")":"")+": "+o.coupon.toFixed(2)+" SAR");
++lines.push("Shipping / الشحن: "+o.shipping.toFixed(2)+" SAR");
++lines.push("Total / الإجمالي: "+o.total.toFixed(2)+" SAR");
++lines.push("Local invoice created in the browser; no payment was processed.");
++lines.push("فاتورة محلية منشأة داخل المتصفح؛ لا تتضمن عملية دفع.");
++var ok=downloadText(lines.join("\r\n"),"invoice-"+o.id.replace(/[^A-Za-z0-9_-]/g,"")+".txt","text/plain;charset=utf-8");
++msg("orders-msg",ok?"تم تنزيل الفاتورة المعروضة بصيغة TXT.":"تعذّر تنزيل ملف TXT في هذا المتصفح.",ok?"Downloaded the displayed invoice as TXT.":"Could not download the TXT file.",!ok);
+ }
+ 
+ $("tab-store").addEventListener("click",function(){switchTab("store");});
+@@ -361,102 +522,133 @@
+ if(!id){return;}
+ var p=find(id),line=null,i;
+ for(i=0;i<cart.length;i++){if(cart[i].id===id){line=cart[i];}}
++if(!line){return;}
+ if(el.getAttribute("data-inc")){
+ if(!p){return;}
+-if(line.qty+1>p.stock){msg("cart-msg","الكمية المتاحة من «"+p.name+"» هي "+p.stock+" فقط.",1);return;}
++if(line.qty+1>p.stock){msg("cart-msg","الكمية المتاحة من «"+p.name+"» هي "+p.stock+" فقط.","Only "+p.stock+" available of "+p.name+".",1);return;}
+ line.qty++;
+-msg("cart-msg","تمت زيادة الكمية.");
++msg("cart-msg","تمت زيادة الكمية.","Quantity increased.");
+ }else if(el.getAttribute("data-dec")){
+-if(line.qty>1){line.qty--;}else{cart=cart.filter(function(l){return l.id!==id;});}
+-msg("cart-msg","تم تحديث الكمية.");
++if(line.qty>1){line.qty--;msg("cart-msg","تم إنقاص الكمية.","Quantity decreased.");}
++else{cart=cart.filter(function(l){return l.id!==id;});msg("cart-msg","تمت إزالة المنتج من السلة.","Item removed from the cart.");}
+ }else{
+ cart=cart.filter(function(l){return l.id!==id;});
+-msg("cart-msg","تم حذف المنتج من السلة.");
++msg("cart-msg","تم حذف المنتج من السلة.","Item removed from the cart.");
+ }
+ saveCart();renderCart();renderCatalog();
+ });
+ 
+ $("coupon-apply").addEventListener("click",function(){
+ var c=($("coupon-input").value||"").trim().toUpperCase();
+-if(!c){coupon=0;couponCode="";renderCart();msg("cart-msg","تم إلغاء كود الخصم.");return;}
+-if(COUPONS[c]){coupon=COUPONS[c];couponCode=c;msg("cart-msg","تم تطبيق خصم "+Math.round(coupon*100)+"% على المجموع.");}
+-else{coupon=0;couponCode="";msg("cart-msg","كود الخصم غير صالح. الأكواد المتاحة: SAVE10 و GOLD20.",1);}
++if(!c){coupon=0;couponCode="";renderCart();msg("cart-msg","أدخل كودًا أو اضغط «إلغاء كود الخصم».","Enter a code or use Remove coupon.");return;}
++if(Object.prototype.hasOwnProperty.call(COUPONS,c)){
++coupon=COUPONS[c];couponCode=c;
++msg("cart-msg","تم تطبيق خصم "+Math.round(coupon*100)+"% على المجموع بعد خصومات المنتجات.","Applied "+Math.round(coupon*100)+"% off the total after product discounts.");
++}else{
++coupon=0;couponCode="";
++msg("cart-msg","كود الخصم غير صالح. المتاح: SAVE10 (10%) و GOLD20 (20%).","Invalid coupon code. Available: SAVE10 (10%) and GOLD20 (20%).",1);
++}
+ renderCart();
+ });
+ 
++$("coupon-clear").addEventListener("click",function(){
++coupon=0;couponCode="";$("coupon-input").value="";
++renderCart();msg("cart-msg","تم إلغاء كود الخصم.","Coupon removed.");
++});
++
+ $("cart-clear").addEventListener("click",function(){
+ cart=[];coupon=0;couponCode="";$("coupon-input").value="";
+ saveCart();renderCart();renderCatalog();
+-msg("cart-msg","تم تفريغ السلة بالكامل.");
++msg("cart-msg","تم تفريغ السلة بالكامل.","Cart cleared.");
+ });
+ 
+ $("co-submit").addEventListener("click",function(){
+ var t=totals();
+-if(!cart.length){msg("co-msg","السلة فارغة، أضف منتجات قبل تأكيد الطلب.",1);return;}
+-var name=$("co-name").value.trim(),phone=$("co-phone").value.trim(),addr=$("co-address").value.trim();
+-if(name.length<2){msg("co-msg","يرجى إدخال اسم العميل (حرفان على الأقل).",1);return;}
+-if(!/^[0-9+\-\s]{6,}$/.test(phone)){msg("co-msg","يرجى إدخال رقم هاتف صالح يحتوي أرقامًا فقط.",1);return;}
+-if(addr.length<5){msg("co-msg","يرجى إدخال عنوان توصيل واضح.",1);return;}
++if(!cart.length){msg("co-msg","السلة فارغة، أضف منتجات قبل تسجيل الطلب.","Cart is empty; add products first.",1);return;}
++var name=str($("co-name").value,120),phone=str($("co-phone").value,40),addr=str($("co-address").value,240),notes=str($("co-notes").value,300);
++var pay=$("co-pay").value;
++if(["الدفع عند الاستلام","تحويل بنكي","أخرى"].indexOf(pay)<0){pay="أخرى";}
++if(name.length<2){msg("co-msg","يرجى إدخال الاسم (حرفان على الأقل).","Enter the full name (at least 2 characters).",1);return;}
++if(!parsePhone(phone)){msg("co-msg","يرجى إدخال رقم هاتف صالح (7 إلى 15 رقمًا).","Enter a valid phone number (7 to 15 digits).",1);return;}
++if(addr.length<5){msg("co-msg","يرجى إدخال عنوان توصيل واضح (5 أحرف على الأقل).","Enter a delivery address (at least 5 characters).",1);return;}
+ for(var i=0;i<cart.length;i++){
+ var p=find(cart[i].id);
+-if(!p||p.stock<cart[i].qty){msg("co-msg","الكمية غير كافية للمنتج: "+(p?p.name:"منتج محذوف"),1);return;}
++if(!p||p.stock<cart[i].qty){msg("co-msg","الكمية غير كافية للمنتج: "+(p?p.name:"منتج محذوف"),"Not enough stock for: "+(p?p.name:"removed product"),1);return;}
+ }
+ var items=cart.map(function(l){
+ var p=find(l.id);
+-return {id:p.id,name:p.name,qty:l.qty,price:p.price,disc:p.disc||0,line:p.price*l.qty*(1-(p.disc||0)/100)};
++return {id:p.id,name:p.name,qty:l.qty,price:p.price,disc:p.disc||0,line:round2(p.price*l.qty*(1-(p.disc||0)/100))};
+ });
+ var o={
+-id:"INV-"+Date.now().toString().slice(-6),
++id:newOrderId(),
+ date:new Date().toLocaleString("ar-EG"),
+-customer:{name:name,phone:phone,address:addr,pay:$("co-pay").value,notes:$("co-notes").value.trim()},
++customer:{name:name,phone:phone,address:addr,pay:pay,notes:notes},
+ items:items,sub:t.sub,disc:t.pd,coupon:t.cv,couponCode:couponCode,shipping:t.ship,total:t.total
+ };
+-cart.forEach(function(l){var p=find(l.id);if(p){p.stock-=l.qty;}});
++var reserved=cart.map(function(l){return {p:find(l.id),qty:l.qty};});
++reserved.forEach(function(x){x.p.stock-=x.qty;});
++if(!saveProducts()){
++restoreStock(reserved);
++msg("co-msg","تعذّر حفظ المخزون محليًا (قد تكون المساحة ممتلئة). لم يُسجَّل الطلب.","Could not save stock locally (storage may be full). Order not saved.",1);return;
++}
+ orders.unshift(o);
++if(!saveOrders()){
++orders.shift();restoreStock(reserved);saveProducts();
++msg("co-msg","تعذّر حفظ الطلب محليًا (قد تكون المساحة ممتلئة). لم يُخصم المخزون.","Could not save the order locally (storage may be full). Stock was not reduced.",1);return;
++}
+ cart=[];coupon=0;couponCode="";$("coupon-input").value="";
+-var ok=saveProducts()&&saveOrders()&&saveCart();
++var cartOk=saveCart();
+ $("co-name").value="";$("co-phone").value="";$("co-address").value="";$("co-notes").value="";
+ renderCatalog();renderAdmin();renderCart();renderOrders();renderInvoice(o);
+-msg("co-msg",ok?"تم تأكيد الطلب وتوليد الفاتورة بنجاح، وتم خصم الكميات من المخزون.":"تم تأكيد الطلب لكن تعذّر حفظ كل البيانات محليًا (مساحة التخزين ممتلئة).",!ok);
+ switchTab("orders");
++msg("co-msg",cartOk?"تم تسجيل الطلب محليًا وتوليد الفاتورة، وخُصمت الكميات من المخزون.":"تم تسجيل الطلب وتوليد الفاتورة، لكن تعذّر تحديث السلة المحفوظة.",cartOk?"Order saved locally, invoice created and stock updated.":"Order and invoice saved, but the stored cart could not be cleared.",!cartOk);
+ });
+ 
+ $("pf-add").addEventListener("click",function(){
+-var name=$("pf-name").value.trim();
+-var price=parseFloat($("pf-price").value);
+-var cat=$("pf-cat").value.trim()||"عام";
+-var stock=parseInt($("pf-stock").value,10);
+-var disc=parseFloat($("pf-disc").value);
+-if(name.length<2){msg("pf-msg","يرجى إدخال اسم منتج واضح (حرفان على الأقل).",1);return;}
+-if(isNaN(price)||price<0){msg("pf-msg","يرجى إدخال سعر صالح أكبر من أو يساوي صفر.",1);return;}
+-if(isNaN(stock)||stock<0){stock=0;}
+-if(isNaN(disc)||disc<0){disc=0;}
+-if(disc>90){disc=90;}
++var name=str($("pf-name").value,120),cat=str($("pf-cat").value,60)||"عام";
++var price=parseMoney($("pf-price").value),stock=parseCount($("pf-stock").value),disc=parseDisc($("pf-disc").value);
++if(name.length<2){msg("pf-msg","يرجى إدخال اسم منتج واضح (حرفان على الأقل).","Enter a product name (at least 2 characters).",1);return;}
++if(isNaN(price)){msg("pf-msg","أدخل سعرًا صالحًا من 0 إلى 99999999.99 بمنزلتين عشريتين كحد أقصى.","Enter a price from 0 to 99999999.99 with up to 2 decimals.",1);return;}
++if(isNaN(stock)){msg("pf-msg","أدخل كمية مخزون عددًا صحيحًا من 0 إلى 99999.","Enter a whole stock quantity from 0 to 99999.",1);return;}
++if(isNaN(disc)){msg("pf-msg","أدخل نسبة خصم من 0 إلى 90%.","Enter a discount from 0 to 90%.",1);return;}
+ var ok;
+ if(editId){
+ var p=find(editId);
+-if(p){p.name=name;p.price=price;p.cat=cat;p.stock=stock;p.disc=disc;if(pendingImage){p.img=pendingImage;}}
++if(!p){resetForm();msg("pf-msg","المنتج غير موجود، أُلغي وضع التعديل.","Product not found; edit cancelled.",1);return;}
++var reserved=cartQty(editId);
++if(stock<reserved){msg("pf-msg","لا يمكن تقليل المخزون إلى "+stock+" لأن "+reserved+" قطعة موجودة في السلة.","Cannot set stock to "+stock+"; "+reserved+" item(s) are in the cart.",1);return;}
++var old={name:p.name,price:p.price,cat:p.cat,stock:p.stock,disc:p.disc,img:p.img};
++p.name=name;p.price=price;p.cat=cat;p.stock=stock;p.disc=disc;
++if(pendingImage!==null){p.img=pendingImage;}
+ ok=saveProducts();
+-msg("pf-msg",ok?"تم تحديث بيانات المنتج بنجاح.":"تم التحديث محليًا فقط، تعذّر الحفظ الدائم.",!ok);
++if(!ok){p.name=old.name;p.price=old.price;p.cat=old.cat;p.stock=old.stock;p.disc=old.disc;p.img=old.img;}
++msg("pf-msg",ok?"تم تحديث بيانات المنتج.":"تعذّر حفظ التعديل محليًا (قد تكون المساحة ممتلئة).",ok?"Product updated.":"Could not save the edit locally (storage may be full).",!ok);
+ }else{
+-products.push({id:"p"+Date.now().toString(36)+Math.floor(Math.random()*1000),name:name,price:price,cat:cat,stock:stock,disc:disc,img:pendingImage||""});
++var np={id:"p"+Date.now().toString(36)+"-"+Math.floor(Math.random()*10000),name:name,price:price,cat:cat,stock:stock,disc:disc,img:pendingImage||""};
++products.push(np);
+ ok=saveProducts();
+-msg("pf-msg",ok?"تمت إضافة المنتج إلى الكتالوج بنجاح.":"تعذّر الحفظ محليًا، قد تكون الصورة كبيرة أو المساحة ممتلئة.",!ok);
++if(!ok){products=products.filter(function(x){return x.id!==np.id;});}
++msg("pf-msg",ok?"تمت إضافة المنتج إلى الكتالوج.":"تعذّر حفظ المنتج محليًا (قد تكون الصورة كبيرة أو المساحة ممتلئة).",ok?"Product added to the catalog.":"Could not save the product locally (image too large or storage full).",!ok);
+ }
+-resetForm();renderAdmin();renderCatalog();
++resetForm();renderAdmin();renderCatalog();renderCart();
+ });
+ 
+-$("pf-cancel").addEventListener("click",function(){resetForm();msg("pf-msg","تم إلغاء وضع التعديل.");});
++$("pf-cancel").addEventListener("click",function(){resetForm();msg("pf-msg","تم إلغاء وضع التعديل.","Edit cancelled.");});
++$("pf-img-clear").addEventListener("click",function(){
++pendingImage="";$("pf-img").value="";$("pf-img-preview").innerHTML="";
++msg("pf-msg","ستُزال الصورة عند حفظ المنتج.","Image will be removed when you save the product.");
++});
+ 
+ $("pf-img").addEventListener("change",function(){
+ var f=this.files&&this.files[0];
+ if(!f){return;}
+-msg("pf-msg","جارٍ معالجة الصورة وتصغير حجمها...");
+-resizeImage(f,320,function(url,err){
+-if(err||!url){msg("pf-msg",err||"تعذّر تجهيز الصورة.",1);return;}
++msg("pf-msg","جارٍ معالجة الصورة وتصغيرها...","Processing and resizing the image...");
++resizeImage(f,320,function(url,errAr,errEn){
++if(!url){msg("pf-msg",errAr,errEn,1);return;}
+ pendingImage=url;
+-$("pf-img-preview").innerHTML='<img src="'+esc(url)+'" alt="معاينة صورة المنتج">';
+-msg("pf-msg","تم تجهيز الصورة بنجاح، أكمل بيانات المنتج ثم اضغط حفظ.");
++$("pf-img-preview").innerHTML='<img src="'+esc(url)+'" alt="معاينة صورة المنتج / Product image preview">';
++$("pf-img-clear").className="button sec";
++msg("pf-msg","تم تجهيز الصورة، أكمل البيانات ثم اضغط حفظ.","Image ready. Complete the form and save.");
+ });
+ });
+ 
+@@ -464,75 +656,88 @@
+ var el=e.target.closest("button");if(!el){return;}
+ var d=el.getAttribute("data-del");
+ if(d){
+-if(!window.confirm("هل تريد حذف هذا المنتج؟")){return;}
++if(!window.confirm("هل تريد حذف هذا المنتج؟ / Delete this product?")){return;}
++var hadCart=cartQty(d)>0;
+ products=products.filter(function(p){return p.id!==d;});
+-saveProducts();renderAdmin();renderCatalog();
+-msg("pf-msg","تم حذف المنتج.");
++if(hadCart){cart=cart.filter(function(l){return l.id!==d;});saveCart();}
++saveProducts();renderAdmin();renderCatalog();renderCart();
++msg("pf-msg",hadCart?"تم حذف المنتج وإزالته من السلة.":"تم حذف المنتج.",hadCart?"Product deleted and removed from the cart.":"Product deleted.");
+ return;
+ }
+ var ed=el.getAttribute("data-edit");
+ if(ed){
+ var p=find(ed);if(!p){return;}
+-editId=ed;pendingImage="";
+-$("pf-name").value=p.name;$("pf-price").value=p.price;$("pf-cat").value=p.cat;$("pf-stock").value=p.stock;$("pf-disc").value=p.disc||0;
+-$("pf-img-preview").innerHTML=p.img?'<img src="'+esc(p.img)+'" alt="الصورة الحالية للمنتج">':"";
+-$("pf-add").textContent="حفظ التعديلات";
++editId=ed;pendingImage=null;
++$("pf-name").value=p.name;$("pf-price").value=p.price;$("pf-cat").value=p.cat;$("pf-stock").value=p.stock;$("pf-disc").value=p.disc||0;$("pf-img").value="";
++$("pf-img-preview").innerHTML=okImg(p.img)?'<img src="'+esc(p.img)+'" alt="الصورة الحالية للمنتج / Current product image">':"";
++$("pf-add").innerHTML='حفظ التعديلات <span class="en-sub">Save changes</span>';
+ $("pf-cancel").className="button sec";
++$("pf-img-clear").className=okImg(p.img)?"button sec":"button sec app-hidden";
+ switchTab("admin");
+-msg("pf-msg","وضع التعديل مفعّل للمنتج: "+p.name);
++msg("pf-msg","وضع التعديل مفعّل للمنتج: "+p.name,"Editing product: "+p.name);
+ }
+ });
+ 
+ $("seed-btn").addEventListener("click",function(){
+-if(products.length&&!window.confirm("سيتم إضافة منتجات تجريبية إلى القائمة الحالية، هل تريد المتابعة؟")){return;}
++if(products.length&&!window.confirm("سيتم إضافة منتجات تجريبية إلى القائمة الحالية، هل تريد المتابعة؟ / Add sample products to the current list?")){return;}
+ var demo=[
+ {name:"ساعة يد كلاسيكية",price:349,cat:"إكسسوارات",stock:8,disc:10},
+ {name:"سماعات لاسلكية",price:199,cat:"إلكترونيات",stock:15,disc:0},
+ {name:"حقيبة جلدية",price:259,cat:"حقائب",stock:5,disc:15},
+ {name:"مصباح مكتبي",price:89,cat:"المنزل",stock:20,disc:0}
+ ];
++var before=products.length;
+ demo.forEach(function(d,i){
+-products.push({id:"p"+Date.now().toString(36)+i+d.name.length,name:d.name,price:d.price,cat:d.cat,stock:d.stock,disc:d.disc,img:""});
++products.push({id:"p"+Date.now().toString(36)+"-"+i+"-"+Math.floor(Math.random()*10000),name:d.name,price:d.price,cat:d.cat,stock:d.stock,disc:d.disc,img:""});
+ });
+ var ok=saveProducts();
++if(!ok){products=products.slice(0,before);}
+ renderAdmin();renderCatalog();
+-msg("pf-msg",ok?"تمت إضافة منتجات تجريبية لتجربة التطبيق.":"تعذّر حفظ البيانات التجريبية محليًا.",!ok);
++msg("pf-msg",ok?"تمت إضافة منتجات تجريبية للتجربة.":"تعذّر حفظ البيانات التجريبية محليًا.",ok?"Sample products added.":"Could not save sample products locally.",!ok);
+ });
+ 
+ $("wipe-btn").addEventListener("click",function(){
+-if(!products.length){msg("pf-msg","لا توجد منتجات لحذفها.",1);return;}
+-if(!window.confirm("سيتم حذف كل المنتجات نهائيًا. هل تريد المتابعة؟")){return;}
+-products=[];saveProducts();renderAdmin();renderCatalog();
+-msg("pf-msg","تم حذف جميع المنتجات.");
++if(!products.length){msg("pf-msg","لا توجد منتجات لحذفها.","No products to delete.",1);return;}
++if(!window.confirm("سيتم حذف كل المنتجات نهائيًا. هل تريد المتابعة؟ / Delete all products permanently?")){return;}
++products=[];cart=[];coupon=0;couponCode="";$("coupon-input").value="";
++saveProducts();saveCart();renderAdmin();renderCatalog();renderCart();
++msg("pf-msg","تم حذف جميع المنتجات وتفريغ السلة.","All products deleted and cart cleared.");
+ });
+ 
+ $("orders-list").addEventListener("click",function(e){
+ var el=e.target.closest("[data-inv]");
+ if(!el){return;}
+ var o=findOrder(el.getAttribute("data-inv"));
+-if(!o){msg("orders-msg","تعذّر العثور على الطلب.",1);return;}
++if(!o){msg("orders-msg","تعذّر العثور على الطلب.","Order not found.",1);return;}
+ renderInvoice(o);
+-msg("orders-msg","تم عرض الفاتورة، يمكنك طباعتها الآن.");
++msg("orders-msg","تم عرض الفاتورة، يمكنك طباعتها أو تنزيلها.","Invoice displayed; you can print or download it.");
+ });
++$("orders-csv").addEventListener("click",exportOrdersCsv);
++$("orders-json").addEventListener("click",exportBackupJson);
++$("invoice-txt").addEventListener("click",exportInvoiceTxt);
+ 
+ $("orders-clear").addEventListener("click",function(){
+-if(!orders.length){msg("orders-msg","لا توجد طلبات لحذفها.",1);return;}
+-if(!window.confirm("سيتم حذف كل الطلبات المعروضة. هل تريد المتابعة؟")){return;}
++if(!orders.length){msg("orders-msg","لا توجد طلبات لحذفها.","No orders to delete.",1);return;}
++if(!window.confirm("سيتم حذف كل الطلبات المعروضة. هل تريد المتابعة؟ / Delete all displayed orders?")){return;}
+ orders=[];
+ var ok=saveOrders();
+-$("invoice-box").innerHTML="";
++shownOrder=null;$("invoice-box").innerHTML="";
+ renderOrders();
+-msg("orders-msg",ok?"تم حذف كل الطلبات.":"تعذّر تحديث البيانات المحلية.",!ok);
++msg("orders-msg",ok?"تم حذف كل الطلبات.":"تعذّر تحديث البيانات المحلية.",ok?"All orders deleted.":"Could not update local data.",!ok);
+ });
+ 
+ $("invoice-print").addEventListener("click",function(){
+-if(!$("invoice-box").innerHTML){msg("orders-msg","اعرض فاتورة أولًا من قائمة الطلبات ثم اضغط طباعة.",1);return;}
+-try{window.print();}catch(e){msg("orders-msg","تعذّر فتح نافذة الطباعة في هذا المتصفح.",1);}
++if(!shownOrder){msg("orders-msg","اعرض فاتورة أولًا من قائمة الطلبات ثم اضغط طباعة.","Display an invoice from the orders list before printing.",1);return;}
++try{window.print();}catch(e){msg("orders-msg","تعذّر فتح نافذة الطباعة في هذا المتصفح.","Could not open the print dialog in this browser.",1);}
+ });
+ 
+-products=load(LS.P,[]);orders=load(LS.O,[]);cart=load(LS.C,[]);
++var rawProducts=load(LS.P,[]),rawOrders=load(LS.O,[]),rawCart=load(LS.C,[]);
++products=Array.isArray(rawProducts)?rawProducts.map(cleanProduct).filter(Boolean):[];
++orders=Array.isArray(rawOrders)?rawOrders.map(cleanOrder).filter(Boolean):[];
++var cleaned=cleanCart(rawCart,true);cart=cleaned.list;
++if(cleaned.changed){saveCart();}
+ if(!products.length){
+-msg("shop-msg","لا توجد منتجات بعد. أضفها من تبويب «إدارة المنتجات» أو استخدم البيانات التجريبية.");
++msg("shop-msg","لا توجد منتجات بعد. أضفها من تبويب «إدارة المنتجات» أو استخدم البيانات التجريبية.","No products yet. Add some in the Products tab or load sample data.");
+ }
+ renderAdmin();renderCatalog();renderCart();renderOrders();
+ })();
