@@ -3,6 +3,13 @@ on:
   schedule:
     - cron: '0 8 * * *'
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/check-local-links.cjs'
+      - 'scripts/check-js-syntax.cjs'
+      - 'scripts/check-page-quality.js'
+      - 'tests/**'
+      - '.github/workflows/content-check.yml'
 permissions:
   contents: read
 jobs:
@@ -17,8 +24,14 @@ jobs:
             test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
           done
           test "$(find pages -maxdepth 1 -name '*.html' | wc -l)" -ge 10
+      - name: Full-site local link audit
+        run: node scripts/check-local-links.cjs
+      - name: Full-site JavaScript syntax audit
+        run: node scripts/check-js-syntax.cjs
       - name: Page quality gate (no leaked reasoning, no empty titles/descriptions)
         run: node scripts/check-page-quality.js
+      - name: Navigation and known 404 regressions
+        run: node --test tests/menu-link-safety.test.js tests/site-404-regressions.test.js tests/pages-index-integrity.test.js
       - name: Check live pages
         run: |
           set -e
