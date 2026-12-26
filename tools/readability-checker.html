@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة فحص سلاسة القراءة وطول الجمل | MDM1</title>
+<meta name="description" content="أداة مجانية على المتصفح تقوم بتحليل النص لتحديد مستوى سهولة القراءة، طول الجمل، وعدد الكلمات الصعبة، مع تنبيهات واقتراحات لتبسيط الكتابة دون الحاجة لاتصال إنترنت.">
+<link rel="canonical" href="https://mdm1.org/tools/readability-checker.html">
+<meta property="og:title" content="أداة فحص سلاسة القراءة وطول الجمل">
+<meta property="og:description" content="أداة مجانية على المتصفح تقوم بتحليل النص لتحديد مستوى سهولة القراءة، طول الجمل، وعدد الكلمات الصعبة، مع تنبيهات واقتراحات لتبسيط الكتابة دون الحاجة لاتصال إنترنت.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/readability-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReadMetric", "url": "https://mdm1.org/tools/readability-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف تحدد الأداة ما هو النص الصعب؟", "acceptedAnswer": {"@type": "Answer", "text": "تستخدم الأداة معيارًا بسيطًا يعتمد على طول الكلمة؛ الكلمات التي تتجاوز سبعة أحرف تُعدّ صعبة وقد تُستبدَل بأقصر إن أمكن."}}, {"@type": "Question", "name": "هل يمكنني فحص نص كبير جدًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الأداة تعمل داخل المتصفح ولا توجد حدود صارمة على حجم النص، لكن قد يستغرق التحليل وقتًا أطول مع النصوص الضخمة."}}, {"@type": "Question", "name": "هل يتم إرسال النص إلى خادم خارجي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، كل عمليات التحليل تتم محليًا على جهازك لضمان الخصوصية وسرعة الاستجابة."}}, {"@type": "Question", "name": "هل تدعم اللغة الإنجليزية أيضًا؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة مصممة لتحليل النصوص التي تستخدم الحروف والمسافات، لذا يمكن استخدامها للغات أخرى بما فيها الإنجليزية، مع مراعاة أن معايير الصعوبة مبنية على طول الكلمات."}}, {"@type": "Question", "name": "كيف أحصل على اقتراحات لتبسيط النص؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد التحليل، تظهر لك تنبيهات حول الجمل الطويلة والكلمات الصعبة، وتقدم الأداة نصائح عامة لتقليل طول الجمل واستبدال الكلمات الطويلة بأقصر."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">ReadMetric</h1>
+  <p class="page-sub">أداة مجانية على المتصفح تقوم بتحليل النص لتحديد مستوى سهولة القراءة، طول الجمل، وعدد الكلمات الصعبة، مع تنبيهات واقتراحات لتبسيط الكتابة دون الحاجة لاتصال إنترنت.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>الأداة تعطيك مؤشرات مستوى سهولة القراءة وتحدد الجمل الطويلة والكلمات الصعبة. تساعدك على تحسين نصك من خلال تحليل كل فقرة وجملة، وتزويدك بتنبيهات عندما تتجاوز الجملة عددًا معينًا من الكلمات أو عندما تحتوي على تعابير قد تكون غير واضحة للقارئ. كما تقدم اقتراحات عملية لتبسيط الصياغة، مما يجعل المحتوى أكثر سلاسة ويسهل على القارئ الفهم. يمكنك إدخال أي نص تريد فحصه، وستحصل على ملخص شامل يتضمن متوسط عدد الكلمات في الجملة، عدد الجمل الطويلة، وعدد الكلمات التي قد تحتاج إلى تبسيط. الأداة تعمل بالكامل داخل المتصفح ولا تتطلب إرسال البيانات إلى خادم خارجي، مما يضمن خصوصية نصك وسرعة الحصول على النتائج.</p><br><label for="inputText"><b>أدخل النص هنا:</b></label><br><textarea id="inputText" rows="8" cols="60" placeholder="اكتب أو الصق النص المراد فحصه"></textarea><br><button id="analyzeBtn">تحليل النص</button><div class="out" id="out" style="display:none"><p id="result"></p></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف تحدد الأداة ما هو النص الصعب؟</h3><p>تستخدم الأداة معيارًا بسيطًا يعتمد على طول الكلمة؛ الكلمات التي تتجاوز سبعة أحرف تُعدّ صعبة وقد تُستبدَل بأقصر إن أمكن.</p><h3>هل يمكنني فحص نص كبير جدًا؟</h3><p>نعم، الأداة تعمل داخل المتصفح ولا توجد حدود صارمة على حجم النص، لكن قد يستغرق التحليل وقتًا أطول مع النصوص الضخمة.</p><h3>هل يتم إرسال النص إلى خادم خارجي؟</h3><p>لا، كل عمليات التحليل تتم محليًا على جهازك لضمان الخصوصية وسرعة الاستجابة.</p><h3>هل تدعم اللغة الإنجليزية أيضًا؟</h3><p>الأداة مصممة لتحليل النصوص التي تستخدم الحروف والمسافات، لذا يمكن استخدامها للغات أخرى بما فيها الإنجليزية، مع مراعاة أن معايير الصعوبة مبنية على طول الكلمات.</p><h3>كيف أحصل على اقتراحات لتبسيط النص؟</h3><p>بعد التحليل، تظهر لك تنبيهات حول الجمل الطويلة والكلمات الصعبة، وتقدم الأداة نصائح عامة لتقليل طول الجمل واستبدال الكلمات الطويلة بأقصر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="url-tracking-cleaner.html" style="color:var(--gold-bright);font-weight:700">أداة حذف معلمات التتبع من الروابط بسرعة وسهولة</a><span style="opacity:.75"> — أدخل مجموعة روابط في الحقل أدناه لإزالة معلمات التتبع مثل utm وfbclid وgclid، ثم احصل على نسخة نظيفة جاهزة…</span></li><li style="margin:.5rem 0"><a href="arabic-text-counter.html" style="color:var(--gold-bright);font-weight:700">عداد الكلمات والحروف للنص وإزالة التشكيل ووقت القراءة</a><span style="opacity:.75"> — أداة مجانية تحسب عدد الكلمات والحروف والجمل في النص، وتزيل التشكيل والمسافات الزائدة، وتعرض وقت القراءة…</span></li><li style="margin:.5rem 0"><a href="batch-file-renamer.html" style="color:var(--gold-bright);font-weight:700">أداة إعادة تسمية الملفات دفعة واحدة مع ترقيم واستبدال</a><span style="opacity:.75"> — الصق أسماء ملفاتك أو اخترها من جهازك، ثم طبّق استبدالاً وترقيماً وتغيير حالة وبادئات ولواحق، وانسخ النتائج…</span></li><li style="margin:.5rem 0"><a href="decision-matrix-maker.html" style="color:var(--gold-bright);font-weight:700">أداة مصفوفة القرار لترتيب الخيارات حسب المعايير والأوزان</a><span style="opacity:.75"> — أنشئ مصفوفة قرار لإضافة المعايير والخيارات وتحديد الأوزان والدرجات، ثم احصل على ترتيب واضح للبدائل مع…</span></li><li style="margin:.5rem 0"><a href="recipe-scale-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مقادير الوصفات حسب عدد الحصص مع التقريب العملي</a><span style="opacity:.75"> — احسب مقادير الوصفة لأي عدد من الحصص مع الحفاظ على النسب وتقريب القياسات العملية، ودعم الغرام والكوب والملعقة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var btn = document.getElementById('analyzeBtn');
+  var txt = document.getElementById('inputText');
+  var outDiv = document.getElementById('out');
+  var resP = document.getElementById('result');
+
+  btn.addEventListener('click', function() {
+    var text = txt.value.trim();
+    if (!text) {
+      resP.textContent = 'يرجى إدخال نص للتحليل.';
+      outDiv.style.display = 'block';
+      return;
+    }
+
+    // تقسيم النص إلى جمل
+    var sentences = text.split(/[.!?؛\n]+/).filter(function(s) { return s.trim().length > 0; });
+    var wordCounts = [];
+    var longSentences = 0;
+    var difficultWords = 0;
+    var totalWords = 0;
+    sentences.forEach(function(sentence) {
+      var words = sentence.trim().split(/\s+/).filter(function(w) { return w.length > 0; });
+      var count = words.length;
+      wordCounts.push(count);
+      totalWords += count;
+      if (count > 20) { longSentences++; }
+      words.forEach(function(w) {
+        // اعتبار كلمة صعبة إذا طولها أكثر من 7 أحرف
+        if (w.length > 7) { difficultWords++; }
+      });
+    });
+    var avgLength = sentences.length ? (totalWords / sentences.length).toFixed(2) : 0;
+    var messages = [];
+    messages.push('متوسط عدد الكلمات في الجملة: ' + avgLength);
+    messages.push('عدد الجمل الطويلة (أكثر من 20 كلمة): ' + longSentences);
+    messages.push('عدد الكلمات الصعبة (أكثر من 7 أحرف): ' + difficultWords);
+    if (longSentences > 0) {
+      messages.push('نصيحة: حاول تقليل طول بعض الجمل لجعل القراءة أسهل.');
+    }
+    if (difficultWords > 0) {
+      messages.push('نصيحة: استبدل بعض الكلمات الطويلة بكلمات أقصر لتبسيط الفهم.');
+    }
+    resP.textContent = messages.join(' ');
+    outDiv.style.display = 'block';
+  });
+});
+</script>
+</body>
+</html>

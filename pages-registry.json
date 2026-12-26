@@ -14717,5 +14717,11 @@
     "title": "PortionScale",
     "date": "2026-12-26T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/readability-checker",
+    "title": "ReadMetric",
+    "date": "2026-12-26T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
