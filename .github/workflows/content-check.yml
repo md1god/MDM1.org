@@ -24,6 +24,8 @@ jobs:
             test -s "$f" || { echo "Missing or empty: $f"; exit 1; }
           done
           test "$(find pages -maxdepth 1 -name '*.html' | wc -l)" -ge 10
+      - name: Build generated Academy pages for accurate route checks
+        run: node scripts/build-academy.js
       - name: Full-site local link audit
         run: node scripts/check-local-links.cjs
       - name: Full-site JavaScript syntax audit
