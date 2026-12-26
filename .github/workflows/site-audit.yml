@@ -1,0 +1,53 @@
+name: Full site integrity audit
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/check-local-links.cjs'
+      - 'scripts/check-js-syntax.cjs'
+      - 'scripts/check-page-quality.js'
+      - 'scripts/smoke_all.js'
+      - 'scripts/smoke_app.js'
+      - 'tests/**'
+      - '.github/workflows/site-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-site-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Check every published HTML page for broken local references
+        run: node scripts/check-local-links.cjs
+      - name: Parse-check every first-party JavaScript file
+        run: node scripts/check-js-syntax.cjs
+      - name: Check page titles, descriptions and page registry
+        run: node scripts/check-page-quality.js
+      - name: Run navigation and known 404 regression tests
+        run: node --test tests/menu-link-safety.test.js tests/site-404-regressions.test.js tests/pages-index-integrity.test.js
+
+  app-browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Smoke-test every app page
+        run: node scripts/smoke_all.js
