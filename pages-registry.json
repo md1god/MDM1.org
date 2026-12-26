@@ -14711,5 +14711,11 @@
     "title": "DecisionGrid",
     "date": "2026-12-26T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/recipe-scale-calculator",
+    "title": "PortionScale",
+    "date": "2026-12-26T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
