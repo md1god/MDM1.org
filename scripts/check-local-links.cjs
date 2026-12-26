@@ -15,61 +15,87 @@ const files = [];
 })(ROOT);
 
 const broken = new Map();
-const attrRe = /\b(?:href|src|poster|data-url)\s*=\s*("([^"]*)"|'([^']*)')/gi;
-function findTag(lower, name, from) {
-  const needle = '<' + name;
-  let at = lower.indexOf(needle, from);
-  while (at !== -1) {
-    const after = lower.charAt(at + needle.length);
-    if (!after || /[\s/>]/.test(after)) return at;
-    at = lower.indexOf(needle, at + 1);
+const LINK_ATTRS = new Set(['href', 'src', 'poster', 'data-url']);
+
+function tagEnd(html, start) {
+  let quote = '';
+  for (let i = start + 1; i < html.length; i++) {
+    const ch = html[i];
+    if (quote) { if (ch === quote) quote = ''; }
+    else if (ch === '"' || ch === "'") quote = ch;
+    else if (ch === '>') return i;
   }
   return -1;
 }
-function stripRawTextElements(html) {
-  const lower = html.toLowerCase();
-  let out = '', i = 0;
-  for (;;) {
-    const script = findTag(lower, 'script', i);
-    const style = findTag(lower, 'style', i);
-    let next = -1, tag = '';
-    if (script !== -1 && (style === -1 || script < style)) { next = script; tag = 'script'; }
-    else if (style !== -1) { next = style; tag = 'style'; }
-    if (next === -1) return out + html.slice(i);
-    out += html.slice(i, next);
-    const end = findTag(lower, '/' + tag, next + 1);
-    if (end === -1) return out;
-    const close = html.indexOf('>', end);
-    if (close === -1) return out;
-    i = close + 1;
+
+function readTagLinks(tag) {
+  const links = [];
+  let i = 1;
+  if (tag[i] === '/') return links;
+  while (i < tag.length && !/[\\s/>]/.test(tag[i])) i++;
+  while (i < tag.length) {
+    while (i < tag.length && /[\\s/]/.test(tag[i])) i++;
+    if (i >= tag.length || tag[i] === '>') break;
+    const nameStart = i;
+    while (i < tag.length && !/[\\s=/>]/.test(tag[i])) i++;
+    if (i === nameStart) { i++; continue; }
+    const name = tag.slice(nameStart, i).toLowerCase();
+    while (i < tag.length && /\\s/.test(tag[i])) i++;
+    if (tag[i] !== '=') continue;
+    i++;
+    while (i < tag.length && /\\s/.test(tag[i])) i++;
+    let value = '';
+    if (tag[i] === '"' || tag[i] === "'") {
+      const quote = tag[i++]; const valueStart = i;
+      while (i < tag.length && tag[i] !== quote) i++;
+      value = tag.slice(valueStart, i); if (tag[i] === quote) i++;
+    } else {
+      const valueStart = i; while (i < tag.length && !/[\\s>]/.test(tag[i])) i++;
+      value = tag.slice(valueStart, i);
+    }
+    if (LINK_ATTRS.has(name)) links.push(value);
   }
+  return links;
 }
-const localeRoot = (url) => {
-  const m = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/|$)/.exec(url);
-  if (!m) return null;
-  for (const base of ['languages', 'intl']) {
-    const dir = path.join(ROOT, base, m[1]);
-    if (fs.existsSync(dir)) return true;
+
+function collectLinks(html) {
+  const links = []; let i = 0;
+  while (i < html.length) {
+    const at = html.indexOf('<', i); if (at === -1) break;
+    if (html.startsWith('<!--', at)) { const close = html.indexOf('-->', at + 4); i = close === -1 ? html.length : close + 3; continue; }
+    const end = tagEnd(html, at); if (end === -1) break;
+    const tag = html.slice(at, end + 1);
+    const name = /^<\\s*([a-z][\\w:-]*)/i.exec(tag)?.[1]?.toLowerCase();
+    if (name) links.push(...readTagLinks(tag));
+    i = end + 1;
+    if (name === 'script' || name === 'style') {
+      const closeRe = new RegExp('</' + name + '\\s*>', 'ig'); closeRe.lastIndex = i;
+      const close = closeRe.exec(html); i = close ? closeRe.lastIndex : html.length;
+    }
   }
+  return links;
+}
+
+const localeRoot = (url) => {
+  const m = /^\\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\\/|$)/.exec(url);
+  if (!m) return null;
+  for (const base of ['languages', 'intl']) { const dir = path.join(ROOT, base, m[1]); if (fs.existsSync(dir)) return true; }
   return null;
 };
+
 for (const file of files) {
   const raw = fs.readFileSync(file, 'utf8');
-  /* Markup only: script/style bodies contain JS template fragments, not links. */
-  const text = stripRawTextElements(raw);
-  let m;
-  while ((m = attrRe.exec(text)) !== null) {
-    let url = (m[2] != null ? m[2] : m[3] || '').trim();
+  for (let url of collectLinks(raw)) {
+    url = String(url || '').trim();
     if (!url || url.startsWith('#') || /^(?:https?:|mailto:|tel:|javascript:|data:|blob:|about:)/i.test(url)) continue;
     url = url.split('#')[0].split('?')[0];
-    if (!url) continue;
-    if (url.startsWith('${') || /[{}]/.test(url)) continue; // template placeholders
-    if (localeRoot(url)) continue; // generated at deploy from languages/ or intl/
-    const target = url.startsWith('/') ? path.join(ROOT, decodeURIComponent(url)) : path.resolve(path.dirname(file), decodeURIComponent(url));
+    if (!url || url.startsWith('$' + '{') || /[{}]/.test(url)) continue;
+    if (localeRoot(url)) continue;
+    let decoded; try { decoded = decodeURIComponent(url); } catch (_) { decoded = url; }
+    const target = decoded.startsWith('/') ? path.join(ROOT, decoded) : path.resolve(path.dirname(file), decoded);
     const candidates = [target, target + '.html', path.join(target, 'index.html')];
-    if (candidates.some((c) => fs.existsSync(c))) continue;
-    const key = path.relative(ROOT, file) + ' -> ' + url;
-    broken.set(key, true);
+    if (candidates.some((candidate) => fs.existsSync(candidate))) continue;
+    broken.set(path.relative(ROOT, file) + ' -> ' + url, true);
   }
 }
 const list = [...broken.keys()].sort();
