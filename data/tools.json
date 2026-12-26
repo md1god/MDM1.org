@@ -756,6 +756,15 @@
    "date": "2026-12-26",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "image-size-reducer",
+   "title": "تقليل حجم الصور بسهولة في المتصفح",
+   "h1": "PicCompress",
+   "description": "أداة مجانية لتقليل حجم ملفات JPEG و PNG مباشرة في المتصفح دون رفعها، مع عرض حجم الملف الأصلي والملف المضغوط لتوفير مساحة البيانات واستخدام أقل للإنترنت.",
+   "date": "2026-12-26",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [

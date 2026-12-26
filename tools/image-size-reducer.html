@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقليل حجم الصور بسهولة في المتصفح | MDM1</title>
+<meta name="description" content="أداة مجانية لتقليل حجم ملفات JPEG و PNG مباشرة في المتصفح دون رفعها، مع عرض حجم الملف الأصلي والملف المضغوط لتوفير مساحة البيانات واستخدام أقل للإنترنت.">
+<link rel="canonical" href="https://mdm1.org/tools/image-size-reducer.html">
+<meta property="og:title" content="تقليل حجم الصور بسهولة في المتصفح">
+<meta property="og:description" content="أداة مجانية لتقليل حجم ملفات JPEG و PNG مباشرة في المتصفح دون رفعها، مع عرض حجم الملف الأصلي والملف المضغوط لتوفير مساحة البيانات واستخدام أقل للإنترنت.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/image-size-reducer.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PicCompress", "url": "https://mdm1.org/tools/image-size-reducer.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يتم رفع صوري إلى الإنترنت أثناء الضغط؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع عمليات الضغط تتم داخل المتصفح على جهازك ولا يتم إرسال أي بيانات إلى خوادم خارجية."}}, {"@type": "Question", "name": "ما هي صيغ الصور المدعومة؟", "acceptedAnswer": {"@type": "Answer", "text": "الأداة تدعم صيغ JPEG و PNG فقط."}}, {"@type": "Question", "name": "هل يمكن تعديل نسبة الضغط؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك اختيار مستوى الضغط من القليل إلى الأقصى حسب الحاجة."}}, {"@type": "Question", "name": "هل يمكن تحميل الصورة بعد الضغط؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد إتمام عملية الضغط، يظهر زر لتحميل الصورة المضغوطة مباشرةً."}}, {"@type": "Question", "name": "هل تعمل الأداة على جميع المتصفحات؟", "acceptedAnswer": {"@type": "Answer", "text": "تعمل على المتصفحات الحديثة التي تدعم HTML5 وcanvas."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">PicCompress</h1>
+  <p class="page-sub">أداة مجانية لتقليل حجم ملفات JPEG و PNG مباشرة في المتصفح دون رفعها، مع عرض حجم الملف الأصلي والملف المضغوط لتوفير مساحة البيانات واستخدام أقل للإنترنت.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>هذه الأداة تقلل حجم الصور في المتصفح مباشرةً. باستخدام تقنية canvas داخل المتصفح، يمكنك اختيار صورة JPEG أو PNG، ثم تحديد نسبة الضغط التي تناسبك. لا يتم إرسال أي ملف إلى خادم خارجي، مما يضمن خصوصية محتواك وسرعة المعالجة. بعد الضغط، يتم عرض حجم الملف الأصلي وحجم الملف بعد الضغط مع مقدار التوفير الذي تم تحقيقه، ويمكنك تنزيل النسخة المضغوطة بسهولة لتشاركها عبر البريد أو تطبيقات الرسائل دون استهلاك كبير للبيانات. الأداة مناسبة للمستخدمين الذين يحتاجون إلى تقليل حجم الصور قبل الإرسال أو التخزين، وتعمل على جميع المتصفحات الحديثة التي تدعم HTML5.</p>
+<div>
+  <label for="fileInput">اختر صورة (JPEG أو PNG)</label><br>
+  <input type="file" id="fileInput" accept="image/jpeg,image/png"><br><br>
+  <label for="qualitySelect">نسبة الضغط</label><br>
+  <select id="qualitySelect">
+    <option value="0.9">قليل (تقليل بسيط)</option>
+    <option value="0.7">متوسط</option>
+    <option value="0.5">كبير</option>
+    <option value="0.3">أقصى</option>
+  </select><br><br>
+  <button type="button" id="compressBtn">ضغط الصورة</button>
+</div>
+<div class="out" id="out" style="display:none; margin-top:20px;">
+  <p>حجم الملف الأصلي: <b id="outBefore"></b></p>
+  <p>حجم الملف بعد الضغط: <b id="outAfter"></b></p>
+  <p>التوفير: <b id="outSavings"></b></p>
+  <p><a id="downloadLink" href="#" download>تحميل الصورة المضغوطة</a></p>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يتم رفع صوري إلى الإنترنت أثناء الضغط؟</h3><p>لا، جميع عمليات الضغط تتم داخل المتصفح على جهازك ولا يتم إرسال أي بيانات إلى خوادم خارجية.</p><h3>ما هي صيغ الصور المدعومة؟</h3><p>الأداة تدعم صيغ JPEG و PNG فقط.</p><h3>هل يمكن تعديل نسبة الضغط؟</h3><p>نعم، يمكنك اختيار مستوى الضغط من القليل إلى الأقصى حسب الحاجة.</p><h3>هل يمكن تحميل الصورة بعد الضغط؟</h3><p>بعد إتمام عملية الضغط، يظهر زر لتحميل الصورة المضغوطة مباشرةً.</p><h3>هل تعمل الأداة على جميع المتصفحات؟</h3><p>تعمل على المتصفحات الحديثة التي تدعم HTML5 وcanvas.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="image-text-extractor.html" style="color:var(--gold-bright);font-weight:700">استخراج النص من الصور داخل المتصفح</a><span style="opacity:.75"> — أداة محلية لاستخراج النص من الصور داخل المتصفح دون رفعها، مع اختيار لغة القراءة وعرض درجة الثقة وتحرير…</span></li><li style="margin:.5rem 0"><a href="json-response-validator.html" style="color:var(--gold-bright);font-weight:700">تحقق من استجابة JSON ومخطط JSON Schema بسهولة</a><span style="opacity:.75"> — أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض…</span></li><li style="margin:.5rem 0"><a href="password-generator.html" style="color:var(--gold-bright);font-weight:700">مولّد كلمات مرور قوية مع مقياس القوة داخل المتصفح</a><span style="opacity:.75"> — أنشئ كلمة مرور عشوائية قوية داخل متصفحك مع مقياس فوري للقوة وطول قابل للتخصيص وأنواع أحرف ورموز متعددة، دون…</span></li><li style="margin:.5rem 0"><a href="print-size-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مقاس الطباعة: أقصى حجم بدون فقدان الجودة</a><span style="opacity:.75"> — أدخل أبعاد صورتك بالبكسل ودقة الطباعة المطلوبة لتعرف أقصى مقاس طباعة ممكن دون فقدان الجودة، مع مقارنة…</span></li><li style="margin:.5rem 0"><a href="text-cleanup-workbench.html" style="color:var(--gold-bright);font-weight:700">منصة لتنظيم النصوص وإزالة التكرار وتنسيق القوائم بسهولة</a><span style="opacity:.75"> — أداة ويب مجانية لمعالجة النصوص: توحيد المسافات، حذف التكرارات، ترتيب الأسطر، البحث والاستبدال، تغيير حالة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('compressBtn').addEventListener('click', function() {
+  const fileInput = document.getElementById('fileInput');
+  const quality = parseFloat(document.getElementById('qualitySelect').value);
+  if (!fileInput.files || fileInput.files.length === 0) {
+    alert('يرجى اختيار صورة أولاً.');
+    return;
+  }
+  const file = fileInput.files[0];
+  if (!file.type.match('image/jpeg') && !file.type.match('image/png')) {
+    alert('الملف المختار ليس صورة JPEG أو PNG.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const img = new Image();
+    img.onload = function() {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      canvas.toBlob(function(blob) {
+        if (!blob) {
+          alert('فشل ضغط الصورة.');
+          return;
+        }
+        const originalSize = file.size;
+        const compressedSize = blob.size;
+        const savings = originalSize - compressedSize;
+        document.getElementById('outBefore').textContent = (originalSize / 1024).toFixed(2) + ' كيلوبايت';
+        document.getElementById('outAfter').textContent = (compressedSize / 1024).toFixed(2) + ' كيلوبايت';
+        document.getElementById('outSavings').textContent = (savings / 1024).toFixed(2) + ' كيلوبايت';
+        const downloadLink = document.getElementById('downloadLink');
+        downloadLink.href = URL.createObjectURL(blob);
+        downloadLink.download = 'compressed_' + file.name;
+        document.getElementById('out').style.display = 'block';
+      }, file.type, quality);
+    };
+    img.src = event.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+</script>
+</body>
+</html>
