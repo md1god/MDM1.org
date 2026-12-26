@@ -248,7 +248,19 @@ function mockedIndex(html, data, autofillValue) {
         return Boolean(api && api.employees > 0 && api.activeTasks > 0 && idle && idle.hidden && document.querySelectorAll('#office3dNameplates button').length > 0);
       } catch (e) { return false; }
     }, undefined, { timeout: 30000, polling: 250 }).then(() => true).catch(() => false);
-    if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check');
+    const sceneDiagnostic = await page.evaluate(() => {
+      let data = null;
+      try { data = typeof D !== 'undefined' ? { agents: D.agents?.length || 0, tasks: D.state?.tasks?.length || 0 } : null; } catch (_) {}
+      return {
+        status: window.MDM1Office3D?.status?.() || null,
+        idleHidden: document.getElementById('office3dIdlePrompt')?.hidden ?? null,
+        fallback: document.getElementById('office3dFallbackMessage')?.textContent || '',
+        canvas: (() => { const c = document.getElementById('office3dCanvas'); if (!c) return null; const r = c.getBoundingClientRect(); return { width: r.width, height: r.height }; })(),
+        officeActive: document.getElementById('tab-office')?.classList.contains('active') || false,
+        data
+      };
+    });
+    if (!sceneReadyForFixture) fail(label + ': 3D office did not sync fixture employees/tasks before the idle prompt check (' + JSON.stringify(sceneDiagnostic) + ')');
     const idleHidden = await page.evaluate(() => document.getElementById('office3dIdlePrompt')?.hidden);
     if (!idleHidden) fail(label + ': idle-work prompt appears despite open tasks in the fixture');
     else ok('idle-work prompt stays hidden while real tasks are open');
