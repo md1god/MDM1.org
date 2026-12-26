@@ -77,24 +77,39 @@ function collectLinks(html) {
   return links;
 }
 
-const localeRoot = (url) => {
-  const m = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/|$)/.exec(url);
-  if (!m) return null;
-  for (const base of ['languages', 'intl']) { const dir = path.join(ROOT, base, m[1]); if (fs.existsSync(dir)) return true; }
-  return null;
-};
-
 for (const file of files) {
   const raw = fs.readFileSync(file, 'utf8');
   for (let url of collectLinks(raw)) {
     url = String(url || '').trim();
     if (!url || url.startsWith('#') || /^(?:https?:|mailto:|tel:|javascript:|data:|blob:|about:)/i.test(url)) continue;
     url = url.split('#')[0].split('?')[0];
-    if (!url || url.startsWith('$' + '{') || /[{}]/.test(url)) continue;
-    if (localeRoot(url)) continue;
+    if (!url || url.startsWith('    broken.set(path.relative(ROOT, file) + ' -> ' + url, true);
+  }
+}
+const list = [...broken.keys()].sort();
+console.log('html files scanned:', files.length);
+console.log('broken local references:', list.length);
+for (const line of list.slice(0, 300)) console.log('  ' + line);
+if (list.length > 300) console.log('  ... ' + (list.length - 300) + ' additional broken references omitted');
+if (list.length) process.exitCode = 1;
+ + '{') || /[{}]/.test(url)) continue;
     let decoded; try { decoded = decodeURIComponent(url); } catch (_) { decoded = url; }
     const target = decoded.startsWith('/') ? path.join(ROOT, decoded) : path.resolve(path.dirname(file), decoded);
     const candidates = [target, target + '.html', path.join(target, 'index.html')];
+
+    // In the source tree, deployed /{lang}/ URLs live under languages/{lang}/.
+    // Resolve the requested suffix there; never skip every URL just because a
+    // locale directory exists (that used to hide broken translated-page links).
+    if (decoded.startsWith('/')) {
+      const locale = /^\/([a-z]{2,3}(?:-[a-z]{2})?)(?:\/(.*))?$/.exec(decoded);
+      if (locale) {
+        const localeDir = path.resolve(ROOT, 'languages', locale[1]);
+        const localeTarget = path.resolve(localeDir, locale[2] || '');
+        if (localeTarget.startsWith(localeDir + path.sep) || localeTarget === localeDir) {
+          candidates.push(localeTarget, localeTarget + '.html', path.join(localeTarget, 'index.html'));
+        }
+      }
+    }
     if (candidates.some((candidate) => fs.existsSync(candidate))) continue;
     broken.set(path.relative(ROOT, file) + ' -> ' + url, true);
   }
