@@ -159,16 +159,20 @@ def clean(text: str, rel: str = '') -> str:
         return f'\x01MDM1PROTECTED{len(protected) - 1}\x01'
 
     text = TOPCTA_RE.sub(stash, text)
-    text = DATA_URI_RE.sub(stash, text)
     text = DEAD_SCRIPT_RE.sub('', text)
 
-    # On HTML pages, apply replacements to visible text nodes only. Preserve
-    # every tag and attribute, including href/src/action/canonical references.
+    # Protect complete HTML markup before considering standalone data URIs.
+    # This order matters: a data URI inside a tag (for example audio[src]) must
+    # not be stashed first and then hidden inside a second, outer tag placeholder.
     if suffix == '.html':
         text = HTML_PROTECTED_RE.sub(stash, text)
     elif suffix == '.xml':
         # Sitemap locations are URLs, not user-facing copy.
         text = XML_LOC_RE.sub(stash, text)
+
+    # Protect remaining standalone payloads only after markup/URL containers
+    # have been stashed, so placeholder tokens can never be nested.
+    text = DATA_URI_RE.sub(stash, text)
 
     folded = text.casefold()
     for literals, pattern, replacement in RULES:
