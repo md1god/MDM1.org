@@ -2,7 +2,8 @@
 /* Repo-wide link check: every local href/src in every HTML file must resolve. */
 const fs = require('fs');
 const path = require('path');
-const ROOT = path.resolve(__dirname, '..');
+const rootArg = process.argv.indexOf('--root');
+const ROOT = path.resolve(rootArg >= 0 && process.argv[rootArg + 1] ? process.argv[rootArg + 1] : path.resolve(__dirname, '..'));
 const SKIP = new Set(['.git', '.github', '_site', 'archive', 'docs', 'node_modules', 'tests', 'vendor']);
 const files = [];
 (function walk(dir) {
