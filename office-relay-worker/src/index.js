@@ -612,15 +612,38 @@ const MCP_ACTIONS = new Set([
   'mcp_servers_list', 'mcp_tools_list', 'mcp_tool_call', 'mcp_write_tool_call'
 ]);
 
+function stripStackFrames(value) {
+  if (typeof value !== 'string') return value;
+  const firstFrame = value.search(/\n\s*at\b/);
+  const text = firstFrame < 0 ? value : value.slice(0, firstFrame);
+  return text.trim().slice(0, 300);
+}
+
+function sanitizeResponseBody(value, depth = 0) {
+  if (typeof value === 'string') {
+    return /\n\s*at\b/.test(value) ? stripStackFrames(value) : value;
+  }
+  if (!value || typeof value !== 'object' || depth > 6) return value;
+  if (Array.isArray(value)) return value.map((item) => sanitizeResponseBody(item, depth + 1));
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) {
+    const clean = sanitizeResponseBody(item, depth + 1);
+    out[key] = typeof clean === 'string' && /^(error|details|message|stack)$/i.test(key)
+      ? stripStackFrames(clean)
+      : clean;
+  }
+  return out;
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
     const send = (data, status = 200) => {
       const headers = { ...corsHeaders(origin), 'content-type': 'application/json' };
       if (origin && !isAllowedOrigin(origin)) delete headers['Access-Control-Allow-Origin'];
-      const safe = data && typeof data === 'object' && !Array.isArray(data) && typeof data.error === 'string'
-        ? { ...data, error: data.error.replace(/\n\s+at\b[^\n]*/g, '').trim().slice(0, 300) }
-        : data;
+      const safe = sanitizeResponseBody(data);
       return new Response(JSON.stringify(safe), { status, headers });
     };
 
