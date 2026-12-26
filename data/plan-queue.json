@@ -1765,6 +1765,186 @@
    "detail": "no model answer",
    "date": "2026-12-25",
    "title": "LocalMind — خطة مشروع كاملة"
+  },
+  "709": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Auralis — خطة مشروع كاملة"
+  },
+  "792": {
+   "status": "skipped",
+   "detail": "The plan's core requires a server, user accounts, payment processing (three subscription tiers), native Android containerization (Ubuntu环境), USB/Wi-Fi command execution, and encrypted SQLite database ",
+   "date": "2026-12-26",
+   "title": "Siraj — خطة مشروع كاملة"
+  },
+  "843": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "ShipFlow — خطة مشروع كاملة"
+  },
+  "883": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "RepoGraph — خطة مشروع كاملة"
+  },
+  "105": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Naseej Maps — خطة مشروع كاملة"
+  },
+  "119": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "LaunchMap — خطة مشروع كاملة"
+  },
+  "141": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "SwarmSim — خطة مشروع كاملة"
+  },
+  "164": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Rukn UI — خطة مشروع كاملة"
+  },
+  "166": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "OrionLink — خطة مشروع كاملة"
+  },
+  "170": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "DocReel — خطة مشروع كاملة"
+  },
+  "173": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "SkyScope — خطة مشروع كاملة"
+  },
+  "178": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "GridWeave — خطة مشروع كاملة"
+  },
+  "195": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "ProtoBridge — خطة مشروع كاملة"
+  },
+  "201": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "LocalLoom — خطة مشروع كاملة"
+  },
+  "222": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "FoodLens — خطة مشروع كاملة"
+  },
+  "228": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "NutriVault — خطة مشروع كاملة"
+  },
+  "244": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "PostBloom — خطة مشروع كاملة"
+  },
+  "253": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "HRNest — خطة مشروع كاملة"
+  },
+  "290": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "AgentVerify — خطة مشروع كاملة"
+  },
+  "293": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "MawjTalk — خطة مشروع كاملة"
+  },
+  "299": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "TimeSwap — خطة مشروع كاملة"
+  },
+  "307": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "CareCircle — خطة مشروع كاملة"
+  },
+  "312": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "OutageRadar — خطة مشروع كاملة"
+  },
+  "321": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "ClientBond — خطة مشروع كاملة"
+  },
+  "322": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Synqora — خطة مشروع كاملة"
+  },
+  "324": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "ProductFoundry — خطة مشروع كاملة"
+  },
+  "333": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "ForgeLayer — خطة مشروع كاملة"
+  },
+  "334": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Nazm CAD — خطة مشروع كاملة"
+  },
+  "354": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "Extora — خطة مشروع كاملة"
+  },
+  "364": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-26",
+   "title": "FarmMargin — خطة مشروع كاملة"
   }
  },
  "failed": {
