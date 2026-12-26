@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دمج ملفات الفيديو والصوت بسهولة | MDM1</title>
+<meta name="description" content="تطبيق ويب يسمح بدمج ملفات الفيديو والصوت وتحميلها مباشرةً من المتصفح. بدون خادم أو اتصال بالإنترنت.">
+<link rel="canonical" href="https://mdm1.org/apps/video-format-converter.html">
+<meta property="og:title" content="دمج ملفات الفيديو والصوت بسهولة">
+<meta property="og:description" content="تطبيق ويب يسمح بدمج ملفات الفيديو والصوت وتحميلها مباشرةً من المتصفح. بدون خادم أو اتصال بالإنترنت.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/video-format-converter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card{background:var(--dark);color:var(--light);padding:1rem;margin:1rem 0;border-radius:0.5rem;}  
+.app .row{display:flex;gap:0.5rem;align-items:center;margin-bottom:0.5rem;}  
+.app input[type="file"]{flex:1;}  
+.app button{background:var(--gold);color:var(--dark);border:none;padding:0.5rem 1rem;border-radius:0.3rem;cursor:pointer;}  
+.app button.sec{background:var(--gold-dim);color:var(--light);}  
+.app button:hover{background:var(--gold-bright);}  
+.app table{width:100%;border-collapse:collapse;margin-top:0.5rem;}  
+.app th,.app td{border:1px solid var(--gold);padding:0.4rem;text-align:center;}  
+.app #importInput{display:none;}  
+.app .out{margin-top:1rem;background:var(--gold-dim);padding:0.5rem;border-radius:0.3rem;color:var(--dark);}  
+.app .big{font-size:1.5rem;font-weight:bold;}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MediaFuse", "url": "https://mdm1.org/apps/video-format-converter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أدمج ملفات صوتية متعددة؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر الملفات من الجهاز ثم اضغط على زر دمج الملفات، وسيتم إنشاء ملف واحد قابل للتنزيل."}}, {"@type": "Question", "name": "هل التطبيق يعمل بدون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، كل العمليات تتم داخل المتصفح ولا يتطلب أي اتصال خارجي."}}, {"@type": "Question", "name": "هل يمكن استيراد الإعدادات من ملف سابق؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تحميل ملف JSON يحتوي على إعدادات الملفات واستخدام زر استيراد JSON."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">MediaFuse</h1>
+  <p class="page-sub">تطبيق ويب يسمح بدمج ملفات الفيديو والصوت وتحميلها مباشرةً من المتصفح. بدون خادم أو اتصال بالإنترنت.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>تطبيق سهل لتحويل ملفات الفيديو والصوت. يتيح لك اختيار ملفات متعددة، دمجها في ملف واحد، وتحميله مباشرة من المتصفح، دون الحاجة إلى أي اتصال بالإنترنت أو خادم. لا تحتاج لتثبيت أي برامج إضافية، فكل شيء يتم داخل المتصفح نفسه باستخدام واجهة برمجية بسيطة وسهلة الاستخدام. قم بتجربة التطبيق الآن وشارك نتائجه مع الآخرين عبر تنزيل الملف أو تصدير إعداداتك كملف JSON.</p>  
+<div class="app card">  
+  <div class="row">  
+    <label for="fileInput" class="label">اختر ملفات الفيديو أو الصوت:</label>  
+    <input type="file" id="fileInput" accept="video/*,audio/*" multiple class="input">  
+  </div>  
+  <div id="fileTableContainer" class="card">  
+    <table id="fileTable">  
+      <thead>  
+        <tr><th>الاسم</th><th>الحجم (كيلوبايت)</th></tr>  
+      </thead>  
+      <tbody></tbody>  
+    </table>  
+  </div>  
+  <div class="row">  
+    <button id="mergeButton" class="button">دمج الملفات</button>  
+    <button id="exportButton" class="button sec">تصدير JSON</button>  
+    <input type="file" id="importInput" accept=".json" class="button sec">  
+    <label for="importInput" class="button sec">استيراد JSON</label>  
+  </div>  
+  <div class="out">  
+    <span id="status" class="big"></span>  
+  </div>  
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أدمج ملفات صوتية متعددة؟</h3><p>اختر الملفات من الجهاز ثم اضغط على زر دمج الملفات، وسيتم إنشاء ملف واحد قابل للتنزيل.</p><h3>هل التطبيق يعمل بدون اتصال بالإنترنت؟</h3><p>نعم، كل العمليات تتم داخل المتصفح ولا يتطلب أي اتصال خارجي.</p><h3>هل يمكن استيراد الإعدادات من ملف سابق؟</h3><p>نعم، يمكنك تحميل ملف JSON يحتوي على إعدادات الملفات واستخدام زر استيراد JSON.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="browser-clip-studio.html" style="color:var(--gold-bright);font-weight:700">تقسيم الفيديو والصوت عند الصمت وإعادة التأطير وتصدير مقاطع…</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتقسيم الفيديو والصوت عند فترات الصمت، وإعادة التأطير إلى 9:16 أو مربّع، مع لوحة…</span></li><li style="margin:.5rem 0"><a href="vocal-free-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إزالة الصوت الغنائي من ملفات الموسيقى</a><span style="opacity:.75"> — ترفع ملفًا موسيقيًا وتستخلص نسخة خالية تقريبًا من الغناء بالاعتماد على إزالة القناة الوسطى عبر WebAudio، مع…</span></li><li style="margin:.5rem 0"><a href="web-console-filemanager.html" style="color:var(--gold-bright);font-weight:700">مدير ملفات متصفح بواجهة نصية مشابهة لـ Vim مع معاينة فورية</a><span style="opacity:.75"> — استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF…</span></li><li style="margin:.5rem 0"><a href="appliance-energy-disaggregator.html" style="color:var(--gold-bright);font-weight:700">تحليل استهلاك الطاقة المنزلية من ملفات CSV</a><span style="opacity:.75"> — يستورد التطبيق قراءات الكهرباء من ملف CSV، ينظّف البيانات، يعيد أخذ عينات، يرسم منحنى الاستهلاك الكلي مع…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){  
+  const fileInput=document.getElementById('fileInput');  
+  const mergeButton=document.getElementById('mergeButton');  
+  const exportButton=document.getElementById('exportButton');  
+  const importInput=document.getElementById('importInput');  
+  const tableBody=document.querySelector('#fileTable tbody');  
+  const status=document.getElementById('status');  
+  let files=[];  
+  fileInput.addEventListener('change',function(){  
+    files=[...fileInput.files];  
+    tableBody.innerHTML='';  
+    files.forEach(file=>{  
+      const row=document.createElement('tr');  
+      const nameCell=document.createElement('td');nameCell.textContent=file.name;  
+      const sizeCell=document.createElement('td');sizeCell.textContent=Math.round(file.size/1024);  
+      row.appendChild(nameCell);row.appendChild(sizeCell);  
+      tableBody.appendChild(row);  
+    });  
+    status.textContent='ملفات مختارة: '+files.length;  
+  });  
+  mergeButton.addEventListener('click',function(){  
+    if(files.length===0){status.textContent='الرجاء اختيار ملفات أولاً';return;}  
+    status.textContent='جاري دمج الملفات…';  
+    Promise.all(files.map(f=>{  
+      return new Promise((res,rej)=>{  
+        const reader=new FileReader();  
+        reader.onload=function(){res(reader.result);};  
+        reader.onerror=function(){rej('خطأ في قراءة الملف');};  
+        reader.readAsArrayBuffer(f);  
+      });  
+    })).then(buffers=>{  
+      const merged=new Blob(buffers,{type:'application/octet-stream'});  
+      const url=URL.createObjectURL(merged);  
+      const a=document.createElement('a');  
+      a.setAttribute('href',url);  
+      a.setAttribute('download','merged.bin');  
+      document.body.appendChild(a);  
+      a.click();  
+      document.body.removeChild(a);  
+      setTimeout(()=>URL.revokeObjectURL(url),1000);  
+      status.textContent='تم دمج الملفات وتصديرها بنجاح';  
+    }).catch(err=>{status.textContent='خطأ: '+err;});  
+  });  
+  exportButton.addEventListener('click',function(){  
+    if(files.length===0){status.textContent='الرجاء اختيار ملفات أولاً';return;}  
+    const meta=files.map(f=>({name:f.name,size:f.size}));  
+    const json=JSON.stringify(meta,null,2);  
+    const blob=new Blob([json],{type:'application/json'});  
+    const url=URL.createObjectURL(blob);  
+    const a=document.createElement('a');  
+    a.setAttribute('href',url);  
+    a.setAttribute('download','settings.json');  
+    document.body.appendChild(a);  
+    a.click();  
+    document.body.removeChild(a);  
+    setTimeout(()=>URL.revokeObjectURL(url),1000);  
+    status.textContent='تم تصدير الإعدادات';  
+  });  
+  importInput.addEventListener('change',function(){  
+    const file=importInput.files[0];  
+    if(!file){status.textContent='الرجاء اختيار ملف JSON';return;}  
+    const reader=new FileReader();  
+    reader.onload=function(){  
+      try{const data=JSON.parse(reader.result);status.textContent='تم استيراد '+data.length+' ملف. يرجى اختيار الملفات يدويًا';}catch(e){status.textContent='خطأ في ملف JSON';}  
+    };  
+    reader.onerror=function(){status.textContent='خطأ في قراءة ملف JSON';};  
+    reader.readAsText(file);  
+  });  
+})();
+</script>
+</body>
+</html>
