@@ -14705,5 +14705,11 @@
     "title": "BracketBuilder",
     "date": "2026-12-25T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/decision-matrix-maker",
+    "title": "DecisionGrid",
+    "date": "2026-12-26T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

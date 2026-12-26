@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة مصفوفة القرار لترتيب الخيارات حسب المعايير والأوزان | MDM1</title>
+<meta name="description" content="أنشئ مصفوفة قرار لإضافة المعايير والخيارات وتحديد الأوزان والدرجات، ثم احصل على ترتيب واضح للبدائل مع إمكانية تعديل الحساب في أي وقت.">
+<link rel="canonical" href="https://mdm1.org/tools/decision-matrix-maker.html">
+<meta property="og:title" content="أداة مصفوفة القرار لترتيب الخيارات حسب المعايير والأوزان">
+<meta property="og:description" content="أنشئ مصفوفة قرار لإضافة المعايير والخيارات وتحديد الأوزان والدرجات، ثم احصل على ترتيب واضح للبدائل مع إمكانية تعديل الحساب في أي وقت.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/decision-matrix-maker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "DecisionGrid", "url": "https://mdm1.org/tools/decision-matrix-maker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هي مصفوفة القرار؟", "acceptedAnswer": {"@type": "Answer", "text": "هي أداة تنظيمية تساعدك على مقارنة عدة خيارات مقابل مجموعة من المعايير، بحيث تمنح كل معيار وزنًا وكل خيار درجة، ثم تُحسب النتيجة النهائية لكل خيار لتوضيح الترتيب."}}, {"@type": "Question", "name": "كيف أختار أوزان المعايير؟", "acceptedAnswer": {"@type": "Answer", "text": "امنح وزنًا أعلى للمعيار المهم لديك، ووزنًا أقل للمعايير الثانوية. يمكنك تجربة أوزان مختلفة ثم إعادة الحساب لمعرفة كيف يتغير الترتيب."}}, {"@type": "Question", "name": "هل يمكنني تعديل الأوزان أو الدرجات لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تغيير الأوزان أو الدرجات في أي وقت ثم الضغط على زر احسب الترتيب للحصول على نتيجة محدثة دون الحاجة إلى إدخال البيانات من جديد."}}, {"@type": "Question", "name": "ما الفرق بين المجموع المرجح والمتوسط المرجح؟", "acceptedAnswer": {"@type": "Answer", "text": "المجموع المرجح يجمع حاصل ضرب كل درجة في وزن معيارها، أما المتوسط المرجح فيقسّم هذا المجموع على إجمالي الأوزان ليعطي قيمة ضمن نطاق الدرجات نفسها."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">DecisionGrid</h1>
+  <p class="page-sub">أنشئ مصفوفة قرار لإضافة المعايير والخيارات وتحديد الأوزان والدرجات، ثم احصل على ترتيب واضح للبدائل مع إمكانية تعديل الحساب في أي وقت.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><div id="app"><p id="intro"><b id="introLead">الإجابة السريعة:</b> أدخل الخيارات والمعايير، وحدد وزن كل معيار ثم امنح درجة لكل خيار، لتحصل على ترتيب واضح يساعدك على مقارنة البدائل واتخاذ قرار مدروس. تساعدك مصفوفة القرار على تنظيم الاختيار عندما تتعدد البدائل وتتداخل العوامل المؤثرة. بدل الاعتماد على الانطباع العام، يمكنك تقسيم القرار إلى معايير واضحة مثل التكلفة والوقت والجودة وسهولة التنفيذ، ثم تحديد أهمية كل معيار بوزن رقمي يعكس أولويته لديك. بعد ذلك تمنح كل خيار درجة ضمن نطاق محدد لكل معيار، فيقوم النظام بحساب المجموع المرجح وعرض ترتيب الخيارات حسب النتيجة. يمكنك تعديل الأوزان أو الدرجات في أي وقت لإعادة الحساب ومقارنة البدائل من جديد، مما يمنحك رؤية عملية تدعم قرارك وتوضح سبب تقدّم خيار على غيره.</p><div id="criteriaSection"><p id="critTitle"><b id="critTitleB">المعايير</b></p><p id="critHint"><small id="critHintS">أضف المعايير وحدد وزن كل معيار من 1 إلى 10 بحسب أهميته.</small></p><div id="criteriaList"><div id="critRow1"><label id="critNameLbl1" for="critName1">المعيار: </label><input id="critName1" type="text" value="التكلفة"><label id="critWeightLbl1" for="critWeight1"> الوزن: </label><input id="critWeight1" type="number" min="1" max="10" value="8"><button id="critDel1" type="button">حذف</button></div><div id="critRow2"><label id="critNameLbl2" for="critName2">المعيار: </label><input id="critName2" type="text" value="الجودة"><label id="critWeightLbl2" for="critWeight2"> الوزن: </label><input id="critWeight2" type="number" min="1" max="10" value="7"><button id="critDel2" type="button">حذف</button></div><div id="critRow3"><label id="critNameLbl3" for="critName3">المعيار: </label><input id="critName3" type="text" value="سهولة التنفيذ"><label id="critWeightLbl3" for="critWeight3"> الوزن: </label><input id="critWeight3" type="number" min="1" max="10" value="5"><button id="critDel3" type="button">حذف</button></div></div><button id="addCritBtn" type="button">+ إضافة معيار</button></div><br id="br1"><div id="optionsSection"><p id="optTitle"><b id="optTitleB">الخيارات</b></p><p id="optHint"><small id="optHintS">أضف البدائل التي تريد المفاضلة بينها.</small></p><div id="optionsList"><div id="optRow1"><label id="optNameLbl1" for="optName1">الخيار: </label><input id="optName1" type="text" value="الخيار أ"><button id="optDel1" type="button">حذف</button></div><div id="optRow2"><label id="optNameLbl2" for="optName2">الخيار: </label><input id="optName2" type="text" value="الخيار ب"><button id="optDel2" type="button">حذف</button></div></div><button id="addOptBtn" type="button">+ إضافة خيار</button></div><br id="br2"><button id="buildMatrixBtn" type="button">إنشاء جدول الدرجات</button><div id="matrixArea"></div><br id="br3"><button id="calcBtn" type="button">احسب الترتيب</button><div class="out" id="out" style="display:none"></div></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هي مصفوفة القرار؟</h3><p>هي أداة تنظيمية تساعدك على مقارنة عدة خيارات مقابل مجموعة من المعايير، بحيث تمنح كل معيار وزنًا وكل خيار درجة، ثم تُحسب النتيجة النهائية لكل خيار لتوضيح الترتيب.</p><h3>كيف أختار أوزان المعايير؟</h3><p>امنح وزنًا أعلى للمعيار المهم لديك، ووزنًا أقل للمعايير الثانوية. يمكنك تجربة أوزان مختلفة ثم إعادة الحساب لمعرفة كيف يتغير الترتيب.</p><h3>هل يمكنني تعديل الأوزان أو الدرجات لاحقًا؟</h3><p>نعم، يمكنك تغيير الأوزان أو الدرجات في أي وقت ثم الضغط على زر احسب الترتيب للحصول على نتيجة محدثة دون الحاجة إلى إدخال البيانات من جديد.</p><h3>ما الفرق بين المجموع المرجح والمتوسط المرجح؟</h3><p>المجموع المرجح يجمع حاصل ضرب كل درجة في وزن معيارها، أما المتوسط المرجح فيقسّم هذا المجموع على إجمالي الأوزان ليعطي قيمة ضمن نطاق الدرجات نفسها.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="end-of-service-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مكافأة نهاية الخدمة حسب سنوات العمل والراتب الأخير</a><span style="opacity:.75"> — احسب مكافأة نهاية الخدمة تقديرياً حسب راتبك الأخير وعدد سنوات خدمتك ونوع انتهاء العقد، مع تنبيه بنسب…</span></li><li style="margin:.5rem 0"><a href="gold-price-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة قيمة الذهب حسب الوزن والعيار</a><span style="opacity:.75"> — احسب قيمة الذهب حسب الوزن والعيار (24/22/21/18) وسعر جرام ذهب 24 والمصنعية بدقة وبدون أي اتصال بالإنترنت أو…</span></li><li style="margin:.5rem 0"><a href="gold-value-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة قيمة الذهب حسب الوزن والعيار وسعر الجرام والمصنعية</a><span style="opacity:.75"> — احسب قيمة الذهب بسهولة حسب الوزن والعيار 24 أو 22 أو 21 أو 18 مع سعر الجرام والمصنعية والضريبة، واحصل على…</span></li><li style="margin:.5rem 0"><a href="study-time-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط مذاكرة ذكي يوزع المواد حسب الصعوبة والوقت المتبقي</a><span style="opacity:.75"> — أداة مجانية لتخطيط المذاكرة بذكاء: أدخل موعد الامتحان والمواد مع درجة صعوبتها، واحصل على جدول يومي متوازن…</span></li><li style="margin:.5rem 0"><a href="trip-fuel-cost-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة تكلفة الرحلة والبنزين حسب المسافة واستهلاك السيارة…</a><span style="opacity:.75"> — احسب تكلفة البنزين للرحلة بدقة بناءً على المسافة، واستهلاك السيارة، وسعر اللتر لتعرف المبلغ المطلوب قبل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var critCount = 3;
+  var optCount = 2;
+  function byId(id){ return document.getElementById(id); }
+  function wireDeleteCrit(id, rowId){
+    var btn = byId(id);
+    if(btn){ btn.addEventListener('click', function(){ var r = byId(rowId); if(r && r.parentNode){ r.parentNode.removeChild(r); } }); }
+  }
+  function wireDeleteOpt(id, rowId){
+    var btn = byId(id);
+    if(btn){ btn.addEventListener('click', function(){ var r = byId(rowId); if(r && r.parentNode){ r.parentNode.removeChild(r); } }); }
+  }
+  function addCritRow(nameVal, weightVal){
+    critCount++;
+    var row = document.createElement('div');
+    row.id = 'critRow' + critCount;
+    var ln = document.createElement('label');
+    ln.id = 'critNameLbl' + critCount;
+    ln.htmlFor = 'critName' + critCount;
+    ln.textContent = 'المعيار: ';
+    var inp = document.createElement('input');
+    inp.id = 'critName' + critCount;
+    inp.type = 'text';
+    inp.value = nameVal || '';
+    var lw = document.createElement('label');
+    lw.id = 'critWeightLbl' + critCount;
+    lw.htmlFor = 'critWeight' + critCount;
+    lw.textContent = ' الوزن: ';
+    var inw = document.createElement('input');
+    inw.id = 'critWeight' + critCount;
+    inw.type = 'number';
+    inw.min = '1';
+    inw.max = '10';
+    inw.value = weightVal || '5';
+    var del = document.createElement('button');
+    del.id = 'critDel' + critCount;
+    del.type = 'button';
+    del.textContent = 'حذف';
+    del.addEventListener('click', function(){ if(row.parentNode){ row.parentNode.removeChild(row); } });
+    row.appendChild(ln);
+    row.appendChild(inp);
+    row.appendChild(lw);
+    row.appendChild(inw);
+    row.appendChild(del);
+    byId('criteriaList').appendChild(row);
+  }
+  function addOptRow(nameVal){
+    optCount++;
+    var row = document.createElement('div');
+    row.id = 'optRow' + optCount;
+    var ln = document.createElement('label');
+    ln.id = 'optNameLbl' + optCount;
+    ln.htmlFor = 'optName' + optCount;
+    ln.textContent = 'الخيار: ';
+    var inp = document.createElement('input');
+    inp.id = 'optName' + optCount;
+    inp.type = 'text';
+    inp.value = nameVal || '';
+    var del = document.createElement('button');
+    del.id = 'optDel' + optCount;
+    del.type = 'button';
+    del.textContent = 'حذف';
+    del.addEventListener('click', function(){ if(row.parentNode){ row.parentNode.removeChild(row); } });
+    row.appendChild(ln);
+    row.appendChild(inp);
+    row.appendChild(del);
+    byId('optionsList').appendChild(row);
+  }
+  function getCriteria(){
+    var list = byId('criteriaList').children;
+    var res = [];
+    for(var i=0;i<list.length;i++){
+      var inputs = list[i].getElementsByTagName('input');
+      if(inputs.length >= 2){
+        var name = inputs[0].value.trim();
+        var weight = parseFloat(inputs[1].value);
+        if(name && !isNaN(weight) && weight > 0){
+          res.push({name:name, weight:weight});
+        }
+      }
+    }
+    return res;
+  }
+  function getOptions(){
+    var list = byId('optionsList').children;
+    var res = [];
+    for(var i=0;i<list.length;i++){
+      var inputs = list[i].getElementsByTagName('input');
+      if(inputs.length >= 1){
+        var name = inputs[0].value.trim();
+        if(name){ res.push({name:name}); }
+      }
+    }
+    return res;
+  }
+  function clearOut(){
+    var out = byId('out');
+    out.innerHTML = '';
+    out.style.display = 'none';
+  }
+  function showErr(msg){
+    var out = byId('out');
+    out.innerHTML = '';
+    out.style.display = 'block';
+    var p = document.createElement('p');
+    p.id = 'errMsg';
+    p.textContent = msg;
+    out.appendChild(p);
+  }
+  function buildMatrix(){
+    var crits = getCriteria();
+    var opts = getOptions();
+    var area = byId('matrixArea');
+    area.innerHTML = '';
+    clearOut();
+    if(crits.length === 0 || opts.length === 0){
+      var msg = document.createElement('p');
+      msg.id = 'matrixMsg';
+      msg.textContent = 'أضف معيارًا واحدًا وخيارًا واحدًا على الأقل ثم أعد المحاولة.';
+      area.appendChild(msg);
+      return;
+    }
+    var title = document.createElement('p');
+    title.id = 'matrixTitle';
+    var b = document.createElement('b');
+    b.id = 'matrixTitleB';
+    b.textContent = 'جدول الدرجات (أدخل درجة من 1 إلى 10 لكل معيار)';
+    title.appendChild(b);
+    area.appendChild(title);
+    for(var oi=0; oi<opts.length; oi++){
+      var optBlock = document.createElement('div');
+      optBlock.id = 'matOpt_' + oi;
+      var optName = document.createElement('p');
+      optName.id = 'matOptName_' + oi;
+      var optB = document.createElement('b');
+      optB.id = 'matOptNameB_' + oi;
+      optB.textContent = opts[oi].name;
+      optName.appendChild(optB);
+      optBlock.appendChild(optName);
+      for(var ci=0; ci<crits.length; ci++){
+        var row = document.createElement('div');
+        row.id = 'matRow_' + oi + '_' + ci;
+        var lab = document.createElement('label');
+        lab.id = 'matLbl_' + oi + '_' + ci;
+        lab.htmlFor = 'matInp_' + oi + '_' + ci;
+        lab.textContent = crits[ci].name + ': ';
+        var inp = document.createElement('input');
+        inp.id = 'matInp_' + oi + '_' + ci;
+        inp.type = 'number';
+        inp.min = '1';
+        inp.max = '10';
+        inp.value = '5';
+        row.appendChild(lab);
+        row.appendChild(inp);
+        optBlock.appendChild(row);
+      }
+      area.appendChild(optBlock);
+    }
+    area.setAttribute('data-opts', String(opts.length));
+    area.setAttribute('data-crits', String(crits.length));
+  }
+  function calculate(){
+    var crits = getCriteria();
+    var opts = getOptions();
+    var out = byId('out');
+    out.innerHTML = '';
+    out.style.display = 'block';
+    if(crits.length === 0){ showErr('أضف معيارًا واحدًا على الأقل.'); return; }
+    if(opts.length === 0){ showErr('أضف خيارًا واحدًا على الأقل.'); return; }
+    var area = byId('matrixArea');
+    var mOpts = parseInt(area.getAttribute('data-opts') || '0', 10);
+    var mCrits = parseInt(area.getAttribute('data-crits') || '0', 10);
+    if(mOpts !== opts.length || mCrits !== crits.length || !byId('matInp_0_0')){
+      showErr('يرجى إنشاء جدول الدرجات أولًا بعد تعديل المعايير أو الخيارات.');
+      return;
+    }
+    for(var c=0;c<crits.length;c++){
+      if(isNaN(crits[c].weight) || crits[c].weight < 1 || crits[c].weight > 10){
+        showErr('تأكد من أن أوزان المعايير بين 1 و10.');
+        return;
+      }
+    }
+    var results = [];
+    for(var oi=0; oi<opts.length; oi++){
+      var total = 0;
+      var weightSum = 0;
+      for(var ci=0; ci<crits.length; ci++){
+        var inp = byId('matInp_' + oi + '_' + ci);
+        if(!inp){ showErr('جدول الدرجات غير مكتمل. أنشئ الجدول مرة أخرى.'); return; }
+        var val = parseFloat(inp.value);
+        if(isNaN(val) || val < 1 || val > 10){
+          showErr('أدخل درجات بين 1 و10 لكل خلية في جدول الدرجات.');
+          return;
+        }
+        total += val * crits[ci].weight;
+        weightSum += crits[ci].weight;
+      }
+      var normalized = weightSum > 0 ? (total / weightSum) : 0;
+      results.push({name: opts[oi].name, score: total, normalized: normalized});
+    }
+    results.sort(function(a,b){ return b.score - a.score; });
+    var heading = document.createElement('p');
+    heading.id = 'resHeading';
+    var hb = document.createElement('b');
+    hb.id = 'resHeadingB';
+    hb.textContent = 'الترتيب حسب المجموع المرجح:';
+    heading.appendChild(hb);
+    out.appendChild(heading);
+    for(var r=0; r<results.length; r++){
+      var row = document.createElement('div');
+      row.id = 'resRow_' + r;
+      var rank = document.createElement('p');
+      rank.id = 'resRank_' + r;
+      var rankB = document.createElement('b');
+      rankB.id = 'resRankB_' + r;
+      rankB.textContent = (r+1) + '. ';
+      rank.appendChild(rankB);
+      rank.appendChild(document.createTextNode(results[r].name + ' — المجموع المرجح: ' + results[r].score.toFixed(2) + ' (المتوسط المرجح: ' + results[r].normalized.toFixed(2) + ')'));
+      row.appendChild(rank);
+      out.appendChild(row);
+    }
+    var note = document.createElement('p');
+    note.id = 'resNote';
+    var noteS = document.createElement('small');
+    noteS.id = 'resNoteS';
+    noteS.textContent = 'يمكنك تعديل الأوزان أو الدرجات ثم الضغط على زر احسب الترتيب مرة أخرى.';
+    note.appendChild(noteS);
+    out.appendChild(note);
+  }
+  function init(){
+    wireDeleteCrit('critDel1','critRow1');
+    wireDeleteCrit('critDel2','critRow2');
+    wireDeleteCrit('critDel3','critRow3');
+    wireDeleteOpt('optDel1','optRow1');
+    wireDeleteOpt('optDel2','optRow2');
+    var addC = byId('addCritBtn');
+    if(addC){ addC.addEventListener('click', function(){ addCritRow('', '5'); }); }
+    var addO = byId('addOptBtn');
+    if(addO){ addO.addEventListener('click', function(){ addOptRow(''); }); }
+    var buildBtn = byId('buildMatrixBtn');
+    if(buildBtn){ buildBtn.addEventListener('click', buildMatrix); }
+    var calcBtn = byId('calcBtn');
+    if(calcBtn){ calcBtn.addEventListener('click', calculate); }
+    buildMatrix();
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

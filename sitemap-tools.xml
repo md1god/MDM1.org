@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mdm1.org/tools/</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mdm1.org/tools/</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://mdm1.org/tools/bmi-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/end-of-service-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/loan-installment-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
@@ -82,4 +82,5 @@
   <url><loc>https://mdm1.org/tools/salary-net-calculator.html</loc><lastmod>2026-12-19</lastmod></url>
   <url><loc>https://mdm1.org/tools/read-text-aloud.html</loc><lastmod>2026-12-23</lastmod></url>
   <url><loc>https://mdm1.org/tools/tournament-bracket-generator.html</loc><lastmod>2026-12-25</lastmod></url>
+  <url><loc>https://mdm1.org/tools/decision-matrix-maker.html</loc><lastmod>2026-12-26</lastmod></url>
 </urlset>
