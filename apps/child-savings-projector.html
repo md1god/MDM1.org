@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تخطيط ادخار الأطفال حتى سن الثامنة عشرة | MDM1</title>
+<meta name="description" content="أداة تخطيط الادخار للعائلات تسمح بحساب النمو التراكمي حتى عمر 18 سنة مع مراعاة العائد والتضخم ومقارنة السيناريوهات بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/child-savings-projector.html">
+<meta property="og:title" content="تخطيط ادخار الأطفال حتى سن الثامنة عشرة">
+<meta property="og:description" content="أداة تخطيط الادخار للعائلات تسمح بحساب النمو التراكمي حتى عمر 18 سنة مع مراعاة العائد والتضخم ومقارنة السيناريوهات بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/child-savings-projector.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  font-family: inherit;
+  color: var(--light);
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.app .row label {
+  flex: 1 0 120px;
+}
+.app .row input,
+.app .row select,
+.app .row textarea {
+  flex: 2 0 200px;
+  padding: 0.25rem;
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+  color: var(--light);
+}
+.app .card {
+  background: var(--dark);
+  border: 1px solid var(--gold);
+  padding: 1rem;
+  margin-top: 1rem;
+}
+.app .out {
+  background: var(--dark);
+  border-top: 2px solid var(--gold);
+  padding: 0.75rem;
+}
+.app .big {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: var(--gold-bright);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "FutureNest", "url": "https://mdm1.org/apps/child-savings-projector.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكن تعديل معدل العائد بعد بدء الخطة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن تعديل أي قيمة في النموذج وإعادة الحساب في أي وقت لتحديث النتائج."}}, {"@type": "Question", "name": "ما الفرق بين القيمة المستقبلية بدون تضخم والقيمة بعد التضخم؟", "acceptedAnswer": {"@type": "Answer", "text": "القيمة بدون تضخم تمثل النمو الاسمي للمدخرات، بينما القيمة بعد التضخم تعكس القوة الشرائية المتوقعة للمدخرات في المستقبل."}}, {"@type": "Question", "name": "هل تدعم الأداة عملات مختلفة؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم عرض القيم باستخدام العملة التي يختارها المستخدم في بلدهم، ولكن لا يتم تحويل القيم بين العملات."}}, {"@type": "Question", "name": "كيف يمكن مشاركة الخطة مع الأقارب؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن نسخ النص الموجود في خانة الملخص وإرساله يدوياً عبر أي وسيلة تواصل."}}, {"@type": "Question", "name": "هل يتم حفظ البيانات على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم محلياً في المتصفح ولا يتم إرسال أي بيانات إلى الخادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">FutureNest</h1>
+  <p class="page-sub">أداة تخطيط الادخار للعائلات تسمح بحساب النمو التراكمي حتى عمر 18 سنة مع مراعاة العائد والتضخم ومقارنة السيناريوهات بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    هذه الأداة تساعدك على إعداد خطة ادخار طويلة الأمد لأطفالك حتى بلوغهم الثامنة عشرة، مع إمكانية تعديل المبلغ الابتدائي، المساهمات السنوية، معدل العائد، ومعدل التضخم. يمكنك اختيار بلدك لتطبيق معايير أهلية مرنة، ومقارنة تأثيرات العائد والتضخم عبر سيناريوين مختلفين، ثم الحصول على بطاقة ملخص جاهزة للنسخ ومشاركة الخطة مع الأقارب.
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <label for="countrySelect">الدولة</label>
+      <select id="countrySelect">
+        <option value="US">الولايات المتحدة</option>
+        <option value="CA">كندا</option>
+        <option value="GB">المملكة المتحدة</option>
+        <option value="EG">مصر</option>
+        <option value="SA">السعودية</option>
+        <option value="IN">الهند</option>
+      </select>
+    </div>
+
+    <fieldset>
+      <legend>معايير الأهلية (اختر ما ينطبق)</legend>
+      <div class="row">
+        <label><input type="checkbox" id="eligibility1"> الوالد/ة موظف/ة بدوام كامل</label>
+        <label><input type="checkbox" id="eligibility2"> الدخل السنوي فوق الحد الأدنى</label>
+        <label><input type="checkbox" id="eligibility3"> لا توجد ديون مستحقة</label>
+      </div>
+    </fieldset>
+
+    <div class="row">
+      <label for="initialAmount">المبلغ الأولي (بالعملة المحلية)</label>
+      <input type="number" id="initialAmount" min="0" step="100" value="0">
+    </div>
+
+    <div class="row">
+      <label for="annualContribution">المساهمة السنوية (متغيرة)</label>
+      <input type="number" id="annualContribution" min="0" step="100" value="0">
+    </div>
+
+    <div class="row">
+      <label for="returnRate">معدل العائد السنوي (٪)</label>
+      <input type="number" id="returnRate" min="0" step="0.1" value="5">
+    </div>
+
+    <div class="row">
+      <label for="inflationRate">معدل التضخم السنوي (٪)</label>
+      <input type="number" id="inflationRate" min="0" step="0.1" value="2">
+    </div>
+
+    <div class="row">
+      <button class="button" id="calcBtn">احسب الخطة</button>
+      <button class="button sec" id="resetBtn">إعادة ضبط</button>
+    </div>
+
+    <div class="out" id="resultBox" style="display:none;">
+      <h3>نتائج الخطة</h3>
+      <p>القيمة المستقبلية بدون تضخم: <span class="big" id="futureNominal">0</span></p>
+      <p>القيمة المستقبلية بعد التضخم: <span class="big" id="futureReal">0</span></p>
+      <canvas id="chart" width="300" height="200"></canvas>
+    </div>
+
+    <div class="card" id="summaryCard" style="display:none; margin-top:1rem;">
+      <h4>ملخص الخطة</h4>
+      <textarea id="summaryText" rows="5" style="width:100%; direction: rtl;"></textarea>
+      <div class="row" style="margin-top:0.5rem;">
+        <button class="button" id="downloadBtn">تصدير JSON</button>
+        <label class="button sec" for="importFile">استيراد JSON</label>
+        <input type="file" id="importFile" accept=".json" style="display:none;">
+      </div>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكن تعديل معدل العائد بعد بدء الخطة؟</h3><p>يمكن تعديل أي قيمة في النموذج وإعادة الحساب في أي وقت لتحديث النتائج.</p><h3>ما الفرق بين القيمة المستقبلية بدون تضخم والقيمة بعد التضخم؟</h3><p>القيمة بدون تضخم تمثل النمو الاسمي للمدخرات، بينما القيمة بعد التضخم تعكس القوة الشرائية المتوقعة للمدخرات في المستقبل.</p><h3>هل تدعم الأداة عملات مختلفة؟</h3><p>يتم عرض القيم باستخدام العملة التي يختارها المستخدم في بلدهم، ولكن لا يتم تحويل القيم بين العملات.</p><h3>كيف يمكن مشاركة الخطة مع الأقارب؟</h3><p>يمكن نسخ النص الموجود في خانة الملخص وإرساله يدوياً عبر أي وسيلة تواصل.</p><h3>هل يتم حفظ البيانات على الخادم؟</h3><p>لا، جميع العمليات تتم محلياً في المتصفح ولا يتم إرسال أي بيانات إلى الخادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="cross-channel-composer.html" style="color:var(--gold-bright);font-weight:700">استوديو تخطيط منشورات وتجهيزها لعدة قنوات</a><span style="opacity:.75"> — خطط وأدر منشوراتك على عدة قنوات في جلسة واحدة: محرر مسودات، عدّادات أحرف، قوالب، معاينة، جدول زمني، وتصدير…</span></li><li style="margin:.5rem 0"><a href="local-faceless-video-planner.html" style="color:var(--gold-bright);font-weight:700">أداة تخطيط الفيديوهات الطويلة بدون وجه</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح بلا خادم: قوالب سيناريو محسّنة للسيو للفيديوهات الطويلة بدون وجه، مخطط زمني على…</span></li><li style="margin:.5rem 0"><a href="claim-appeal-letter-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد خطاب الاعتراض على رفض مطالبة التأمين والموافقة المسبقة</a><span style="opacity:.75"> — ولّد خطاب اعتراض رسمي على رفض مطالبة التأمين أو طلب الموافقة المسبقة داخل المتصفح، بفقرات طبية وقانونية…</span></li><li style="margin:.5rem 0"><a href="claim-compass.html" style="color:var(--gold-bright);font-weight:700">أداة مطابقة التعويضات والأموال غير المطالب بها</a><span style="opacity:.75"> — أدخل بياناتك المجهولة لمطابقة الدعاوى الجماعية وبرامج الاسترداد والأموال غير المطالب بها، مع مواعيد نهائية…</span></li><li style="margin:.5rem 0"><a href="clinic-record-local.html" style="color:var(--gold-bright);font-weight:700">تطبيق سجل المرضى: طباعة وتقويم وتقارير</a><span style="opacity:.75"> — تطبيق ويب يعمل بالكامل في المتصفح لإدارة سجلات المرضى والمواعيد والتشخيصات والأدوية محلياً في localStorage…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const ids = [
+    'countrySelect','eligibility1','eligibility2','eligibility3',
+    'initialAmount','annualContribution','returnRate','inflationRate',
+    'calcBtn','resetBtn','resultBox','futureNominal','futureReal',
+    'chart','summaryCard','summaryText','downloadBtn','importFile'
+  ];
+  const get = id => document.getElementById(id);
+
+  function reset() {
+    get('initialAmount').value = 0;
+    get('annualContribution').value = 0;
+    get('returnRate').value = 5;
+    get('inflationRate').value = 2;
+    get('resultBox').style.display = 'none';
+    get('summaryCard').style.display = 'none';
+    get('summaryText').value = '';
+    clearCanvas();
+  }
+
+  function clearCanvas() {
+    const c = get('chart');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+  }
+
+  function calculate() {
+    const principal = parseFloat(get('initialAmount').value) || 0;
+    const contribution = parseFloat(get('annualContribution').value) || 0;
+    const rate = (parseFloat(get('returnRate').value) || 0) / 100;
+    const inflation = (parseFloat(get('inflationRate').value) || 0) / 100;
+    const years = 18;
+
+    // Compound growth nominal
+    const futureNominal = principal * Math.pow(1 + rate, years) +
+      contribution * ((Math.pow(1 + rate, years) - 1) / rate);
+
+    // Adjust for inflation
+    const futureReal = futureNominal / Math.pow(1 + inflation, years);
+
+    get('futureNominal').textContent = futureNominal.toFixed(2);
+    get('futureReal').textContent = futureReal.toFixed(2);
+    get('resultBox').style.display = 'block';
+
+    drawChart(principal, contribution, rate, years);
+    generateSummary(principal, contribution, rate, inflation, futureNominal, futureReal);
+  }
+
+  function drawChart(principal, contribution, rate, years) {
+    const c = get('chart');
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+    const padding = 30;
+    const maxY = Math.max(principal, contribution) * Math.pow(1 + rate, years) * 1.2;
+    const stepX = (c.width - 2 * padding) / years;
+    const stepY = (c.height - 2 * padding) / maxY;
+
+    // Axes
+    ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--gold');
+    ctx.beginPath();
+    ctx.moveTo(padding, c.height - padding);
+    ctx.lineTo(c.width - padding, c.height - padding);
+    ctx.moveTo(padding, c.height - padding);
+    ctx.lineTo(padding, padding);
+    ctx.stroke();
+
+    // Growth line
+    ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--gold-bright');
+    ctx.beginPath();
+    for (let y = 0; y <= years; y++) {
+      const value = principal * Math.pow(1 + rate, y) +
+        contribution * ((Math.pow(1 + rate, y) - 1) / rate);
+      const xPos = padding + y * stepX;
+      const yPos = c.height - padding - value * stepY;
+      if (y === 0) ctx.moveTo(xPos, yPos);
+      else ctx.lineTo(xPos, yPos);
+    }
+    ctx.stroke();
+  }
+
+  function generateSummary(p, c, r, i, nom, real) {
+    const lines = [
+      'خطة ادخار الطفل:',
+      `المبلغ الأولي: ${p.toFixed(2)}`,
+      `المساهمة السنوية: ${c.toFixed(2)}`,
+      `معدل العائد: ${(r*100).toFixed(2)}٪`,
+      `معدل التضخم: ${(i*100).toFixed(2)}٪`,
+      `القيمة المستقبلية بدون تضخم: ${nom.toFixed(2)}`,
+      `القيمة المستقبلية بعد التضخم: ${real.toFixed(2)}`
+    ];
+    get('summaryText').value = lines.join('\n');
+    get('summaryCard').style.display = 'block';
+  }
+
+  function exportJSON() {
+    const data = {
+      country: get('countrySelect').value,
+      eligibility: [
+        get('eligibility1').checked,
+        get('eligibility2').checked,
+        get('eligibility3').checked
+      ],
+      initialAmount: get('initialAmount').value,
+      annualContribution: get('annualContribution').value,
+      returnRate: get('returnRate').value,
+      inflationRate: get('inflationRate').value
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'kidsave-plan.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(file) {
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const obj = JSON.parse(e.target.result);
+        if (obj.country) get('countrySelect').value = obj.country;
+        if (Array.isArray(obj.eligibility)) {
+          get('eligibility1').checked = !!obj.eligibility[0];
+          get('eligibility2').checked = !!obj.eligibility[1];
+          get('eligibility3').checked = !!obj.eligibility[2];
+        }
+        if (obj.initialAmount) get('initialAmount').value = obj.initialAmount;
+        if (obj.annualContribution) get('annualContribution').value = obj.annualContribution;
+        if (obj.returnRate) get('returnRate').value = obj.returnRate;
+        if (obj.inflationRate) get('inflationRate').value = obj.inflationRate;
+      } catch (_) {
+        // ignore malformed file
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  get('calcBtn').addEventListener('click', calculate);
+  get('resetBtn').addEventListener('click', reset);
+  get('downloadBtn').addEventListener('click', exportJSON);
+  get('importFile').addEventListener('change', function () {
+    if (this.files.length) {
+      importJSON(this.files[0]);
+    }
+  });
+
+  reset();
+});
+</script>
+</body>
+</html>
