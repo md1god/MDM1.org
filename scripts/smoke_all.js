@@ -30,10 +30,10 @@ const { chromium } = require('playwright');
         for (const button of buttons.slice(0, 40)) {
           try { await button.click({ timeout: 800, force: true }); } catch (_) {}
         }
-        if (errors.length) failures.push('FAIL apps/' + file + '\\n' + errors.join('\\n'));
+        if (errors.length) failures.push(`FAIL apps/${file}\n${errors.join('\n')}`);
         else passed++;
       } catch (error) {
-        failures.push('FAIL apps/' + file + '\\n' + (error.stack || error.message));
+        failures.push(`FAIL apps/${file}\n${error.stack || error.message}`);
       } finally {
         await page.close();
       }
@@ -47,7 +47,7 @@ const { chromium } = require('playwright');
 
   console.log('smoke: ' + passed + '/' + files.length + ' passed');
   if (failures.length) {
-    console.error(failures.join('\\n\\n'));
+    console.error(failures.join('\n\n'));
     process.exitCode = 1;
   }
 })().catch((error) => {
