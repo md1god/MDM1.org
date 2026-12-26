@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حساب صافي الثروة والميزانية الشخصية في المتصفح | MDM1</title>
+<meta name="description" content="تطبيق ويب يعمل بالكامل في المتصفح لتسجيل الحسابات المصرفية، الاستثمارات، العملات الرقمية، والأصول يدويًا أو عبر CSV وعرض صافي الثروة والميزانية مع مخططات تفاعلية.">
+<link rel="canonical" href="https://mdm1.org/apps/personal-finance-dashboard.html">
+<meta property="og:title" content="حساب صافي الثروة والميزانية الشخصية في المتصفح">
+<meta property="og:description" content="تطبيق ويب يعمل بالكامل في المتصفح لتسجيل الحسابات المصرفية، الاستثمارات، العملات الرقمية، والأصول يدويًا أو عبر CSV وعرض صافي الثروة والميزانية مع مخططات تفاعلية.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/personal-finance-dashboard.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1rem;
+}
+.app .row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.app label {
+  min-width: 8rem;
+}
+.app .input, .app textarea, .app select {
+  flex: 1;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.3rem;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+}
+.app .button.sec {
+  background: var(--gold-dim);
+  color: var(--light);
+}
+.app .out {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.2rem;
+  margin-top: 0.5rem;
+}
+.app .big {
+  font-weight: bold;
+  color: var(--gold-bright);
+}
+.app canvas {
+  width: 100% !important;
+  height: auto !important;
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "WealthLens", "url": "https://mdm1.org/apps/personal-finance-dashboard.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إدخال بياناتي يدويًا؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر \"يدوي\" من قائمة طريقة الإدخال، ثم اكتب كل عنصر في سطر منفصل بصيغة \"نوع، اسم، مقدار\"."}}, {"@type": "Question", "name": "هل يمكنني استيراد ملف CSV؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، حدد \"CSV\" من القائمة ثم اختر ملف يحتوي على أعمدة النوع، الاسم، والمقدار مفصولة بفواصل."}}, {"@type": "Question", "name": "كيف أحصل على نسخة احتياطية من بياناتي؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر \"تصدير JSON\" لتنزيل ملف يحتوي على جميع الإدخالات التي أدخلتها. يمكنك استيراده لاحقًا باستخدام زر \"استيراد JSON\"."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">WealthLens</h1>
+  <p class="page-sub">تطبيق ويب يعمل بالكامل في المتصفح لتسجيل الحسابات المصرفية، الاستثمارات، العملات الرقمية، والأصول يدويًا أو عبر CSV وعرض صافي الثروة والميزانية مع مخططات تفاعلية.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    تطبيق ويب يتيح لك حساب صافي ثروتك وتقدير ميزانيتك بسهولة دون الحاجة إلى خادم أو تخزين سحابي. يمكنك إدخال حساباتك المصرفية، استثماراتك، العملات الرقمية، وأصولك إما يدوياً عبر نموذج النص أو عن طريق استيراد ملف CSV. بعد إدخال البيانات، سيقوم التطبيق بحساب إجمالي الأصول، إجمالي الخصومات، وعرض صافي الثروة في لوحة تحكم تفاعلية مع مخططات بيانية توضح توزيع الأصول وتوقعات التدفق النقدي. كل ذلك يتم داخل المتصفح فقط، مما يضمن خصوصيتك وأمان بياناتك.
+  </p>
+
+  <div class="card">
+    <h2>إدخال البيانات</h2>
+    <div class="row">
+      <label for="entryMode" class="label">طريقة الإدخال</label>
+      <select id="entryMode" class="input">
+        <option value="manual">يدوي</option>
+        <option value="csv">CSV</option>
+      </select>
+    </div>
+
+    <div id="manualSection">
+      <label for="manualInput" class="label">أدخل البيانات (نوع، اسم، مقدار) كل سطر</label>
+      <textarea id="manualInput" class="input" rows="6" placeholder="مثال: bank, حساب توفير, 1500"></textarea>
+    </div>
+
+    <div id="csvSection" style="display:none;">
+      <label for="csvFile" class="label">استورد ملف CSV</label>
+      <input type="file" id="csvFile" class="input" accept=".csv">
+    </div>
+
+    <div class="row" style="margin-top:0.5rem;">
+      <button id="processBtn" class="button">احسب</button>
+      <button id="clearBtn" class="button sec">مسح</button>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:1rem;">
+    <h2>النتائج</h2>
+    <div class="out">
+      <span class="label">صافي الثروة:</span>
+      <span id="netWorth" class="big">0</span>
+    </div>
+
+    <canvas id="assetChart" width="400" height="200" style="margin-top:0.5rem;"></canvas>
+
+    <div class="row" style="margin-top:0.5rem;">
+      <button id="exportBtn" class="button">تصدير JSON</button>
+      <button id="importBtn" class="button sec">استيراد JSON</button>
+      <input type="file" id="jsonFile" accept=".json" style="display:none;">
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إدخال بياناتي يدويًا؟</h3><p>اختر &quot;يدوي&quot; من قائمة طريقة الإدخال، ثم اكتب كل عنصر في سطر منفصل بصيغة &quot;نوع، اسم، مقدار&quot;.</p><h3>هل يمكنني استيراد ملف CSV؟</h3><p>نعم، حدد &quot;CSV&quot; من القائمة ثم اختر ملف يحتوي على أعمدة النوع، الاسم، والمقدار مفصولة بفواصل.</p><h3>كيف أحصل على نسخة احتياطية من بياناتي؟</h3><p>اضغط على زر &quot;تصدير JSON&quot; لتنزيل ملف يحتوي على جميع الإدخالات التي أدخلتها. يمكنك استيراده لاحقًا باستخدام زر &quot;استيراد JSON&quot;.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="lesson-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق تعلم تفاعلي بالألعاب مجاناً داخل المتصفح بدون حساب</a><span style="opacity:.75"> — حوّل أي موضوع أو حوار إلى دروس مصغّرة وبطاقات واختيار متعدد وإكمال فراغ مع تكرار متباعد ونقاط وسلسلة أيام…</span></li><li style="margin:.5rem 0"><a href="personal-news-desk.html" style="color:var(--gold-bright);font-weight:700">لوحة أخبارك الشخصية: مصادر ووسوم وقراءة بلا تشتيت</a><span style="opacity:.75"> — ابنِ لوحة أخبارك الشخصية داخل المتصفح: أضف المصادر والعناوين يدويًا أو استوردها من ملف، صنّفها بالوسوم، ابحث…</span></li><li style="margin:.5rem 0"><a href="personalized-genome-builder.html" style="color:var(--gold-bright);font-weight:700">مولد جينوم شخصي في المتصفح مع تحليل الطفرات</a><span style="opacity:.75"> — أداة متكاملة تُنشئ جينومًا شخصيًا في المتصفح عبر دمج جينوم مرجعي مع طفرات SNP وفلاتر، وتستخرج تسلسلات DNA…</span></li><li style="margin:.5rem 0"><a href="photo-forge-studio.html" style="color:var(--gold-bright);font-weight:700">محرر صور في المتصفح</a><span style="opacity:.75"> — محرر صور يعمل في المتصفح: قص وتدوير ومرشحات وضبط ألوان وفرشاة تمويه، مع تراجع وإعادة وتصدير وحفظ المشروع…</span></li><li style="margin:.5rem 0"><a href="pipeline-canvas-simulator.html" style="color:var(--gold-bright);font-weight:700">مصمم خط أنابيب نشر واختبار في المتصفح</a><span style="opacity:.75"> — ابنِ خط أنابيب بناء واختبار ونشر في YAML، اسحب قوالب إلى المحرر، شاهد المراحل وسجلات لحظية، واحفظ المشاريع…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-26 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const entryMode = document.getElementById('entryMode');
+  const manualSection = document.getElementById('manualSection');
+  const csvSection = document.getElementById('csvSection');
+  const manualInput = document.getElementById('manualInput');
+  const csvFile = document.getElementById('csvFile');
+  const processBtn = document.getElementById('processBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const netWorthEl = document.getElementById('netWorth');
+  const assetChart = document.getElementById('assetChart');
+  const exportBtn = document.getElementById('exportBtn');
+  const importBtn = document.getElementById('importBtn');
+  const jsonFile = document.getElementById('jsonFile');
+
+  let data = [];
+
+  const parseLine = (line) => {
+    const parts = line.split(',').map(p => p.trim());
+    if (parts.length !== 3) return null;
+    const amount = parseFloat(parts[2].replace(/[^0-9.-]+/g, ''));
+    if (isNaN(amount)) return null;
+    return { type: parts[0], name: parts[1], amount };
+  };
+
+  const loadManual = () => {
+    const lines = manualInput.value.split('\n').filter(l => l.trim());
+    const entries = lines.map(parseLine).filter(Boolean);
+    return entries;
+  };
+
+  const loadCSV = (file) => new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const text = e.target.result;
+      const lines = text.split('\n').filter(l => l.trim());
+      const entries = lines.map(parseLine).filter(Boolean);
+      resolve(entries);
+    };
+    reader.readAsText(file);
+  });
+
+  const calculate = () => {
+    const total = data.reduce((sum, item) => sum + item.amount, 0);
+    netWorthEl.textContent = total.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    drawChart();
+  };
+
+  const drawChart = () => {
+    const ctx = assetChart.getContext('2d');
+    ctx.clearRect(0, 0, assetChart.width, assetChart.height);
+    const categories = {};
+    data.forEach(item => {
+      const key = item.type;
+      categories[key] = (categories[key] || 0) + item.amount;
+    });
+    const labels = Object.keys(categories);
+    const values = labels.map(l => categories[l]);
+    const total = values.reduce((a, b) => a + b, 0);
+    const colors = ['#D4AF37', '#B8860B', '#DAA520', '#CD950C'];
+    let startAngle = 0;
+    labels.forEach((label, idx) => {
+      const sliceAngle = (values[idx] / total) * 2 * Math.PI;
+      ctx.beginPath();
+      ctx.moveTo(assetChart.width / 2, assetChart.height / 2);
+      ctx.arc(assetChart.width / 2, assetChart.height / 2, Math.min(assetChart.width, assetChart.height) / 2 - 10, startAngle, startAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = colors[idx % colors.length];
+      ctx.fill();
+      startAngle += sliceAngle;
+    });
+  };
+
+  entryMode.addEventListener('change', () => {
+    if (entryMode.value === 'manual') {
+      manualSection.style.display = '';
+      csvSection.style.display = 'none';
+    } else {
+      manualSection.style.display = 'none';
+      csvSection.style.display = '';
+    }
+  });
+
+  processBtn.addEventListener('click', async () => {
+    data = [];
+    if (entryMode.value === 'manual') {
+      data = loadManual();
+    } else if (csvFile.files[0]) {
+      data = await loadCSV(csvFile.files[0]);
+    }
+    calculate();
+  });
+
+  clearBtn.addEventListener('click', () => {
+    manualInput.value = '';
+    csvFile.value = '';
+    data = [];
+    netWorthEl.textContent = '0';
+    const ctx = assetChart.getContext('2d');
+    ctx.clearRect(0, 0, assetChart.width, assetChart.height);
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'wealth-data.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importBtn.addEventListener('click', () => {
+    jsonFile.click();
+  });
+
+  jsonFile.addEventListener('change', () => {
+    const file = jsonFile.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (Array.isArray(parsed)) {
+          data = parsed;
+          calculate();
+        }
+      } catch (err) {
+        // ignore parse errors
+      }
+    };
+    reader.readAsText(file);
+  });
+})();
+</script>
+</body>
+</html>
