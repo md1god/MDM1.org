@@ -39,7 +39,9 @@
     // ── Floating button: drag it anywhere; the position is remembered and the panel opens next to it.
     var POS_KEY = 'mdm1m-pos';
     var justDragged = false;
-    btn.style.touchAction = 'none';
+    // Touch taps must remain taps; dragging is intentionally mouse-only.
+    // This prevents tiny finger movements from swallowing the click that opens the menu.
+    btn.style.touchAction = 'manipulation';
     function clampPos(x, y) {
       var w = btn.offsetWidth || 48, h = btn.offsetHeight || 48;
       return { x: Math.max(6, Math.min(window.innerWidth - w - 6, x)), y: Math.max(6, Math.min(window.innerHeight - h - 6, y)) };
@@ -77,6 +79,8 @@
     (function () {
       var sx = 0, sy = 0, ox = 0, oy = 0, down = false, moved = false;
       btn.addEventListener('pointerdown', function (e) {
+        // On touch screens, pointer jitter is common. Never turn a tap into a drag.
+        if (e.pointerType && e.pointerType !== 'mouse') return;
         if (e.button != null && e.button > 0) return;
         down = true; moved = false;
         sx = e.clientX; sy = e.clientY;
