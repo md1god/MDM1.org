@@ -126,41 +126,50 @@ def clean_sitemap(text: str) -> str:
 # rules below can match inside them and insert characters, corrupting the asset.
 DATA_URI_RE = re.compile(r'data:[\w.+/-]+;base64,[A-Za-z0-9+/=]{64,}')
 
+# Protect markup and executable blocks: wording cleanup must never rewrite URLs,
+# filenames, CSS selectors, JavaScript, or JSON-LD embedded in HTML.
+HTML_PROTECTED_RE = re.compile(
+    r'<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?</script\s*>|'
+    r'<style\b[^>]*>[\s\S]*?</style\s*>|<[^>]*>',
+    re.I,
+)
+XML_LOC_RE = re.compile(r'<loc\b[^>]*>[\s\S]*?</loc\s*>', re.I)
+
+
 
 def clean(text: str, rel: str = '') -> str:
-    # pages/ATM.html IS the wallet page: its wallet scripts, provider brand
-    # names and token symbols are the product itself. Scrubbing them breaks
-    # wallet connection entirely in the published artifact (verified live),
-    # so this one page is exempt and published exactly as authored.
-    # pages/dashboard.html has the same problem: its inline script keys
-    # CONTRACTS by chain name and filters DexScreener pairs by chainId
-    # ('polygon'/'ethereum'/'bsc'). Scrubbing collapsed every key to one
-    # replacement token (duplicate keys, filters never match, stats stuck
-    # at '—'), verified in the raw deployed HTML. Exempt it the same way.
-    #
-    # office/app.js and data/asset-status.json are functional, not marketing
-    # copy: the asset centre health-checks https://md1usd.com/ and renders
-    # the repository id md1god/MD1usd.com. Scrubbing rewrote the check URL to
-    # https://mdm1.org/ (so the "second site" tick actually re-checked the
-    # first site) and the repo id to md1god/MDM1.com. Exempt both files.
-    # office/index.html and the edge worker carry the matching CSP
-    # connect-src origin for that health check; scrubbing it there would
-    # silently re-break the check (CSP-blocked fetch reported as site down).
-    if rel.replace('\\', '/').endswith(('pages/ATM.html', 'pages/dashboard.html',
-                                          'office/app.js', 'data/asset-status.json',
-                                          'office/index.html',
-                                          'edge/security-headers-worker.js')):
+    # Functional wallet/dashboard/runtime files must be published unchanged.
+    rel = rel.replace('\\', '/')
+    if rel.endswith(('pages/ATM.html', 'pages/dashboard.html',
+                     'office/app.js', 'data/asset-status.json',
+                     'office/index.html', 'edge/security-headers-worker.js')):
         return text
+
+    suffix = Path(rel).suffix.lower()
+    # JavaScript and JSON are runtime code/data, not prose. Do not rewrite
+    # chain identifiers, API URLs, object keys, or application values.
+    if suffix in {'.js', '.json'}:
+        return text
+
     protected: list[str] = []
     text = clean_sitemap(text)
 
     def stash(m: re.Match[str]) -> str:
         protected.append(m.group(0))
-        return f'\x01MDM1TOPCTA{len(protected) - 1}\x01'
+        return f'\x01MDM1PROTECTED{len(protected) - 1}\x01'
 
     text = TOPCTA_RE.sub(stash, text)
     text = DATA_URI_RE.sub(stash, text)
     text = DEAD_SCRIPT_RE.sub('', text)
+
+    # On HTML pages, apply replacements to visible text nodes only. Preserve
+    # every tag and attribute, including href/src/action/canonical references.
+    if suffix == '.html':
+        text = HTML_PROTECTED_RE.sub(stash, text)
+    elif suffix == '.xml':
+        # Sitemap locations are URLs, not user-facing copy.
+        text = XML_LOC_RE.sub(stash, text)
+
     folded = text.casefold()
     for literals, pattern, replacement in RULES:
         if not any(literal in folded for literal in literals):
@@ -168,11 +177,11 @@ def clean(text: str, rel: str = '') -> str:
         text, count = pattern.subn(replacement, text)
         if count:
             folded = text.casefold()
-    if CRYPTO_PAGE_RE.search(rel.replace('\\', '/')):
+    if CRYPTO_PAGE_RE.search(rel):
         for pattern, replacement in CRYPTO_PAGE_REPLACEMENTS:
             text = pattern.sub(replacement, text)
     for i, saved in enumerate(protected):
-        text = text.replace(f'\x01MDM1TOPCTA{i}\x01', saved)
+        text = text.replace(f'\x01MDM1PROTECTED{i}\x01', saved)
     return text
 
 

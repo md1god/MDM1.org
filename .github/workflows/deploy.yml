@@ -192,6 +192,9 @@ jobs:
       - name: 🧹 Remove advertising code from every published HTML page
         run: python3 scripts/privacy_build_scrub.py --root _site
 
+      - name: 🧪 Verify currency cleanup preserves links and runtime code
+        run: python3 tests/strip_currency_html_links_test.py
+
       - name: 🧹 Remove currency references from published copy
         run: python3 scripts/strip_currency_terms.py --root _site --write
 
