@@ -612,29 +612,31 @@ const MCP_ACTIONS = new Set([
   'mcp_servers_list', 'mcp_tools_list', 'mcp_tool_call', 'mcp_write_tool_call'
 ]);
 
+const STACK_FRAME_START = /(?:^|[\r\n])[ \t]*(?:at\b[^\r\n]*:\d+:\d+|[^\s@]*@[^\s@]+:\d+:\d+)|[\r\n][ \t]*at\b/;
+
 function stripStackFrames(value) {
   if (typeof value !== 'string') return value;
-  const firstFrame = value.search(/\n\s*at\b/);
+  const firstFrame = value.search(STACK_FRAME_START);
   const text = firstFrame < 0 ? value : value.slice(0, firstFrame);
   return text.trim().slice(0, 300);
 }
 
 function sanitizeResponseBody(value, depth = 0) {
-  if (typeof value === 'string') {
-    return /\n\s*at\b/.test(value) ? stripStackFrames(value) : value;
-  }
-  if (!value || typeof value !== 'object' || depth > 6) return value;
+  if (typeof value === 'string') return stripStackFrames(value);
+  if (!value || typeof value !== 'object') return value;
+  if (depth > 8) return null;
   if (Array.isArray(value)) return value.map((item) => sanitizeResponseBody(item, depth + 1));
-  const proto = Object.getPrototypeOf(value);
-  if (proto !== Object.prototype && proto !== null) return value;
   const out = {};
   for (const [key, item] of Object.entries(value)) {
-    const clean = sanitizeResponseBody(item, depth + 1);
-    out[key] = typeof clean === 'string' && /^(error|details|message|stack)$/i.test(key)
-      ? stripStackFrames(clean)
-      : clean;
+    if (/stack/i.test(key)) continue;
+    out[key] = sanitizeResponseBody(item, depth + 1);
   }
   return out;
+}
+
+function sanitizeResponseValue(key, value) {
+  if (/stack/i.test(key)) return undefined;
+  return typeof value === 'string' ? stripStackFrames(value) : value;
 }
 
 export default {
@@ -644,7 +646,7 @@ export default {
       const headers = { ...corsHeaders(origin), 'content-type': 'application/json' };
       if (origin && !isAllowedOrigin(origin)) delete headers['Access-Control-Allow-Origin'];
       const safe = sanitizeResponseBody(data);
-      return new Response(JSON.stringify(safe), { status, headers });
+      return new Response(JSON.stringify(safe, sanitizeResponseValue), { status, headers });
     };
 
     const url = new URL(request.url);
