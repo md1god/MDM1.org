@@ -1,5 +1,6 @@
-- بنيت أداة أصلية جديدة باسم «منظم الأسطر والقوائم» داخل `docs/shift/app.json` (slug: line-list-organizer).
-- الأداة تنظّم النص سطرًا بسطر: إزالة المسافات الزائدة، حذف الأسطر الفارغة، حذف المكرر، ترتيب أبجدي، وترقيم.
-- التنفيذ يعمل بالكامل داخل المتصفح بالذاكرة فقط، دون تخزين أو شبكة أو روابط خارجية، مع عرض النتيجة والنسخ اليدوي.
-- لم أستطع تشغيل فحوص النشر/JavaScript لأن التعليمات منعت تنفيذ أوامر shell، ولم أتحقق من رفضات ناشر الموقع بعد الحفظ.
-- لم أعدل أي ملف آخر غير `docs/shift/app.json` و`docs/shift/report.md`.
+- تعذّر قراءة Reddit: `/r/forhire/new.json` و`old.reddit.com/r/forhire/new.json` (403) و`/r/forhire/new/.rss` (404).
+- تعذّرت قراءة صفحتَي Upwork: `Fix-Down-WordPress-Site` و`WordPress-Developer-Needed-Fix-Website-Bugs-and-Resolve-Technical-Issues` (403).
+- تعذّرت قراءة صفحة Remotenex الخاصة بخطأ WordPress/Elementor الحرج (500).
+- تعذّرت قراءة صفحات Mostaql الأربع (إصلاح بوابة دفع، فحص وتحديث ووردبريس، حاسبة التاجر، نظام إدارة وكاشير لمطبعة) لعودتها فارغة، وصفحتَي Nafezly (403).
+- لم تتوفر روابط Kleinanzeigen المباشرة عبر Freiguide لأن «Auftrag öffnen» يطلب تسجيلاً.
+- لم أرسل أي رسالة أو عرض، ولم أنفّذ أوامر shell، وعدّلت فقط `docs/shift/opportunities.md` و`docs/shift/report.md`.
