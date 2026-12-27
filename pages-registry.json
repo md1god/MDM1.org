@@ -14747,5 +14747,11 @@
     "title": "مخطط تخطيط لوحات اللمس",
     "date": "2026-12-27T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/child-bedtime-story-generator",
+    "title": "DreamTale",
+    "date": "2026-12-27T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
