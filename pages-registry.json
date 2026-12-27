@@ -14741,5 +14741,11 @@
     "title": "RejectionReply",
     "date": "2026-12-27T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/touch-panel-layout-planner",
+    "title": "مخطط تخطيط لوحات اللمس",
+    "date": "2026-12-27T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

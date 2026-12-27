@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مخطط لوحة لمس | احسب شبكة البلاطات وولّد إعداد التخطيط | MDM1</title>
+<meta name="description" content="خطّط شاشة لوحة لمس للمنزل الذكي: احسب أبعاد البلاطات، تحقّق من حجم هدف اللمس، ولّد وصف JSON جاهزاً للنسخ داخل المتصفح.">
+<link rel="canonical" href="https://mdm1.org/tools/touch-panel-layout-planner.html">
+<meta property="og:title" content="مخطط لوحة لمس | احسب شبكة البلاطات وولّد إعداد التخطيط">
+<meta property="og:description" content="خطّط شاشة لوحة لمس للمنزل الذكي: احسب أبعاد البلاطات، تحقّق من حجم هدف اللمس، ولّد وصف JSON جاهزاً للنسخ داخل المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/touch-panel-layout-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "مخطط تخطيط لوحات اللمس", "url": "https://mdm1.org/tools/touch-panel-layout-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف تحسب الأداة مقاس كل بلاطة؟", "acceptedAnswer": {"@type": "Answer", "text": "تطرح الهوامش والمسافات من عرض الشاشة وارتفاعها، ثم تقسم الناتج على عدد الأعمدة والصفوف، وتجمع عرض الأعمدة التي تشغلها البلاطة الواحدة مع المسافات الداخلية."}}, {"@type": "Question", "name": "ماذا يحدث إذا لم تكفِ الصفوف لكل البلاطات؟", "acceptedAnswer": {"@type": "Answer", "text": "تزيد الأداة عدد الصفوف تلقائياً لتستوعب جميع البلاطات، وتعيد حساب ارتفاع الخلية، وتعرض تنبيهاً في النتائج حتى تعرف أن التخطيط توسّع عن القيم التي أدخلتها."}}, {"@type": "Question", "name": "ما فائدة الحد الأدنى لهدف اللمس؟", "acceptedAnswer": {"@type": "Answer", "text": "تختار قيمة تتناسب مع طريقة استخدام الشاشة، فإذا كانت بعض البلاطات أصغر منها يظهر تنبيه يدفعك إلى تقليل عدد الأعمدة أو زيادة مساحة الشاشة."}}, {"@type": "Question", "name": "هل تُحفظ الأبعاد والتسميات التي أدخلتها؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تُعالج القيم داخل صفحة المتصفح عند الحساب فقط، ولا تُخزّن في المتصفح ولا تُرسل إلى أي خادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">مخطط تخطيط لوحات اللمس</h1>
+  <p class="page-sub">خطّط شاشة لوحة لمس للمنزل الذكي: احسب أبعاد البلاطات، تحقّق من حجم هدف اللمس، ولّد وصف JSON جاهزاً للنسخ داخل المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>الطريقة العملية لتخطيط لوحة لمس هي تقسيم الشاشة إلى شبكة بلاطات متساوية، ثم التأكد من أن عرض كل بلاطة وارتفاعها يكفيان للمس بالأصابع قبل كتابة أي إعداد للجهاز. تتيح لك هذه الأداة إدخال أبعاد الشاشة وعدد الأعمدة والصفوف والهوامش والمسافات بين البلاطات، وإضافة بلاطات لمفتاح أو شريط أو قراءة أو مشهد مع تحديد عدد الأعمدة التي تشغلها كل بلاطة. بعد ذلك تحسب الأداة المقاسات الفعلية لكل عنصر بالبكسل، وتنبهك إذا كانت المساحة أصغر من الحد الأدنى الذي اخترته للمس، ثم تنتج وصفاً منظماً بصيغة JSON يمكنك نسخه واستخدامه في مشروعك الخاص. كل الحسابات تتم داخل المتصفح، ولا تُرسل الأبعاد أو التسميات إلى أي جهة، ويمكنك تعديل القيم ومعاينة التخطيط فوراً حتى تصل إلى توزيع مريح وواضح على الشاشة.</p>
+<form id="planner">
+<fieldset><legend>أبعاد الشاشة والشبكة</legend>
+<label for="screenW">عرض الشاشة بالبكسل</label><input id="screenW" type="number" min="100" max="8000" value="800">
+<label for="screenH">ارتفاع الشاشة بالبكسل</label><input id="screenH" type="number" min="100" max="8000" value="480">
+<label for="cols">عدد الأعمدة</label><input id="cols" type="number" min="1" max="16" value="4">
+<label for="rows">عدد الصفوف</label><input id="rows" type="number" min="1" max="16" value="3">
+<label for="gap">المسافة بين البلاطات بالبكسل</label><input id="gap" type="number" min="0" max="200" value="8">
+<label for="pad">الهامش الخارجي بالبكسل</label><input id="pad" type="number" min="0" max="400" value="12">
+<label for="minTouch">الحد الأدنى لهدف اللمس بالبكسل</label><input id="minTouch" type="number" min="16" max="400" value="48">
+</fieldset>
+<fieldset><legend>إضافة بلاطة</legend>
+<label for="tileType">نوع البلاطة</label><select id="tileType"><option value="switch">مفتاح</option><option value="slider">شريط تمرير</option><option value="sensor">قراءة حساس</option><option value="scene">مشهد</option><option value="text">نص</option></select>
+<label for="tileSpan">عدد الأعمدة التي تشغلها البلاطة</label><input id="tileSpan" type="number" min="1" max="16" value="1">
+<label for="tileLabel">تسمية البلاطة</label><input id="tileLabel" type="text" maxlength="60" placeholder="مثال: إضاءة الصالة">
+<button id="addTile" type="button">إضافة بلاطة</button>
+<button id="autoFill" type="button">ملء تلقائي للشبكة</button>
+<button id="clearTiles" type="button">إفراغ البلاطات</button>
+</fieldset>
+<div id="tiles"></div>
+<button id="generate" type="submit">احسب التخطيط ولّد الإعداد</button>
+</form>
+<div class="out" id="out">
+<p id="summary"></p>
+<p id="warn"></p>
+<div id="preview"></div>
+<label for="cfg">وصف التخطيط الناتج</label>
+<textarea id="cfg" rows="12" readonly></textarea>
+</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف تحسب الأداة مقاس كل بلاطة؟</h3><p>تطرح الهوامش والمسافات من عرض الشاشة وارتفاعها، ثم تقسم الناتج على عدد الأعمدة والصفوف، وتجمع عرض الأعمدة التي تشغلها البلاطة الواحدة مع المسافات الداخلية.</p><h3>ماذا يحدث إذا لم تكفِ الصفوف لكل البلاطات؟</h3><p>تزيد الأداة عدد الصفوف تلقائياً لتستوعب جميع البلاطات، وتعيد حساب ارتفاع الخلية، وتعرض تنبيهاً في النتائج حتى تعرف أن التخطيط توسّع عن القيم التي أدخلتها.</p><h3>ما فائدة الحد الأدنى لهدف اللمس؟</h3><p>تختار قيمة تتناسب مع طريقة استخدام الشاشة، فإذا كانت بعض البلاطات أصغر منها يظهر تنبيه يدفعك إلى تقليل عدد الأعمدة أو زيادة مساحة الشاشة.</p><h3>هل تُحفظ الأبعاد والتسميات التي أدخلتها؟</h3><p>لا، تُعالج القيم داخل صفحة المتصفح عند الحساب فقط، ولا تُخزّن في المتصفح ولا تُرسل إلى أي خادم.</p></section><p class="src">فكرة الأداة مستوحاة من اتجاه رائج: <a href="https://news.ycombinator.com/item?id=51059526" rel="nofollow noopener" target="_blank">Show HN: Touch screens for Home Assistant – esphome / lvgl</a> — الكود والتصميم مكتوبان من الصفر.</p><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="airport-time-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط وقت المطار: هل تصل إلى بوابتك في الوقت المناسب؟</a><span style="opacity:.75"> — خطط وقت وصولك إلى المطار بدقة: حدّد موعد الرحلة، ووقت الوصول، والانتظار الأمني، والمشي إلى البوابة، ثم اعرف…</span></li><li style="margin:.5rem 0"><a href="chore-rotation-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة</a><span style="opacity:.75"> — أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي…</span></li><li style="margin:.5rem 0"><a href="debt-payoff-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط سداد الديون: مقارنة كرة الثلج والأفالانش</a><span style="opacity:.75"> — قارن بين طريقتي كرة الثلج والأفالانش لسداد الديون. أدخل أرصدتك ومعدلات الفائدة لتعرف ترتيب السداد وتاريخ…</span></li><li style="margin:.5rem 0"><a href="savings-goal-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط هدف الادخار: احسب القسط الشهري وموعد الوصول</a><span style="opacity:.75"> — احسب المبلغ المطلوب ادخاره كل شهر أو موعد الوصول إلى هدفك من المدخر الحالي والمدة أو القسط الشهري، مع جدول…</span></li><li style="margin:.5rem 0"><a href="scene-plan-builder.html" style="color:var(--gold-bright);font-weight:700">مخطط المشاهد: حوّل فكرتك إلى خطة إنتاج دقيقة</a><span style="opacity:.75"> — خطّط فيديوك خطوة بخطوة داخل متصفحك: حدد المدة والمنصة والأسلوب، ثم احصل على توقيتات المشاهد ووصف كل لقطة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-27 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var tiles = [];
+  var typeNames = { switch: 'مفتاح', slider: 'شريط تمرير', sensor: 'قراءة حساس', scene: 'مشهد', text: 'نص' };
+  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+  function num(id, fallback) { var n = parseFloat($(id).value); return isFinite(n) ? n : fallback; }
+  function round(n) { return Math.round(n * 10) / 10; }
+  function renderTiles() {
+    var box = $('tiles');
+    box.textContent = '';
+    if (!tiles.length) {
+      var hint = document.createElement('p');
+      hint.textContent = 'لا توجد بلاطات بعد. أضف بلاطة أو استخدم الملء التلقائي.';
+      box.appendChild(hint);
+      return;
+    }
+    tiles.forEach(function (t, i) {
+      var row = document.createElement('div');
+      var name = document.createElement('span');
+      name.textContent = (i + 1) + '. ' + t.label + ' — ' + (typeNames[t.type] || t.type) + ' · ' + t.span + ' عمود';
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = 'حذف';
+      del.addEventListener('click', function () { tiles.splice(i, 1); renderTiles(); });
+      row.appendChild(name);
+      row.appendChild(del);
+      box.appendChild(row);
+    });
+  }
+  function addTile() {
+    var label = ($('tileLabel').value || '').trim() || (typeNames[$('tileType').value] || 'بلاطة');
+    tiles.push({ label: label.slice(0, 60), type: $('tileType').value, span: Math.round(clamp(num('tileSpan', 1), 1, 16)) });
+    $('tileLabel').value = '';
+    renderTiles();
+  }
+  function place(cols) {
+    var cursor = 0;
+    var placed = [];
+    tiles.forEach(function (t) {
+      var s = Math.round(clamp(t.span, 1, cols));
+      if (cursor % cols + s > cols) { cursor = Math.ceil(cursor / cols) * cols; }
+      placed.push({ x: cursor % cols, y: Math.floor(cursor / cols), columns: s, label: t.label, type: t.type });
+      cursor += s;
+    });
+    return { placed: placed, rowsNeeded: Math.max(1, Math.ceil(cursor / cols)) };
+  }
+  function renderPreview(W, H, C, G, P, items) {
+    var box = $('preview');
+    box.textContent = '';
+    box.style.aspectRatio = W + ' / ' + H;
+    box.style.padding = (P / W * 100) + '%';
+    box.style.gridTemplateColumns = 'repeat(' + C + ', 1fr)';
+    box.style.gridAutoRows = '1fr';
+    box.style.gap = (G / W * 100) + '%';
+    items.forEach(function (it) {
+      var card = document.createElement('div');
+      card.className = 'tile-card';
+      card.style.gridColumn = (it.x + 1) + ' / span ' + it.columns;
+      card.style.gridRow = (it.y + 1) + ' / span 1';
+      var title = document.createElement('strong');
+      title.textContent = it.label;
+      var meta = document.createElement('small');
+      meta.textContent = (typeNames[it.type] || it.type) + ' · ' + it.width + '×' + it.height;
+      card.appendChild(title);
+      card.appendChild(meta);
+      box.appendChild(card);
+    });
+  }
+  function compute() {
+    var W = clamp(num('screenW', 800), 100, 8000);
+    var H = clamp(num('screenH', 480), 100, 8000);
+    var C = Math.round(clamp(num('cols', 4), 1, 16));
+    var R = Math.round(clamp(num('rows', 3), 1, 16));
+    var G = clamp(num('gap', 8), 0, 200);
+    var P = clamp(num('pad', 12), 0, 400);
+    var M = clamp(num('minTouch', 48), 16, 400);
+    var placed = place(C);
+    var rows = Math.max(R, placed.rowsNeeded);
+    var usableW = W - 2 * P - (C - 1) * G;
+    var usableH = H - 2 * P - (rows - 1) * G;
+    $('warn').textContent = '';
+    if (usableW <= 0 || usableH <= 0) {
+      $('summary').textContent = 'الهوامش والمسافات أكبر من أبعاد الشاشة. قلّل الهوامش أو زِد أبعاد الشاشة.';
+      $('cfg').value = '';
+      $('preview').textContent = '';
+      return;
+    }
+    var cellW = usableW / C;
+    var cellH = usableH / rows;
+    var items = placed.placed.map(function (t) {
+      return {
+        label: t.label,
+        type: t.type,
+        x: t.x,
+        y: t.y,
+        columns: t.columns,
+        width: round(t.columns * cellW + (t.columns - 1) * G),
+        height: round(cellH)
+      };
+    });
+    var notes = [];
+    var small = items.filter(function (it) { return it.width < M || it.height < M; });
+    if (small.length) { notes.push('تنبيه: ' + small.length + ' بلاطة أصغر من حد اللمس (' + M + ' بكسل). قلّل الأعمدة أو زِد مساحة الشاشة.'); }
+    if (rows > R) { notes.push('توسّع التخطيط إلى ' + rows + ' صفوف لإيواء جميع البلاطات، وأُعيد حساب ارتفاع البلاطات بناءً على ذلك.'); }
+    if (!items.length) { notes.push('أضف بلاطة واحدة على الأقل لتوليد إعداد التخطيط.'); }
+    $('warn').textContent = notes.join(' ');
+    $('summary').textContent = 'المساحة القابلة للاستخدام ' + round(usableW) + ' × ' + round(usableH) + ' بكسل · مقاس الخلية ' + round(cellW) + ' × ' + round(cellH) + ' بكسل · عدد الصفوف الفعلي ' + rows + ' · عدد البلاطات ' + items.length + '.';
+    var config = {
+      screen: { width: W, height: H, padding: P, gap: G },
+      grid: { columns: C, rows: rows, cellWidth: round(cellW), cellHeight: round(cellH) },
+      minTouchTarget: M,
+      tiles: items
+    };
+    $('cfg').value = JSON.stringify(config, null, 2);
+    renderPreview(W, H, C, G, P, items);
+  }
+  $('addTile').addEventListener('click', addTile);
+  $('tileLabel').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); addTile(); } });
+  $('autoFill').addEventListener('click', function () {
+    tiles = [];
+    var C = Math.round(clamp(num('cols', 4), 1, 16));
+    var R = Math.round(clamp(num('rows', 3), 1, 16));
+    var types = ['switch', 'sensor', 'scene', 'slider', 'text'];
+    var labels = ['الإضاءة', 'درجة الحرارة', 'مشهد المساء', 'الستائر', 'المدخل', 'المطبخ'];
+    for (var i = 0; i < C * R; i++) {
+      var extra = i >= labels.length ? ' ' + (Math.floor(i / labels.length) + 1) : '';
+      tiles.push({ label: labels[i % labels.length] + extra, type: types[i % types.length], span: 1 });
+    }
+    $('tileLabel').value = '';
+    renderTiles();
+    compute();
+  });
+  $('clearTiles').addEventListener('click', function () { tiles = []; renderTiles(); compute(); });
+  $('planner').addEventListener('submit', function (e) { e.preventDefault(); compute(); });
+  ['screenW', 'screenH', 'cols', 'rows', 'gap', 'pad', 'minTouch', 'tileSpan'].forEach(function (id) {
+    $(id).addEventListener('input', compute);
+  });
+  renderTiles();
+  compute();
+})();
+</script>
+</body>
+</html>

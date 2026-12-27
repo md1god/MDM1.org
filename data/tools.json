@@ -783,6 +783,15 @@
    "date": "2026-12-27",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "touch-panel-layout-planner",
+   "title": "مخطط لوحة لمس | احسب شبكة البلاطات وولّد إعداد التخطيط",
+   "h1": "مخطط تخطيط لوحات اللمس",
+   "description": "خطّط شاشة لوحة لمس للمنزل الذكي: احسب أبعاد البلاطات، تحقّق من حجم هدف اللمس، ولّد وصف JSON جاهزاً للنسخ داخل المتصفح.",
+   "date": "2026-12-27",
+   "source": "Show HN: Touch screens for Home Assistant – esphome / lvgl",
+   "source_url": "https://news.ycombinator.com/item?id=51059526"
   }
  ],
  "seen": [
@@ -925,6 +934,7 @@
   "hn:51026332",
   "hn:51022963",
   "hn:51035998",
-  "hn:51028540"
+  "hn:51028540",
+  "hn:51059526"
  ]
 }
