@@ -1945,6 +1945,186 @@
    "detail": "no model answer",
    "date": "2026-12-26",
    "title": "FarmMargin — خطة مشروع كاملة"
+  },
+  "365": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "EcoMatch — خطة مشروع كاملة"
+  },
+  "370": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم وحسابات مستخدمين ومدفوعات عبر Stripe وجمع بيانات عن تطبيقات وتجار آخرين عبر واجهات API، لذلك لا يمكن تنفيذه كصفحة جهة عميل فقط بدون شبكة أو تخزين بيانات شخصية.",
+   "date": "2026-12-27",
+   "title": "Shelflens — خطة مشروع كاملة"
+  },
+  "372": {
+   "status": "skipped",
+   "detail": "تحتاج النواة إلى حسابات مستخدمين وخادم ورسائل بين أشخاص ونموذج دفع ربحي، ولا يمكن تشغيلها كصفحة جانب عميل فقط.",
+   "date": "2026-12-27",
+   "title": "QuietChat — خطة مشروع كاملة"
+  },
+  "393": {
+   "status": "skipped",
+   "detail": "النواة تحتاج خادماً لتشغيل سير العمل بلغة Python، مع حسابات ومدفوعات وتخزين حالات التشغيل والسجلات، ولا يمكن أن تعمل كصفحة من جانب العميل فقط.",
+   "date": "2026-12-27",
+   "title": "Fluxo — خطة مشروع كاملة"
+  },
+  "399": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "Riqash — خطة مشروع كاملة"
+  },
+  "407": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "SketchSnap — خطة مشروع كاملة"
+  },
+  "420": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "LingoLayer — خطة مشروع كاملة"
+  },
+  "459": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "PureExtract — خطة مشروع كاملة"
+  },
+  "472": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "MCPShield — خطة مشروع كاملة"
+  },
+  "473": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "ClipWeek — خطة مشروع كاملة"
+  },
+  "484": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "TideForge — خطة مشروع كاملة"
+  },
+  "486": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "ThermoTune — خطة مشروع كاملة"
+  },
+  "494": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "ResumePass — خطة مشروع كاملة"
+  },
+  "498": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "LuminaDB — خطة مشروع كاملة"
+  },
+  "510": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "LocalInsight — خطة مشروع كاملة"
+  },
+  "520": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "QuoteCloser — خطة مشروع كاملة"
+  },
+  "528": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "NebulaForge — خطة مشروع كاملة"
+  },
+  "534": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "Platara — خطة مشروع كاملة"
+  },
+  "536": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "PraiseTrail — خطة مشروع كاملة"
+  },
+  "537": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "IdeaReel — خطة مشروع كاملة"
+  },
+  "542": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "WattPulse — خطة مشروع كاملة"
+  },
+  "543": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "QuietBridge — خطة مشروع كاملة"
+  },
+  "598": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "WebSift — خطة مشروع كاملة"
+  },
+  "604": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "RoutineFormula — خطة مشروع كاملة"
+  },
+  "607": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "Vidmira — خطة مشروع كاملة"
+  },
+  "630": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "BuyApproval — خطة مشروع كاملة"
+  },
+  "633": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "FrameZero — خطة مشروع كاملة"
+  },
+  "676": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "ScanMark — خطة مشروع كاملة"
+  },
+  "708": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "CritterDock — خطة مشروع كاملة"
+  },
+  "717": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-27",
+   "title": "Fennec — خطة مشروع كاملة"
   }
  },
  "failed": {
