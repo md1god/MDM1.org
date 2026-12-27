@@ -14735,5 +14735,11 @@
     "title": "LoanShock",
     "date": "2026-12-27T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/interview-rejection-comfort-letter",
+    "title": "RejectionReply",
+    "date": "2026-12-27T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
