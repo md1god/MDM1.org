@@ -3,3 +3,4 @@
 كل رفض يبقى هنا سببًا واضحًا، بلا نشر تلقائي.
 
 - 2026-12-26 — `qanat-al-rayy` — js syntax
+- 2026-12-27 — `memory-pairs-spark` — only 1 interactive elements; the app needs at least 3 (button/input/select/...)
