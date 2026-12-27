@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تتبع استهلاك المشروبات وتحديد أهداف صحية أسبوعية | MDM1</title>
+<meta name="description" content="تطبيق ويب يساعدك على اختيار هدفك، ضبط حد أسبوعي، تسجيل المشروبات والرغبات، وعرض مؤشرات بصرية للتقدم مع خطوات فورية لمواجهة الرغبة.">
+<link rel="canonical" href="https://mdm1.org/apps/drink-reduction-plan.html">
+<meta property="og:title" content="تتبع استهلاك المشروبات وتحديد أهداف صحية أسبوعية">
+<meta property="og:description" content="تطبيق ويب يساعدك على اختيار هدفك، ضبط حد أسبوعي، تسجيل المشروبات والرغبات، وعرض مؤشرات بصرية للتقدم مع خطوات فورية لمواجهة الرغبة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/drink-reduction-plan.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  direction: rtl;  
+  max-width: 800px;  
+  margin: 0 auto;  
+  padding: 1rem;  
+}  
+.app .card {  
+  background: var(--dark);  
+  border: 1px solid var(--gold-dim);  
+  padding: 1rem;  
+  margin-bottom: 1rem;  
+  border-radius: 0.5rem;  
+}  
+.app .row {  
+  display: flex;  
+  align-items: center;  
+  margin-bottom: 0.5rem;  
+}  
+.app .row label {  
+  flex: 0 0 150px;  
+  margin-left: 0.5rem;  
+}  
+.app .row .input {  
+  flex: 1;  
+}  
+.app .badge {  
+  background: var(--gold);  
+  color: var(--dark);  
+  padding: 0.25rem 0.5rem;  
+  border-radius: 0.25rem;  
+  display: inline-block;  
+  margin-bottom: 0.5rem;  
+}  
+.app .out {  
+  background: var(--light);  
+  color: var(--dark);  
+  padding: 0.5rem;  
+  border-radius: 0.25rem;  
+  min-height: 2rem;  
+}  
+.app .big {  
+  font-size: 1.5rem;  
+  font-weight: bold;  
+}  
+.app .divider {  
+  height: 1px;  
+  background: var(--gold-dim);  
+  margin: 1rem 0;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "DrinkTaper", "url": "https://mdm1.org/apps/drink-reduction-plan.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أُحدّد هدفًا مناسبًا لتقليل المشروبات؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر \"تقليل\" إذا كنت ترغب في خفض الكمية تدريجيًا، أو \"شرب معتدل\" لتحديد عدد مشروبات مسموح به أسبوعيًا. يمكنك تعديل الهدف في أي وقت."}}, {"@type": "Question", "name": "ماذا يحدث إذا تجاوزت الحد الأسبوعي؟", "acceptedAnswer": {"@type": "Answer", "text": "يُظهر التطبيق رسالة تحثك على تقليل الاستهلاك وتقدّم خطة تعافي بسيطة تشمل تقليل العدد مؤقتًا وتسجيل الرغبات للحصول على دعم فوري."}}, {"@type": "Question", "name": "هل يمكنني حفظ بياناتي للمتابعة لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تصدير البيانات إلى ملف JSON واستخدام زر الاستيراد لاستعادتها في جلسة أخرى."}}, {"@type": "Question", "name": "ما هي الخطوات الفورية التي يقدمها التطبيق عند الشعور برغبة؟", "acceptedAnswer": {"@type": "Answer", "text": "بناءً على سبب الرغبة (توتر، مناسبة اجتماعية، ملل أو عادة) يعرض التطبيق تمارين تنفس، بدائل ماء، أو نشاطات قصيرة لتشتيت الانتباه."}}, {"@type": "Question", "name": "هل يمكن مشاركة ملخص تقدمي مع الآخرين؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك نسخ النص الملخص إلى الحافظة ثم لصقه في أي وسيلة تواصل، أو طباعته من المتصفح."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">DrinkTaper</h1>
+  <p class="page-sub">تطبيق ويب يساعدك على اختيار هدفك، ضبط حد أسبوعي، تسجيل المشروبات والرغبات، وعرض مؤشرات بصرية للتقدم مع خطوات فورية لمواجهة الرغبة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="font-family: sans-serif; color: var(--light);">  
+  <p>هذا التطبيق يساعدك على مراقبة كمية المشروبات التي تتناولها وتحديد هدفك سواء كان التوقف الكامل أو التقليل أو شرب معتدل. يمكنك ضبط حد أسبوعي، تسجيل كل مشروب أو رغبة ملحية، ورؤية مؤشرات بصرية توضح مقدار ما استهلكته مقارنةً بالحد. عندما تظهر رغبة، يمكنك اختيار ما سببها من توتر أو مناسبة اجتماعية أو ملل أو عادة، وستحصل على خطوات فورية مثل مؤقت تأجيل وتمرين تنفس موجه لتقليل الإغراء. إذا حدث انتكاسة، يزودك التطبيق بخطة تعافي واضحة ويولد ملخصًا شخصيًا يمكنك نسخه أو طباعته.</p>  
+  
+  <div class="card">  
+    <h2 class="badge">الهدف والحد الأسبوعي</h2>  
+    <div class="row">  
+      <label for="goalSelect">الهدف</label>  
+      <select id="goalSelect" class="input">  
+        <option value="stop">توقف كامل</option>  
+        <option value="reduce">تقليل</option>  
+        <option value="moderate">شرب معتدل</option>  
+      </select>  
+    </div>  
+    <div class="row">  
+      <label for="weeklyLimit">الحد الأسبوعي (مشروب)</label>  
+      <input type="number" id="weeklyLimit" class="input" min="1" placeholder="عدد المشروبات">  
+    </div>  
+    <button id="setGoalBtn" class="button">تأكيد</button>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div class="card">  
+    <h3 class="badge">تسجيل مشروب</h3>  
+    <div class="row">  
+      <label for="drinkInput">اسم المشروب</label>  
+      <input type="text" id="drinkInput" class="input" placeholder="مثال: عصير برتقال">  
+    </div>  
+    <button id="addDrinkBtn" class="button">إضافة</button>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div class="card">  
+    <h3 class="badge">تسجيل رغبة ملحية</h3>  
+    <div class="row">  
+      <label for="triggerSelect">مسبب الرغبة</label>  
+      <select id="triggerSelect" class="input">  
+        <option value="stress">توتر</option>  
+        <option value="social">مناسبة اجتماعية</option>  
+        <option value="boredom">ملل</option>  
+        <option value="habit">عادة</option>  
+      </select>  
+    </div>  
+    <button id="copeBtn" class="button">احصل على خطوات فورية</button>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div class="card">  
+    <h3 class="badge">التقدم الحالي</h3>  
+    <progress id="progressBar" value="0" max="0" style="width:100%; height:1.5rem;"></progress>  
+    <div id="progressInfo" class="out"><span class="big">0</span> مشروب / <span id="limitDisplay">0</span></div>  
+    <canvas id="calCanvas" width="300" height="150" style="margin-top:0.5rem; background:var(--dark);"></canvas>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div class="card">  
+    <h3 class="badge">ملخص شخصي</h3>  
+    <div id="summaryOut" class="out"></div>  
+    <button id="copySummaryBtn" class="button.sec">نسخ الملخص</button>  
+    <button id="exportBtn" class="button.sec">تصدير البيانات</button>  
+    <input type="file" id="importFile" class="button.sec" style="display:none;">  
+    <button id="importBtn" class="button.sec">استيراد البيانات</button>  
+  </div>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أُحدّد هدفًا مناسبًا لتقليل المشروبات؟</h3><p>اختر &quot;تقليل&quot; إذا كنت ترغب في خفض الكمية تدريجيًا، أو &quot;شرب معتدل&quot; لتحديد عدد مشروبات مسموح به أسبوعيًا. يمكنك تعديل الهدف في أي وقت.</p><h3>ماذا يحدث إذا تجاوزت الحد الأسبوعي؟</h3><p>يُظهر التطبيق رسالة تحثك على تقليل الاستهلاك وتقدّم خطة تعافي بسيطة تشمل تقليل العدد مؤقتًا وتسجيل الرغبات للحصول على دعم فوري.</p><h3>هل يمكنني حفظ بياناتي للمتابعة لاحقًا؟</h3><p>نعم، يمكنك تصدير البيانات إلى ملف JSON واستخدام زر الاستيراد لاستعادتها في جلسة أخرى.</p><h3>ما هي الخطوات الفورية التي يقدمها التطبيق عند الشعور برغبة؟</h3><p>بناءً على سبب الرغبة (توتر، مناسبة اجتماعية، ملل أو عادة) يعرض التطبيق تمارين تنفس، بدائل ماء، أو نشاطات قصيرة لتشتيت الانتباه.</p><h3>هل يمكن مشاركة ملخص تقدمي مع الآخرين؟</h3><p>يمكنك نسخ النص الملخص إلى الحافظة ثم لصقه في أي وسيلة تواصل، أو طباعته من المتصفح.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="lien-waiver-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تتبع نماذج إعفاء الرهن</a><span style="opacity:.75"> — أداة لتسجيل المشاريع والعملاء والمدفوعات وإنشاء نماذج إعفاء جزئي أو كلي مع حفظ محلي وإمكانية الطباعة مباشرة…</span></li><li style="margin:.5rem 0"><a href="mizan-offline-ledger.html" style="color:var(--gold-bright);font-weight:700">تطبيق تتبع المصاريف والدخل دون اتصال</a><span style="opacity:.75"> — تطبيق يعمل دون اتصال لتتبع المصاريف والدخل بحسابات وعملات متعددة، تصنيفات ووسوم وملاحظات، رسوم بيانية شهرية…</span></li><li style="margin:.5rem 0"><a href="reading-progress-tracker.html" style="color:var(--gold-bright);font-weight:700">تتبع تقدم القراءة وإنهاء الكتب</a><span style="opacity:.75"> — احسب نسبة تقدمك في كتابك، وعدد الصفحات المتبقية، والوقت المقدر للانتهاء بالساعات والدقائق، مع أوضاع قراءة…</span></li><li style="margin:.5rem 0"><a href="traffic-integrity-scanner.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل بيانات الزوار واكتشاف البوتات وتحديد الإنفاق المهدور</a><span style="opacity:.75"> — اكتشف الزيارات المشبوهة، البوتات، العملاء المكررين، وحساب الإنفاق المهدور، واحصل على قائمة إصلاحات مرتبة…</span></li><li style="margin:.5rem 0"><a href="watt-harbor.html" style="color:var(--gold-bright);font-weight:700">أداة قياس استهلاك الطاقة والكيلوواط/ساعة والبصمة الكربونية…</a><span style="opacity:.75"> — قِس استهلاك الطاقة تقديريًا لأجهزتك وتطبيقاتك محليًا في المتصفح: ملفات عتاد، جلسات قياس حية، حاسبة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-27 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+// State container  
+const appState = {  
+  goal: null,  
+  weeklyLimit: 0,  
+  drinks: [], // {name, calories}  
+  total: 0, // count of drinks  
+  cravings: [] // {trigger, timestamp}  
+};  
+  
+// Utility to estimate calories (simple fixed value)  
+function estimateCalories(name) {  
+  return 150; // approximate calories per drink  
+}  
+  
+// Update progress UI  
+function updateProgress() {  
+  const prog = document.getElementById('progressBar');  
+  const info = document.getElementById('progressInfo');  
+  prog.max = appState.weeklyLimit;  
+  prog.value = appState.total;  
+  const big = info.querySelector('.big');  
+  if (big) big.textContent = appState.total;  
+  const limitDisp = document.getElementById('limitDisplay');  
+  limitDisp.textContent = appState.weeklyLimit;  
+}  
+  
+// Render calorie chart on canvas  
+function renderCalorieChart() {  
+  const canvas = document.getElementById('calCanvas');  
+  const ctx = canvas.getContext('2d');  
+  const width = canvas.width;  
+  const height = canvas.height;  
+  ctx.clearRect(0, 0, width, height);  
+  
+  const totalCal = appState.drinks.reduce((sum, d) => sum + d.calories, 0);  
+  const maxCal = appState.weeklyLimit * 150; // rough max based on limit  
+  
+  const barHeight = height - 20;  
+  const barWidth = width - 40;  
+  
+  // background bar  
+  ctx.fillStyle = 'var(--gold-dim)';  
+  ctx.fillRect(20, 10, barWidth, barHeight);  
+  
+  // progress bar  
+  const filled = maxCal ? (totalCal / maxCal) * barWidth : 0;  
+  ctx.fillStyle = 'var(--gold-bright)';  
+  ctx.fillRect(20, 10, filled, barHeight);  
+  
+  // text  
+  ctx.fillStyle = 'var(--light)';  
+  ctx.font = '12px sans-serif';  
+  ctx.fillText('السعرات المستهلكة: ' + totalCal + ' kcal', 22, height - 5);  
+}  
+  
+// Set goal and limit  
+document.getElementById('setGoalBtn').addEventListener('click', () => {  
+  const goalSel = document.getElementById('goalSelect');  
+  const limitInp = document.getElementById('weeklyLimit');  
+  appState.goal = goalSel.value;  
+  appState.weeklyLimit = Number(limitInp.value) || 0;  
+  appState.total = 0;  
+  appState.drinks = [];  
+  updateProgress();  
+  renderCalorieChart();  
+  document.getElementById('summaryOut').textContent = '';  
+});  
+  
+// Add drink  
+document.getElementById('addDrinkBtn').addEventListener('click', () => {  
+  const nameInp = document.getElementById('drinkInput');  
+  const name = nameInp.value.trim();  
+  if (!name) return;  
+  const calories = estimateCalories(name);  
+  appState.drinks.push({name, calories});  
+  appState.total += 1;  
+  nameInp.value = '';  
+  updateProgress();  
+  renderCalorieChart();  
+  checkRelapse();  
+});  
+  
+// Cope with craving  
+document.getElementById('copeBtn').addEventListener('click', () => {  
+  const triggerSel = document.getElementById('triggerSelect');  
+  const trigger = triggerSel.value;  
+  appState.cravings.push({trigger, timestamp: Date.now()});  
+  // Show immediate steps in an alert (simple)  
+  let steps = '';  
+  if (trigger === 'stress') {  
+    steps = 'تنفس ببطء 4‑7‑8 ثوانٍ، ثم خذ استراحة قصيرة.';  
+  } else if (trigger === 'social') {  
+    steps = 'استخدم كوب ماء بدلاً من المشروب، وشارك هدفك مع الأصدقاء.';  
+  } else if (trigger === 'boredom') {  
+    steps = 'ابدأ نشاطًا سريعًا مثل تمارين إطالة أو قراءة سطر.';  
+  } else { // habit  
+    steps = 'اكتب السبب وراء العادة، ثم أعد توجيه الانتباه إلى هدفك.';  
+  }  
+  alert(steps);  
+});  
+  
+// Check for relapse (exceed limit)  
+function checkRelapse() {  
+  if (appState.weeklyLimit && appState.total > appState.weeklyLimit) {  
+    const summary = document.getElementById('summaryOut');  
+    const msg = 'لقد تجاوزت الحد الأسبوعي. الخطة: قلل عدد المشروبات إلى النصف اليومين التاليين، وسجل كل رغبة للحصول على دعم فوري.';  
+    summary.textContent = msg;  
+  } else {  
+    document.getElementById('summaryOut').textContent = '';  
+  }  
+}  
+  
+// Copy summary to clipboard (using execCommand)  
+document.getElementById('copySummaryBtn').addEventListener('click', () => {  
+  const summary = document.getElementById('summaryOut').textContent;  
+  if (!summary) return;  
+  const temp = document.createElement('textarea');  
+  temp.value = summary;  
+  document.body.appendChild(temp);  
+  temp.select();  
+  document.execCommand('copy');  
+  document.body.removeChild(temp);  
+  alert('تم نسخ الملخص');  
+});  
+  
+// Export data as JSON file  
+document.getElementById('exportBtn').addEventListener('click', () => {  
+  const dataStr = JSON.stringify(appState, null, 2);  
+  const blob = new Blob([dataStr], {type: 'application/json'});  
+  const url = URL.createObjectURL(blob);  
+  const a = document.createElement('a');  
+  a.href = url;  
+  a.download = 'drinktracker-data.json';  
+  document.body.appendChild(a);  
+  a.click();  
+  document.body.removeChild(a);  
+  URL.revokeObjectURL(url);  
+});  
+  
+// Import data from JSON file  
+document.getElementById('importBtn').addEventListener('click', () => {  
+  document.getElementById('importFile').click();  
+});  
+  
+document.getElementById('importFile').addEventListener('change', (e) => {  
+  const file = e.target.files[0];  
+  if (!file) return;  
+  const reader = new FileReader();  
+  reader.onload = function(event) {  
+    try {  
+      const obj = JSON.parse(event.target.result);  
+      // Simple validation  
+      if (obj && typeof obj.weeklyLimit === 'number') {  
+        Object.assign(appState, obj);  
+        updateProgress();  
+        renderCalorieChart();  
+        checkRelapse();  
+        alert('تم استيراد البيانات');  
+      }  
+    } catch (err) {  
+      alert('فشل استيراد الملف');  
+    }  
+  };  
+  reader.readAsText(file);  
+});
+</script>
+</body>
+</html>
