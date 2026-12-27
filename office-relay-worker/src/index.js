@@ -617,8 +617,8 @@ const STACK_FRAME_START = /(?:^|[\r\n])[ \t]*(?:at\b[^\r\n]*:\d+:\d+|[^\s@]*@[^\
 function stripStackFrames(value) {
   if (typeof value !== 'string') return value;
   const firstFrame = value.search(STACK_FRAME_START);
-  const text = firstFrame < 0 ? value : value.slice(0, firstFrame);
-  return text.trim().slice(0, 300);
+  if (firstFrame < 0) return value;
+  return value.slice(0, firstFrame).trim().slice(0, 300);
 }
 
 function sanitizeResponseBody(value, depth = 0) {
