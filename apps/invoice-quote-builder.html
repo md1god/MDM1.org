@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>منشئ الفواتير وعروض الأسعار الاحترافية مع حساب تلقائي | MDM1</title>
+<meta name="description" content="أنشئ فواتير وعروض أسعار واضحة مع حساب البنود والضرائب والخصومات والإجمالي والمبلغ المستحق، ثم خصص المستند واطبعه أو احفظه كملف PDF بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/invoice-quote-builder.html">
+<meta property="og:title" content="منشئ الفواتير وعروض الأسعار الاحترافية مع حساب تلقائي">
+<meta property="og:description" content="أنشئ فواتير وعروض أسعار واضحة مع حساب البنود والضرائب والخصومات والإجمالي والمبلغ المستحق، ثم خصص المستند واطبعه أو احفظه كملف PDF بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/invoice-quote-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:flex;flex-direction:column;gap:16px}
+.app .card h2,.app .card h3,.app .card h4{margin:0 0 10px 0}
+.app .row{gap:12px;flex-wrap:wrap;align-items:flex-end}
+.app .row > div{flex:1 1 180px;min-width:160px}
+.app-two-col{align-items:stretch}
+.app-col{flex:1 1 280px;min-width:240px}
+.app-muted{opacity:.85;margin:6px 0}
+.app-strong{font-weight:700;margin:4px 0}
+.app-table-wrap{overflow-x:auto;margin-top:10px}
+.app-table{width:100%;border-collapse:collapse;min-width:680px}
+.app-table th,.app-table td{padding:10px;border-bottom:1px solid rgba(255,255,255,.12);text-align:right;vertical-align:middle}
+.app-table th{color:var(--gold-bright);font-weight:700}
+.app-table input{min-width:90px;width:100%}
+.app-table .app-name-input{min-width:160px}
+.app-quick-row{margin:10px 0}
+.app-summary-row{margin-top:14px}
+.app-sum-box{flex:1 1 180px;min-width:160px}
+.app-sum-box .big{margin-top:6px;font-size:1.6rem}
+.app-actions-row{align-items:center}
+.app-status{min-height:1.2em;margin-top:10px;color:var(--gold-bright)}
+.app-file-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 16px;border:1px solid var(--gold);border-radius:6px;cursor:pointer;color:var(--light)}
+#importInput{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.app-logo-wrap{margin-top:10px}
+#logoCanvas,#prevLogoCanvas{max-width:220px;max-height:80px;width:100%;height:auto;border:1px dashed rgba(255,255,255,.2);border-radius:6px;background:rgba(255,255,255,.03)}
+.app-preview-card{border:1px solid rgba(201,164,74,.35)}
+.app-preview-header{justify-content:space-between;align-items:flex-start}
+.app-preview-meta{text-align:left;min-width:220px}
+.app-prev-logo-wrap{margin-bottom:8px;min-height:40px}
+.app-preview-totals{justify-content:space-between;align-items:flex-start;margin-top:14px}
+.app-notes-box{flex:1 1 260px;min-width:220px}
+.app-totals-box{flex:0 1 320px;min-width:260px;margin-right:auto}
+.app-totals-box p{display:flex;justify-content:space-between;gap:12px;margin:6px 0}
+.app-totals-box .app-grand{padding-top:8px;border-top:1px solid rgba(255,255,255,.18);color:var(--gold-bright);font-size:1.1rem}
+.app-logo-actions{margin-top:8px}
+@media print{body *{visibility:hidden}.app-preview-card,.app-preview-card *{visibility:visible}.app-preview-card{position:absolute;left:0;right:0;top:0}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "InvoiceCraft", "url": "https://mdm1.org/apps/invoice-quote-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب إجمالي الفاتورة أو عرض السعر؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم حساب إجمالي كل بند من حاصل ضرب الكمية في سعر الوحدة بعد خصم البند، ثم يجمع المجموع الفرعي وتُطرح قيمة الخصم الإضافي وتُضاف الضريبة للوصول إلى الإجمالي النهائي."}}, {"@type": "Question", "name": "هل يمكن حفظ المستند كملف PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. اضغط على زر الطباعة ثم اختر حفظ كملف PDF من نافذة الطباعة في المتصفح ليتم حفظ نسخة من معاينة المستند."}}, {"@type": "Question", "name": "هل يمكن إضافة شعار وتخصيص العملة واللون؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك رفع شعار من جهازك، وتغيير العملة، واختيار لون تمييز ليظهر في معاينة المستند قبل الطباعة أو التصدير."}}, {"@type": "Question", "name": "كيف أحفظ بياناتي وأستعيدها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر تصدير ملف JSON لحفظ البيانات على جهازك، ثم استخدم زر استيراد ملف JSON لإعادة تحميل نفس البيانات ومتابعة التعديل."}}, {"@type": "Question", "name": "ماذا يحدث إذا لم أضف أي بنود؟", "acceptedAnswer": {"@type": "Answer", "text": "ستظهر رسالة توضح عدم وجود بنود، وستبقى قيم المجاميع عند الصفر حتى تضيف بندًا واحدًا على الأقل."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">InvoiceCraft</h1>
+  <p class="page-sub">أنشئ فواتير وعروض أسعار واضحة مع حساب البنود والضرائب والخصومات والإجمالي والمبلغ المستحق، ثم خصص المستند واطبعه أو احفظه كملف PDF بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p id="introText">إجابة سريعة: تساعدك هذه الأداة على إنشاء فاتورة أو عرض سعر مرتب خلال دقائق قليلة من خلال إدخال بياناتك وبيانات العميل، ثم إضافة البنود والكميات والأسعار مع حساب تلقائي للإجماليات والضرائب والخصومات والمبلغ المستحق. يمكنك تخصيص العملة ولون المستند وإضافة شعار، ومتابعة حالة الدفع، ومعاينة النتيجة قبل الطباعة أو الحفظ كملف PDF من المتصفح. كما يمكنك تصدير بيانات المستند إلى ملف JSON واستيرادها لاحقًا لمتابعة العمل دون الحاجة إلى حفظ البيانات داخل المتصفح، مما يجعلها مناسبة للعروض السريعة والفواتير اليومية والعمل الحر والمشروعات الصغيرة.</p>
+
+  <div class="card" id="settingsCard">
+    <h2 id="settingsTitle">إعدادات المستند</h2>
+    <div class="row">
+      <div>
+        <label for="docType">نوع المستند</label>
+        <select id="docType">
+          <option value="فاتورة">فاتورة</option>
+          <option value="عرض سعر">عرض سعر</option>
+        </select>
+      </div>
+      <div>
+        <label for="docNumber">رقم المستند</label>
+        <input id="docNumber" type="text" value="INV-1001">
+      </div>
+      <div>
+        <label for="docDate">التاريخ</label>
+        <input id="docDate" type="date">
+      </div>
+      <div>
+        <label for="currency">العملة</label>
+        <input id="currency" type="text" value="USD" placeholder="مثال: USD">
+      </div>
+      <div>
+        <label for="accentColor">لون التمييز</label>
+        <input id="accentColor" type="color" value="#c9a44a">
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="partiesCard">
+    <h2 id="partiesTitle">بيانات الأطراف</h2>
+    <div class="row app-two-col">
+      <div class="app-col">
+        <h3 id="issuerTitle">بيانات المُصدر</h3>
+        <label for="issuerName">اسم الجهة أو الشخص</label>
+        <input id="issuerName" type="text" placeholder="اسم شركتك أو اسمك">
+        <label for="issuerEmail">البريد الإلكتروني</label>
+        <input id="issuerEmail" type="text" placeholder="name@example.com">
+        <label for="issuerPhone">الهاتف</label>
+        <input id="issuerPhone" type="text" placeholder="+1 555 000 0000">
+        <label for="issuerAddress">العنوان</label>
+        <textarea id="issuerAddress" rows="2" placeholder="المدينة، الدولة"></textarea>
+        <label for="issuerTax">الرقم الضريبي (اختياري)</label>
+        <input id="issuerTax" type="text" placeholder="رقم التسجيل الضريبي">
+        <label for="logoInput">الشعار (صورة من جهازك)</label>
+        <input id="logoInput" type="file" accept="image/*">
+        <div class="row app-logo-actions">
+          <button id="clearLogoBtn" class="sec" type="button">إزالة الشعار</button>
+        </div>
+        <div class="app-logo-wrap">
+          <canvas id="logoCanvas" width="220" height="80" aria-label="معاينة الشعار"></canvas>
+        </div>
+      </div>
+      <div class="app-col">
+        <h3 id="clientTitle">بيانات العميل</h3>
+        <label for="clientName">اسم العميل</label>
+        <input id="clientName" type="text" placeholder="اسم العميل أو الشركة">
+        <label for="clientEmail">البريد الإلكتروني</label>
+        <input id="clientEmail" type="text" placeholder="client@example.com">
+        <label for="clientPhone">الهاتف</label>
+        <input id="clientPhone" type="text" placeholder="+1 555 111 2222">
+        <label for="clientAddress">العنوان</label>
+        <textarea id="clientAddress" rows="2" placeholder="عنوان العميل"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="itemsCard">
+    <h2 id="itemsTitle">البنود والمنتجات</h2>
+    <p id="itemsHint" class="app-muted">أضف بندًا سريعًا أو استخدم قائمة الإضافة السريعة، ثم عدّل الكمية والسعر والخصم لكل بند.</p>
+    <div class="row app-quick-row">
+      <button id="quickServiceBtn" class="sec" type="button">إضافة خدمة استشارية</button>
+      <button id="quickProductBtn" class="sec" type="button">إضافة منتج رقمي</button>
+      <button id="quickHourBtn" class="sec" type="button">إضافة ساعة عمل</button>
+      <button id="addItemBtn" type="button">إضافة بند فارغ</button>
+    </div>
+    <div class="app-table-wrap">
+      <table class="app-table" id="itemsTable">
+        <thead>
+          <tr>
+            <th>البند</th>
+            <th>الكمية</th>
+            <th>سعر الوحدة</th>
+            <th>خصم البند</th>
+            <th>الإجمالي</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+    </div>
+    <p id="itemsEmptyMsg" class="app-muted">لا توجد بنود بعد. أضف بندًا للبدء.</p>
+  </div>
+
+  <div class="card" id="totalsCard">
+    <h2 id="totalsTitle">الحسابات والدفع</h2>
+    <div class="row">
+      <div>
+        <label for="taxRate">نسبة الضريبة على الإجمالي</label>
+        <input id="taxRate" type="number" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label for="globalDiscount">خصم إضافي على الإجمالي</label>
+        <input id="globalDiscount" type="number" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label for="amountPaid">المبلغ المدفوع</label>
+        <input id="amountPaid" type="number" min="0" step="0.01" value="0">
+      </div>
+      <div>
+        <label for="paymentStatus">حالة الدفع</label>
+        <select id="paymentStatus">
+          <option value="غير مدفوع">غير مدفوع</option>
+          <option value="مدفوع جزئيًا">مدفوع جزئيًا</option>
+          <option value="مدفوع بالكامل">مدفوع بالكامل</option>
+        </select>
+      </div>
+    </div>
+    <label for="notes">ملاحظات وشروط</label>
+    <textarea id="notes" rows="3" placeholder="مثال: يستحق الدفع خلال 7 أيام من تاريخ الإصدار."></textarea>
+    <div class="row app-summary-row">
+      <div class="out app-sum-box">
+        <span class="badge">المجموع الفرعي</span>
+        <div class="big" id="sumSubtotal">0.00</div>
+      </div>
+      <div class="out app-sum-box">
+        <span class="badge">الضريبة</span>
+        <div class="big" id="sumTax">0.00</div>
+      </div>
+      <div class="out app-sum-box">
+        <span class="badge">الإجمالي النهائي</span>
+        <div class="big" id="sumTotal">0.00</div>
+      </div>
+      <div class="out app-sum-box">
+        <span class="badge">المبلغ المستحق</span>
+        <div class="big" id="sumDue">0.00</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" id="actionsCard">
+    <h2 id="actionsTitle">الإجراءات</h2>
+    <div class="row app-actions-row">
+      <button id="printBtn" type="button">طباعة / حفظ PDF</button>
+      <button id="exportBtn" class="sec" type="button">تصدير ملف JSON</button>
+      <label for="importInput" class="app-file-label sec" id="importLabel">استيراد ملف JSON</label>
+      <input id="importInput" type="file" accept=".json,application/json">
+      <button id="resetBtn" class="sec" type="button">مسح البيانات</button>
+    </div>
+    <p id="statusMsg" class="app-status" aria-live="polite"></p>
+  </div>
+
+  <div class="card app-preview-card" id="previewCard">
+    <div class="row app-preview-header">
+      <div>
+        <span class="badge" id="previewBadge">معاينة مباشرة</span>
+        <h2 id="prevDocType">فاتورة</h2>
+        <p id="prevDocNumber" class="app-muted">INV-1001</p>
+      </div>
+      <div class="app-preview-meta">
+        <div id="prevLogoWrap" class="app-prev-logo-wrap">
+          <canvas id="prevLogoCanvas" width="220" height="80" aria-label="شعار المستند"></canvas>
+        </div>
+        <p><strong>التاريخ:</strong> <span id="prevDate"></span></p>
+        <p><strong>الحالة:</strong> <span id="prevStatus">غير مدفوع</span></p>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div class="row app-two-col">
+      <div class="app-col">
+        <h3 id="prevIssuerHeading">من</h3>
+        <p id="prevIssuerName" class="app-strong">—</p>
+        <p id="prevIssuerMeta" class="app-muted">—</p>
+      </div>
+      <div class="app-col">
+        <h3 id="prevClientHeading">إلى</h3>
+        <p id="prevClientName" class="app-strong">—</p>
+        <p id="prevClientMeta" class="app-muted">—</p>
+      </div>
+    </div>
+    <div class="app-table-wrap">
+      <table class="app-table app-preview-table" id="previewTable">
+        <thead>
+          <tr>
+            <th>البند</th>
+            <th>الكمية</th>
+            <th>سعر الوحدة</th>
+            <th>خصم البند</th>
+            <th>الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody id="prevItemsBody"></tbody>
+      </table>
+    </div>
+    <div class="row app-preview-totals">
+      <div class="app-notes-box">
+        <h4 id="notesHeading">ملاحظات</h4>
+        <p id="prevNotes" class="app-muted">لا توجد ملاحظات.</p>
+      </div>
+      <div class="app-totals-box">
+        <p><span>المجموع الفرعي</span><strong id="prevSubtotal">0.00 USD</strong></p>
+        <p><span>الخصم الإضافي</span><strong id="prevDiscount">0.00 USD</strong></p>
+        <p><span>الضريبة</span><strong id="prevTax">0.00 USD</strong></p>
+        <p class="app-grand"><span>الإجمالي النهائي</span><strong id="prevTotal">0.00 USD</strong></p>
+        <p><span>المدفوع</span><strong id="prevPaid">0.00 USD</strong></p>
+        <p><span>المستحق</span><strong id="prevDue">0.00 USD</strong></p>
+      </div>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب إجمالي الفاتورة أو عرض السعر؟</h3><p>يتم حساب إجمالي كل بند من حاصل ضرب الكمية في سعر الوحدة بعد خصم البند، ثم يجمع المجموع الفرعي وتُطرح قيمة الخصم الإضافي وتُضاف الضريبة للوصول إلى الإجمالي النهائي.</p><h3>هل يمكن حفظ المستند كملف PDF؟</h3><p>نعم. اضغط على زر الطباعة ثم اختر حفظ كملف PDF من نافذة الطباعة في المتصفح ليتم حفظ نسخة من معاينة المستند.</p><h3>هل يمكن إضافة شعار وتخصيص العملة واللون؟</h3><p>يمكنك رفع شعار من جهازك، وتغيير العملة، واختيار لون تمييز ليظهر في معاينة المستند قبل الطباعة أو التصدير.</p><h3>كيف أحفظ بياناتي وأستعيدها لاحقًا؟</h3><p>استخدم زر تصدير ملف JSON لحفظ البيانات على جهازك، ثم استخدم زر استيراد ملف JSON لإعادة تحميل نفس البيانات ومتابعة التعديل.</p><h3>ماذا يحدث إذا لم أضف أي بنود؟</h3><p>ستظهر رسالة توضح عدم وجود بنود، وستبقى قيم المجاميع عند الصفر حتى تضيف بندًا واحدًا على الأقل.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="lesson-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق تعلم تفاعلي بالألعاب مجاناً داخل المتصفح بدون حساب</a><span style="opacity:.75"> — حوّل أي موضوع أو حوار إلى دروس مصغّرة وبطاقات واختيار متعدد وإكمال فراغ مع تكرار متباعد ونقاط وسلسلة أيام…</span></li><li style="margin:.5rem 0"><a href="listing-copy-composer.html" style="color:var(--gold-bright);font-weight:700">محول صور الهاتف إلى إعلان بيع جاهز مع حساب السعر المقترح</a><span style="opacity:.75"> — أدخل العلامة، المقاس، الفئة، الحالة والقياسات لتوليد عناوين وأوصاف إعلانات جاهزة مع سعر مقترح محسوب، ومعاينة…</span></li><li style="margin:.5rem 0"><a href="lot-profit-lens.html" style="color:var(--gold-bright);font-weight:700">أداة حساب ربح الدفعات</a><span style="opacity:.75"> — أداة لرفع صور القطع وتصنيفها وحساب الربح الصافي وترتيبها وإعداد إعلانات جاهزة للتصدير محليًا في المتصفح، من…</span></li><li style="margin:.5rem 0"><a href="offline-code-playground.html" style="color:var(--gold-bright);font-weight:700">محرر أكواد ويب متكامل يعمل بدون اتصال أو حساب</a><span style="opacity:.75"> — محرر أكواد يعمل بالكامل في المتصفح، يدعم ملفات متعددة، معاينة HTML/CSS، طرفية محاكاة، وتصدير/استيراد…</span></li><li style="margin:.5rem 0"><a href="offline-compliance-forms.html" style="color:var(--gold-bright);font-weight:700">منشئ نماذج الامتثال والتوقيع الإلكتروني</a><span style="opacity:.75"> — صمم نماذج مخصصة لقطاعات خاضعة للرقابة، وأنشئ قوائم تحقق للامتثال تلقائيًا، ووقّع إلكترونيًا، وصدّر PDF…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-27 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var items = [];
+  var nextId = 1;
+  var logoData = null;
+
+  function byId(id){ return document.getElementById(id); }
+  function setText(id, value){ var el = byId(id); if (el) { el.textContent = value; } }
+  function getVal(id){ var el = byId(id); return el ? el.value : ''; }
+  function num(id){
+    var v = parseFloat(getVal(id));
+    if (!isFinite(v) || v < 0) { return 0; }
+    return v;
+  }
+  function money(n){
+    var v = Math.round((n + 0.0000001) * 100) / 100;
+    return v.toFixed(2);
+  }
+  function fmtMoney(n){
+    var cur = getVal('currency').trim() || 'USD';
+    return money(n) + ' ' + cur;
+  }
+  function showStatus(msg, isErr){
+    var el = byId('statusMsg');
+    if (!el) { return; }
+    el.textContent = msg;
+    el.style.color = isErr ? '#ffb3a7' : '';
+  }
+  function clearNode(node){
+    if (!node) { return; }
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+  }
+
+  function todayStr(){
+    var d = new Date();
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    var mm = m < 10 ? '0' + m : '' + m;
+    var dd = day < 10 ? '0' + day : '' + day;
+    return y + '-' + mm + '-' + dd;
+  }
+
+  function addItem(name, qty, price, discount){
+    items.push({ id: nextId++, name: name, qty: qty, price: price, discount: discount });
+    renderItems();
+    updateAll();
+  }
+
+  function removeItem(id){
+    var next = [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id !== id) { next.push(items[i]); }
+    }
+    items = next;
+    renderItems();
+    updateAll();
+  }
+
+  function updateItem(id, field, value){
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        items[i][field] = value;
+        return;
+      }
+    }
+  }
+
+  function lineTotal(it){
+    var q = parseFloat(it.qty);
+    var p = parseFloat(it.price);
+    var d = parseFloat(it.discount);
+    if (!isFinite(q) || q < 0) { q = 0; }
+    if (!isFinite(p) || p < 0) { p = 0; }
+    if (!isFinite(d) || d < 0) { d = 0; }
+    if (d > 100) { d = 100; }
+    return q * p * (1 - d / 100);
+  }
+
+  function calcTotals(){
+    var subtotal = 0;
+    for (var i = 0; i < items.length; i++) { subtotal += lineTotal(items[i]); }
+    var gDisc = num('globalDiscount');
+    if (gDisc > subtotal) { gDisc = subtotal; }
+    var afterDisc = subtotal - gDisc;
+    var tax = afterDisc * (num('taxRate') / 100);
+    var total = afterDisc + tax;
+    var paid = num('amountPaid');
+    var due = total - paid;
+    if (due < 0) { due = 0; }
+    return { subtotal: subtotal, gDisc: gDisc, tax: tax, total: total, paid: paid, due: due };
+  }
+
+  function makeCellInput(item, field, type, step){
+    var input = document.createElement('input');
+    input.type = type;
+    input.value = String(item[field]);
+    input.id = 'item-' + field + '-' + item.id;
+    if (type === 'number') {
+      input.min = '0';
+      input.step = step;
+    }
+    if (field === 'name') { input.className = 'app-name-input'; input.placeholder = 'اسم البند'; }
+    if (field === 'discount') { input.max = '100'; }
+    input.addEventListener('input', function(){
+      var val = input.value;
+      if (type === 'number') {
+        var n = parseFloat(val);
+        if (!isFinite(n) || n < 0) { n = 0; }
+        if (field === 'discount' && n > 100) { n = 100; }
+        updateItem(item.id, field, n);
+      } else {
+        updateItem(item.id, field, val);
+      }
+      updateAll();
+      updateRowTotal(item.id);
+    });
+    return input;
+  }
+
+  function updateRowTotal(id){
+    var el = byId('item-total-' + id);
+    if (!el) { return; }
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) {
+        el.textContent = fmtMoney(lineTotal(items[i]));
+        return;
+      }
+    }
+  }
+
+  function renderItems(){
+    var body = byId('itemsBody');
+    var emptyMsg = byId('itemsEmptyMsg');
+    if (!body) { return; }
+    clearNode(body);
+    if (items.length === 0) {
+      if (emptyMsg) { emptyMsg.style.display = 'block'; }
+      return;
+    }
+    if (emptyMsg) { emptyMsg.style.display = 'none'; }
+    for (var i = 0; i < items.length; i++) {
+      (function(item){
+        var tr = document.createElement('tr');
+
+        var tdName = document.createElement('td');
+        tdName.appendChild(makeCellInput(item, 'name', 'text', ''));
+        tr.appendChild(tdName);
+
+        var tdQty = document.createElement('td');
+        tdQty.appendChild(makeCellInput(item, 'qty', 'number', '1'));
+        tr.appendChild(tdQty);
+
+        var tdPrice = document.createElement('td');
+        tdPrice.appendChild(makeCellInput(item, 'price', 'number', '0.01'));
+        tr.appendChild(tdPrice);
+
+        var tdDisc = document.createElement('td');
+        tdDisc.appendChild(makeCellInput(item, 'discount', 'number', '0.01'));
+        tr.appendChild(tdDisc);
+
+        var tdTotal = document.createElement('td');
+        var totalSpan = document.createElement('span');
+        totalSpan.id = 'item-total-' + item.id;
+        totalSpan.textContent = fmtMoney(lineTotal(item));
+        tdTotal.appendChild(totalSpan);
+        tr.appendChild(tdTotal);
+
+        var tdAction = document.createElement('td');
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'sec';
+        delBtn.id = 'item-del-' + item.id;
+        delBtn.textContent = 'حذف';
+        delBtn.addEventListener('click', function(){ removeItem(item.id); });
+        tdAction.appendChild(delBtn);
+        tr.appendChild(tdAction);
+
+        body.appendChild(tr);
+      })(items[i]);
+    }
+  }
+
+  function renderPreview(){
+    var t = calcTotals();
+    var cur = getVal('currency').trim() || 'USD';
+    var docType = getVal('docType') || 'فاتورة';
+    var docNum = getVal('docNumber').trim() || '—';
+    var docDate = getVal('docDate') || '';
+    setText('prevDocType', docType);
+    setText('prevDocNumber', docNum);
+    setText('prevDate', docDate || '—');
+    setText('prevStatus', getVal('paymentStatus') || 'غير مدفوع');
+
+    var iName = getVal('issuerName').trim();
+    var cName = getVal('clientName').trim();
+    setText('prevIssuerName', iName || '—');
+    setText('prevClientName', cName || '—');
+
+    var iMeta = [];
+    var iEmail = getVal('issuerEmail').trim();
+    var iPhone = getVal('issuerPhone').trim();
+    var iAddr = getVal('issuerAddress').trim();
+    var iTax = getVal('issuerTax').trim();
+    if (iEmail) { iMeta.push(iEmail); }
+    if (iPhone) { iMeta.push(iPhone); }
+    if (iAddr) { iMeta.push(iAddr); }
+    if (iTax) { iMeta.push('الرقم الضريبي: ' + iTax); }
+    setText('prevIssuerMeta', iMeta.length ? iMeta.join(' | ') : '—');
+
+    var cMeta = [];
+    var cEmail = getVal('clientEmail').trim();
+    var cPhone = getVal('clientPhone').trim();
+    var cAddr = getVal('clientAddress').trim();
+    if (cEmail) { cMeta.push(cEmail); }
+    if (cPhone) { cMeta.push(cPhone); }
+    if (cAddr) { cMeta.push(cAddr); }
+    setText('prevClientMeta', cMeta.length ? cMeta.join(' | ') : '—');
+
+    var notes = getVal('notes').trim();
+    setText('prevNotes', notes || 'لا توجد ملاحظات.');
+
+    var prevBody = byId('prevItemsBody');
+    if (prevBody) {
+      clearNode(prevBody);
+      if (items.length === 0) {
+        var emptyTr = document.createElement('tr');
+        var emptyTd = document.createElement('td');
+        emptyTd.colSpan = 5;
+        emptyTd.textContent = 'لا توجد بنود مضافة.';
+        emptyTr.appendChild(emptyTd);
+        prevBody.appendChild(emptyTr);
+      } else {
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          var tr = document.createElement('tr');
+          var td1 = document.createElement('td');
+          td1.textContent = (it.name && String(it.name).trim()) ? String(it.name) : 'بند بدون اسم';
+          var td2 = document.createElement('td');
+          td2.textContent = String(it.qty);
+          var td3 = document.createElement('td');
+          td3.textContent = money(parseFloat(it.price) || 0) + ' ' + cur;
+          var td4 = document.createElement('td');
+          var d = parseFloat(it.discount) || 0;
+          td4.textContent = money(d) + '٪';
+          var td5 = document.createElement('td');
+          td5.textContent = fmtMoney(lineTotal(it));
+          tr.appendChild(td1);
+          tr.appendChild(td2);
+          tr.appendChild(td3);
+          tr.appendChild(td4);
+          tr.appendChild(td5);
+          prevBody.appendChild(tr);
+        }
+      }
+    }
+
+    setText('sumSubtotal', fmtMoney(t.subtotal));
+    setText('sumTax', fmtMoney(t.tax));
+    setText('sumTotal', fmtMoney(t.total));
+    setText('sumDue', fmtMoney(t.due));
+
+    setText('prevSubtotal', fmtMoney(t.subtotal));
+    setText('prevDiscount', fmtMoney(t.gDisc));
+    setText('prevTax', fmtMoney(t.tax));
+    setText('prevTotal', fmtMoney(t.total));
+    setText('prevPaid', fmtMoney(t.paid));
+    setText('prevDue', fmtMoney(t.due));
+
+    var accent = getVal('accentColor') || '#c9a44a';
+    var prevType = byId('prevDocType');
+    if (prevType) { prevType.style.color = accent; }
+    var badge = byId('previewBadge');
+    if (badge) { badge.style.borderColor = accent; badge.style.color = accent; }
+  }
+
+  function updateAll(){
+    renderPreview();
+  }
+
+  function bindInputs(){
+    var ids = ['docType','docNumber','docDate','currency','accentColor','issuerName','issuerEmail','issuerPhone','issuerAddress','issuerTax','clientName','clientEmail','clientPhone','clientAddress','taxRate','globalDiscount','amountPaid','paymentStatus','notes'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = byId(ids[i]);
+      if (el) {
+        el.addEventListener('input', updateAll);
+        el.addEventListener('change', updateAll);
+      }
+    }
+  }
+
+  function drawLogoToCanvas(dataUrl, canvasId){
+    var canvas = byId(canvasId);
+    if (!canvas) { return; }
+    var ctx = canvas.getContext('2d');
+    if (!ctx) { return; }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!dataUrl) { return; }
+    var img = new Image();
+    img.onload = function(){
+      var cw = canvas.width;
+      var ch = canvas.height;
+      ctx.clearRect(0, 0, cw, ch);
+      var ratio = Math.min(cw / img.width, ch / img.height);
+      var w = img.width * ratio;
+      var h = img.height * ratio;
+      var x = (cw - w) / 2;
+      var y = (ch - h) / 2;
+      ctx.drawImage(img, x, y, w, h);
+    };
+    img.src = dataUrl;
+  }
+
+  function setLogo(dataUrl){
+    logoData = dataUrl;
+    drawLogoToCanvas(logoData, 'logoCanvas');
+    drawLogoToCanvas(logoData, 'prevLogoCanvas');
+  }
+
+  function handleLogoUpload(){
+    var input = byId('logoInput');
+    if (!input || !input.files || !input.files[0]) { return; }
+    var file = input.files[0];
+    if (file.type && file.type.indexOf('image/') !== 0) {
+      showStatus('يرجى اختيار ملف صورة صالح للشعار.', true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var result = e && e.target ? e.target.result : null;
+      if (typeof result === 'string') {
+        setLogo(result);
+        showStatus('تم تحميل الشعار بنجاح.');
+      } else {
+        showStatus('تعذر قراءة ملف الشعار.', true);
+      }
+    };
+    reader.onerror = function(){ showStatus('تعذر قراءة ملف الشعار.', true); };
+    reader.readAsDataURL(file);
+  }
+
+  function clearLogo(){
+    var input = byId('logoInput');
+    if (input) { input.value = ''; }
+    setLogo(null);
+    showStatus('تمت إزالة الشعار.');
+  }
+
+  function collectState(){
+    return {
+      docType: getVal('docType'),
+      docNumber: getVal('docNumber'),
+      docDate: getVal('docDate'),
+      currency: getVal('currency'),
+      accentColor: getVal('accentColor'),
+      issuerName: getVal('issuerName'),
+      issuerEmail: getVal('issuerEmail'),
+      issuerPhone: getVal('issuerPhone'),
+      issuerAddress: getVal('issuerAddress'),
+      issuerTax: getVal('issuerTax'),
+      clientName: getVal('clientName'),
+      clientEmail: getVal('clientEmail'),
+      clientPhone: getVal('clientPhone'),
+      clientAddress: getVal('clientAddress'),
+      taxRate: getVal('taxRate'),
+      globalDiscount: getVal('globalDiscount'),
+      amountPaid: getVal('amountPaid'),
+      paymentStatus: getVal('paymentStatus'),
+      notes: getVal('notes'),
+      logoData: logoData,
+      items: items
+    };
+  }
+
+  function applyState(state){
+    if (!state || typeof state !== 'object') { return false; }
+    var fields = ['docType','docNumber','docDate','currency','accentColor','issuerName','issuerEmail','issuerPhone','issuerAddress','issuerTax','clientName','clientEmail','clientPhone','clientAddress','taxRate','globalDiscount','amountPaid','paymentStatus','notes'];
+    for (var i = 0; i < fields.length; i++) {
+      var key = fields[i];
+      var el = byId(key);
+      if (el && Object.prototype.hasOwnProperty.call(state, key) && state[key] !== null && state[key] !== undefined) {
+        el.value = String(state[key]);
+      }
+    }
+    items = [];
+    nextId = 1;
+    if (state.items && state.items.length) {
+      for (var j = 0; j < state.items.length; j++) {
+        var it = state.items[j] || {};
+        var name = it.name !== undefined ? String(it.name) : '';
+        var qty = parseFloat(it.qty);
+        var price = parseFloat(it.price);
+        var discount = parseFloat(it.discount);
+        if (!isFinite(qty) || qty < 0) { qty = 1; }
+        if (!isFinite(price) || price < 0) { price = 0; }
+        if (!isFinite(discount) || discount < 0) { discount = 0; }
+        if (discount > 100) { discount = 100; }
+        items.push({ id: nextId++, name: name, qty: qty, price: price, discount: discount });
+      }
+    }
+    var logo = (typeof state.logoData === 'string' && state.logoData.indexOf('data:image') === 0) ? state.logoData : null;
+    setLogo(logo);
+    renderItems();
+    updateAll();
+    return true;
+  }
+
+  function exportJson(){
+    try {
+      var data = JSON.stringify(collectState(), null, 2);
+      var blob = new Blob([data], {type: 'application/json'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'invoice-data.json';
+      a.id = 'tempDownloadLink';
+      if (document.body) {
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+      URL.revokeObjectURL(url);
+      showStatus('تم تصدير ملف JSON بنجاح.');
+    } catch (err) {
+      showStatus('تعذر تصدير الملف. حاول مرة أخرى.', true);
+    }
+  }
+
+  function importJson(){
+    var input = byId('importInput');
+    if (!input || !input.files || !input.files[0]) { return; }
+    var file = input.files[0];
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try {
+        var text = e && e.target ? e.target.result : '';
+        var state = JSON.parse(String(text));
+        var ok = applyState(state);
+        if (ok) {
+          showStatus('تم استيراد البيانات بنجاح.');
+        } else {
+          showStatus('ملف JSON غير صالح.', true);
+        }
+      } catch (err) {
+        showStatus('تعذر قراءة الملف. تأكد من أنه ملف JSON صالح.', true);
+      }
+      input.value = '';
+    };
+    reader.onerror = function(){
+      showStatus('تعذر قراءة الملف.', true);
+      input.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function resetAll(){
+    var defaults = {
+      docType: 'فاتورة',
+      docNumber: 'INV-1001',
+      docDate: todayStr(),
+      currency: 'USD',
+      accentColor: '#c9a44a',
+      issuerName: '',
+      issuerEmail: '',
+      issuerPhone: '',
+      issuerAddress: '',
+      issuerTax: '',
+      clientName: '',
+      clientEmail: '',
+      clientPhone: '',
+      clientAddress: '',
+      taxRate: '0',
+      globalDiscount: '0',
+      amountPaid: '0',
+      paymentStatus: 'غير مدفوع',
+      notes: '',
+      logoData: null,
+      items: [
+        { name: 'خدمة استشارية', qty: 1, price: 100, discount: 0 }
+      ]
+    };
+    applyState(defaults);
+    var logoInput = byId('logoInput');
+    if (logoInput) { logoInput.value = ''; }
+    showStatus('تم مسح البيانات وإعادة التعيين.');
+  }
+
+  function bindActions(){
+    var addBtn = byId('addItemBtn');
+    if (addBtn) { addBtn.addEventListener('click', function(){ addItem('بند جديد', 1, 0, 0); }); }
+    var q1 = byId('quickServiceBtn');
+    if (q1) { q1.addEventListener('click', function(){ addItem('خدمة استشارية', 1, 150, 0); }); }
+    var q2 = byId('quickProductBtn');
+    if (q2) { q2.addEventListener('click', function(){ addItem('منتج رقمي', 1, 49, 0); }); }
+    var q3 = byId('quickHourBtn');
+    if (q3) { q3.addEventListener('click', function(){ addItem('ساعة عمل', 1, 25, 0); }); }
+    var printBtn = byId('printBtn');
+    if (printBtn) { printBtn.addEventListener('click', function(){ updateAll(); print(); }); }
+    var exportBtn = byId('exportBtn');
+    if (exportBtn) { exportBtn.addEventListener('click', exportJson); }
+    var importInput = byId('importInput');
+    if (importInput) { importInput.addEventListener('change', importJson); }
+    var resetBtn = byId('resetBtn');
+    if (resetBtn) { resetBtn.addEventListener('click', resetAll); }
+    var logoInput = byId('logoInput');
+    if (logoInput) { logoInput.addEventListener('change', handleLogoUpload); }
+    var clearLogoBtn = byId('clearLogoBtn');
+    if (clearLogoBtn) { clearLogoBtn.addEventListener('click', clearLogo); }
+  }
+
+  function init(){
+    var dateEl = byId('docDate');
+    if (dateEl && !dateEl.value) { dateEl.value = todayStr(); }
+    bindInputs();
+    bindActions();
+    if (items.length === 0) {
+      items.push({ id: nextId++, name: 'خدمة استشارية', qty: 1, price: 150, discount: 0 });
+      items.push({ id: nextId++, name: 'ساعة عمل', qty: 2, price: 25, discount: 0 });
+    }
+    renderItems();
+    updateAll();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
