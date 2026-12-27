@@ -1,8 +1,17 @@
 {
- "updated": "2026-12-26T14:26:13+00:00",
+ "updated": "2026-12-27T14:45:56+00:00",
  "mode": "write",
- "files_scanned": 1327,
- "files_changed": 0,
- "fixes": {},
- "files": []
+ "files_scanned": 1342,
+ "files_changed": 1,
+ "fixes": {
+  "title": 1
+ },
+ "files": [
+  {
+   "path": "apps/net-pay-calculator.html",
+   "fixes": [
+    "title"
+   ]
+  }
+ ]
 }
