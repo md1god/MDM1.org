@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة السعرات والعناصر الغذائية للوجبات اليومية | MDM1</title>
+<meta name="description" content="احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لوجباتك بسهولة. ابحث في قاعدة أطعمة، خصص الكميات، وسجل يومك الغذائي مع إمكانية التصدير والاستيراد.">
+<link rel="canonical" href="https://mdm1.org/apps/meal-nutrition-counter.html">
+<meta property="og:title" content="حاسبة السعرات والعناصر الغذائية للوجبات اليومية">
+<meta property="og:description" content="احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لوجباتك بسهولة. ابحث في قاعدة أطعمة، خصص الكميات، وسجل يومك الغذائي مع إمكانية التصدير والاستيراد.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/meal-nutrition-counter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{direction:rtl;color:var(--light);display:flex;flex-direction:column;gap:16px}
+.app-intro{line-height:1.9;margin:0 0 4px 0;font-size:1rem}
+.app-card{padding:20px}
+.app-h2{margin:0 0 12px 0;font-size:1.25rem;color:var(--gold-bright)}
+.app-h3{margin:0 0 10px 0;font-size:1.1rem;color:var(--gold-bright)}
+.app-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.app-field{display:flex;flex-direction:column;gap:6px;min-width:140px;flex:1 1 140px}
+.app-field-grow{flex:2 1 220px}
+.app-field-action{flex:1 1 180px}
+.app-field input,.app-field select{width:100%;box-sizing:border-box}
+.app-status{min-height:1.2em;margin:10px 0 0 0;color:var(--gold);font-size:.95rem}
+.app-muted{color:#d8d2c6;font-size:.92rem;margin:4px 0}
+.app-preview{margin-top:14px}
+.app-preview-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.app-metrics{display:grid;grid-template-columns:repeat(4,minmax(120px,1fr));gap:12px}
+.app-metric{background:rgba(255,255,255,0.03);border:1px solid rgba(212,175,55,0.25);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.app-metric-label{font-size:.9rem;color:#efe7d2}
+.app-grams-line{margin-top:10px}
+.app-log-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.app-actions{justify-content:flex-start}
+.app-file-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.app-file-label{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin:0}
+.app-table-wrap{overflow-x:auto;margin-top:10px}
+.app-table{width:100%;border-collapse:collapse;min-width:680px}
+.app-table th,.app-table td{padding:10px 8px;border-bottom:1px solid rgba(212,175,55,0.2);text-align:right;vertical-align:middle}
+.app-table th{color:var(--gold-bright);font-weight:700}
+.app-totals{margin-top:8px}
+@media (max-width:800px){.app-metrics{grid-template-columns:repeat(2,minmax(120px,1fr))}}
+@media (max-width:520px){.app-metrics{grid-template-columns:1fr}.app-card{padding:14px}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "MealMacros", "url": "https://mdm1.org/apps/meal-nutrition-counter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب السعرات والعناصر الغذائية؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم الحساب بناءً على القيم الغذائية لكل 100 جرام من الصنف المختار، ثم تُضرب هذه القيم في الكمية التي تدخلها سواء كانت بالجرام أو بعد تحويل عدد الحصص إلى جرامات."}}, {"@type": "Question", "name": "هل يمكنني إضافة أطعمة غير موجودة في القائمة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك إدخال اسم الصنف وقيم السعرات والبروتين والكربوهيدرات والدهون لكل 100 جرام، ثم إضافته إلى القائمة واستخدامه مباشرة في الحساب والسجل."}}, {"@type": "Question", "name": "ماذا يحدث لبيانات السجل بعد إغلاق الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "يبقى السجل متاحًا خلال الجلسة الحالية فقط. إذا أردت الاحتفاظ به، استخدم زر تصدير ملف JSON ثم قم باستيراده لاحقًا عند الحاجة."}}, {"@type": "Question", "name": "ماذا أفعل إذا ظهر خطأ عند استيراد ملف؟", "acceptedAnswer": {"@type": "Answer", "text": "تأكد من أن الملف تم تصديره من هذا التطبيق أو أنه يحتوي على بيانات JSON صالحة بنفس البنية. إذا كان الملف تالفًا أو غير متوافق لن يتم تحميله وسيظهر إشعار واضح."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">MealMacros</h1>
+  <p class="page-sub">احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لوجباتك بسهولة. ابحث في قاعدة أطعمة، خصص الكميات، وسجل يومك الغذائي مع إمكانية التصدير والاستيراد.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="app-intro">إجابة سريعة: اختر صنفًا غذائيًا وحدد الكمية بالجرام أو بالحصص لتحصل فورًا على السعرات والعناصر الغذائية، ثم أضفه إلى سجل يومك لمتابعة المجموع الكلي. يساعدك هذا التطبيق على فهم ما تتناوله خلال اليوم بطريقة عملية وواضحة دون تعقيد. يمكنك البحث داخل قاعدة أطعمة جاهزة للاستخدام، أو إدخال صنف مخصص بقيمه الغذائية لكل مئة جرام ليُحسب ضمن وجباتك بنفس الدقة. كما يمكنك تصدير سجلك وبياناتك إلى ملف واستيراده لاحقًا عندما تحتاج إلى المتابعة، مع الحفاظ على خصوصيتك لأن كل شيء يتم داخل جلستك الحالية.</p>
+
+  <div class="card app-card">
+    <h2 class="app-h2">اختر صنفًا واحسب قيمه</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="foodSearch">ابحث عن صنف</label>
+        <input id="foodSearch" type="text" placeholder="اكتب اسم الطعام">
+      </div>
+      <div class="app-field app-field-grow">
+        <label for="foodSelect">الصنف</label>
+        <select id="foodSelect"></select>
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="qtyInput">الكمية</label>
+        <input id="qtyInput" type="number" min="0" step="0.1" value="100">
+      </div>
+      <div class="app-field">
+        <label for="unitSelect">وحدة القياس</label>
+        <select id="unitSelect">
+          <option value="g">جرام</option>
+          <option value="serving">حصة</option>
+        </select>
+      </div>
+      <div class="app-field app-field-action">
+        <label for="addLogBtn">إضافة إلى السجل</label>
+        <button id="addLogBtn" type="button">أضف إلى سجل اليوم</button>
+      </div>
+    </div>
+    <p id="selStatus" class="app-status" aria-live="polite"></p>
+    <div class="out app-preview" id="previewBox">
+      <div class="app-preview-head">
+        <span class="badge" id="previewName">لم يتم اختيار صنف</span>
+        <small id="previewServingNote" class="app-muted"></small>
+      </div>
+      <div class="app-metrics">
+        <div class="app-metric"><span class="app-metric-label">السعرات</span><span class="big" id="pCal">0</span><small>سعرة</small></div>
+        <div class="app-metric"><span class="app-metric-label">البروتين</span><span class="big" id="pProtein">0</span><small>غ</small></div>
+        <div class="app-metric"><span class="app-metric-label">الكربوهيدرات</span><span class="big" id="pCarbs">0</span><small>غ</small></div>
+        <div class="app-metric"><span class="app-metric-label">الدهون</span><span class="big" id="pFat">0</span><small>غ</small></div>
+      </div>
+      <p class="app-muted app-grams-line">الكمية المحسوبة: <strong id="pGrams">0</strong> غرام</p>
+    </div>
+  </div>
+
+  <div class="card app-card">
+    <h2 class="app-h2">أضف صنفًا مخصصًا</h2>
+    <p class="app-muted">أدخل القيم الغذائية لكل 100 جرام. يمكنك تحديد وزن الحصة الواحدة اختياريًا.</p>
+    <div class="row app-row">
+      <div class="app-field app-field-grow">
+        <label for="customName">اسم الصنف</label>
+        <input id="customName" type="text" placeholder="مثال: سلطة منزلية">
+      </div>
+      <div class="app-field">
+        <label for="customServing">وزن الحصة (غرام)</label>
+        <input id="customServing" type="number" min="1" step="1" placeholder="اختياري">
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="customCal">السعرات لكل 100 غ</label>
+        <input id="customCal" type="number" min="0" step="0.1" placeholder="0">
+      </div>
+      <div class="app-field">
+        <label for="customProtein">البروتين (غ)</label>
+        <input id="customProtein" type="number" min="0" step="0.1" placeholder="0">
+      </div>
+      <div class="app-field">
+        <label for="customCarbs">الكربوهيدرات (غ)</label>
+        <input id="customCarbs" type="number" min="0" step="0.1" placeholder="0">
+      </div>
+      <div class="app-field">
+        <label for="customFat">الدهون (غ)</label>
+        <input id="customFat" type="number" min="0" step="0.1" placeholder="0">
+      </div>
+      <div class="app-field app-field-action">
+        <label for="addCustomBtn">حفظ الصنف</label>
+        <button id="addCustomBtn" type="button" class="sec">إضافة الصنف المخصص</button>
+      </div>
+    </div>
+    <p id="customStatus" class="app-status" aria-live="polite"></p>
+  </div>
+
+  <div class="card app-card">
+    <div class="app-log-head">
+      <div>
+        <h2 class="app-h2">سجل اليوم</h2>
+        <p class="app-muted">يتضمن هذا السجل ما أضفته خلال الجلسة الحالية.</p>
+      </div>
+      <div class="row app-row app-actions">
+        <button id="exportBtn" type="button" class="sec">تصدير ملف JSON</button>
+        <label class="app-file-label button sec" for="importFile">استيراد ملف JSON</label>
+        <input id="importFile" type="file" accept=".json,application/json" class="app-file-input">
+        <button id="clearLogBtn" type="button" class="sec">مسح السجل</button>
+      </div>
+    </div>
+    <p id="ioStatus" class="app-status" aria-live="polite"></p>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>الصنف</th>
+            <th>الكمية</th>
+            <th>السعرات</th>
+            <th>البروتين</th>
+            <th>الكربوهيدرات</th>
+            <th>الدهون</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+    <p id="logStatus" class="app-status" aria-live="polite"></p>
+    <hr class="divider">
+    <div class="out app-totals">
+      <h3 class="app-h3">إجمالي اليوم</h3>
+      <div class="app-metrics">
+        <div class="app-metric"><span class="app-metric-label">السعرات</span><span class="big" id="totalCal">0</span><small>سعرة</small></div>
+        <div class="app-metric"><span class="app-metric-label">البروتين</span><span class="big" id="totalProtein">0</span><small>غ</small></div>
+        <div class="app-metric"><span class="app-metric-label">الكربوهيدرات</span><span class="big" id="totalCarbs">0</span><small>غ</small></div>
+        <div class="app-metric"><span class="app-metric-label">الدهون</span><span class="big" id="totalFat">0</span><small>غ</small></div>
+      </div>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب السعرات والعناصر الغذائية؟</h3><p>يتم الحساب بناءً على القيم الغذائية لكل 100 جرام من الصنف المختار، ثم تُضرب هذه القيم في الكمية التي تدخلها سواء كانت بالجرام أو بعد تحويل عدد الحصص إلى جرامات.</p><h3>هل يمكنني إضافة أطعمة غير موجودة في القائمة؟</h3><p>نعم، يمكنك إدخال اسم الصنف وقيم السعرات والبروتين والكربوهيدرات والدهون لكل 100 جرام، ثم إضافته إلى القائمة واستخدامه مباشرة في الحساب والسجل.</p><h3>ماذا يحدث لبيانات السجل بعد إغلاق الصفحة؟</h3><p>يبقى السجل متاحًا خلال الجلسة الحالية فقط. إذا أردت الاحتفاظ به، استخدم زر تصدير ملف JSON ثم قم باستيراده لاحقًا عند الحاجة.</p><h3>ماذا أفعل إذا ظهر خطأ عند استيراد ملف؟</h3><p>تأكد من أن الملف تم تصديره من هذا التطبيق أو أنه يحتوي على بيانات JSON صالحة بنفس البنية. إذا كان الملف تالفًا أو غير متوافق لن يتم تحميله وسيظهر إشعار واضح.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="private-calorie-diary.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز ودفتر الطعام اليومي في المتصفح</a><span style="opacity:.75"> — سجّل طعامك وشرابك مقابل هدف يومي من السعرات والماكروز يُحسب من طولك ووزنك وعمرك ونشاطك، مع قاعدة أطعمة…</span></li><li style="margin:.5rem 0"><a href="calorie-macro-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة السعرات والماكروز</a><span style="opacity:.75"> — احسب السعرات الحرارية والبروتين والكربوهيدرات والدهون لأي وجبة فورًا، مع إضافة أطعمة مخصصة وتتبع المجموع…</span></li><li style="margin:.5rem 0"><a href="net-pay-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة صافي الأجر للسايقين في اقتصاد العمل الحر مع سجل الكيلومترات</a><span style="opacity:.75"> — أدخل أجر العرض والمسافة للذهاب والعودة ثم احسب صافي الأجر بعد خصم الوقود، الصيانة والضرائب لتعرف الكسب…</span></li><li style="margin:.5rem 0"><a href="rare-answer-quiz.html" style="color:var(--gold-bright);font-weight:700">لعبة الأسئلة اليومية مع نقاط النُدرة</a><span style="opacity:.75"> — اختبار يومي يطرح خمسة أسئلة مفتوحة ويمنحك نقاطًا أعلى للإجابات الأقل شيوعًا، يمكنك مقارنة النتائج ومشاركة…</span></li><li style="margin:.5rem 0"><a href="tea-recipe-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مكونات كوب الشاي وتكلفته</a><span style="opacity:.75"> — احسب الكافيين والسكر والسعرات وتكلفة كوب الشاي حسب النوع والعبوة والإضافات، مع جدول مقارنة للعبوات وبطاقة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-27 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var baseFoods = [
+    {id:'f1',name:'أرز أبيض مطبوخ',cal:130,protein:2.7,carbs:28,fat:0.3,serving:150,servingName:'كوب'},
+    {id:'f2',name:'خبز قمح',cal:247,protein:13,carbs:41,fat:3.4,serving:30,servingName:'شريحة'},
+    {id:'f3',name:'صدر دجاج مشوي',cal:165,protein:31,carbs:0,fat:3.6,serving:120,servingName:'قطعة متوسطة'},
+    {id:'f4',name:'بيض مسلوق',cal:155,protein:13,carbs:1.1,fat:11,serving:50,servingName:'حبة'},
+    {id:'f5',name:'تفاح',cal:52,protein:0.3,carbs:14,fat:0.2,serving:180,servingName:'حبة متوسطة'},
+    {id:'f6',name:'موز',cal:89,protein:1.1,carbs:23,fat:0.3,serving:120,servingName:'حبة متوسطة'},
+    {id:'f7',name:'زبادي طبيعي',cal:59,protein:10,carbs:3.6,fat:0.7,serving:170,servingName:'علبة'},
+    {id:'f8',name:'حليب بقري',cal:61,protein:3.2,carbs:4.8,fat:3.3,serving:240,servingName:'كوب'},
+    {id:'f9',name:'زيت زيتون',cal:884,protein:0,carbs:0,fat:100,serving:14,servingName:'ملعقة كبيرة'},
+    {id:'f10',name:'عدس مطبوخ',cal:116,protein:9,carbs:20,fat:0.4,serving:200,servingName:'كوب'},
+    {id:'f11',name:'بطاطس مسلوقة',cal:87,protein:1.9,carbs:20,fat:0.1,serving:150,servingName:'حبة متوسطة'},
+    {id:'f12',name:'طماطم',cal:18,protein:0.9,carbs:3.9,fat:0.2,serving:120,servingName:'حبة'},
+    {id:'f13',name:'خيار',cal:15,protein:0.7,carbs:3.6,fat:0.1,serving:100,servingName:'حبة'},
+    {id:'f14',name:'جبن أبيض طري',cal:264,protein:14,carbs:4.1,fat:21,serving:30,servingName:'شريحة'},
+    {id:'f15',name:'شوفان جاف',cal:389,protein:17,carbs:66,fat:7,serving:40,servingName:'ربع كوب'},
+    {id:'f16',name:'لوز',cal:579,protein:21,carbs:22,fat:50,serving:28,servingName:'حفنة صغيرة'},
+    {id:'f17',name:'تونة بالماء',cal:116,protein:26,carbs:0,fat:1,serving:100,servingName:'علبة صغيرة'},
+    {id:'f18',name:'تمر',cal:282,protein:2.5,carbs:75,fat:0.4,serving:24,servingName:'حبة'}
+  ];
+  var customFoods = [];
+  var logItems = [];
+  var uid = 100;
+
+  function $(id){ return document.getElementById(id); }
+  function allFoods(){ return baseFoods.concat(customFoods); }
+  function round1(n){ return Math.round(n * 10) / 10; }
+  function fmt(n){
+    var v = round1(n);
+    if (Math.abs(v - Math.round(v)) < 0.0001) return String(Math.round(v));
+    return v.toFixed(1);
+  }
+  function setStatus(id, msg){ $(id).textContent = msg; }
+
+  function getSelectedFood(){
+    var id = $('foodSelect').value;
+    var list = allFoods();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
+  }
+
+  function populateSelect(){
+    var q = $('foodSearch').value.trim().toLowerCase();
+    var sel = $('foodSelect');
+    var current = sel.value;
+    var list = allFoods().filter(function(f){
+      return f.name.toLowerCase().indexOf(q) !== -1;
+    });
+    sel.replaceChildren();
+    var ph = document.createElement('option');
+    ph.value = '';
+    ph.textContent = list.length ? 'اختر صنفًا من القائمة' : 'لا توجد نتائج مطابقة';
+    sel.appendChild(ph);
+    list.forEach(function(f){
+      var op = document.createElement('option');
+      op.value = f.id;
+      op.textContent = f.name;
+      sel.appendChild(op);
+    });
+    var stillExists = false;
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === current) { stillExists = true; break; }
+    }
+    if (stillExists) {
+      sel.value = current;
+    }
+    if (!list.length) {
+      setStatus('selStatus', 'لم يتم العثور على أصناف مطابقة. جرّب كلمة بحث أخرى أو أضف صنفًا مخصصًا.');
+    } else {
+      setStatus('selStatus', '');
+    }
+    updatePreview();
+  }
+
+  function getGrams(){
+    var qty = parseFloat($('qtyInput').value);
+    if (!isFinite(qty) || qty <= 0) return 0;
+    var unit = $('unitSelect').value;
+    if (unit === 'serving') {
+      var food = getSelectedFood();
+      var serving = food && food.serving ? Number(food.serving) : 100;
+      return qty * serving;
+    }
+    return qty;
+  }
+
+  function calcForFood(food, grams){
+    var factor = grams / 100;
+    return {
+      cal: food.cal * factor,
+      protein: food.protein * factor,
+      carbs: food.carbs * factor,
+      fat: food.fat * factor
+    };
+  }
+
+  function updatePreview(){
+    var food = getSelectedFood();
+    var grams = getGrams();
+    if (!food) {
+      $('previewName').textContent = 'لم يتم اختيار صنف';
+      $('previewServingNote').textContent = '';
+      $('pCal').textContent = '0';
+      $('pProtein').textContent = '0';
+      $('pCarbs').textContent = '0';
+      $('pFat').textContent = '0';
+      $('pGrams').textContent = '0';
+      return;
+    }
+    $('previewName').textContent = food.name;
+    var note = 'لكل 100 غرام: ' + fmt(food.cal) + ' سعرة';
+    if (food.serving) {
+      note += ' | الحصة: ' + food.servingName + ' (' + fmt(food.serving) + ' غ)';
+    }
+    $('previewServingNote').textContent = note;
+    if (grams <= 0) {
+      $('pCal').textContent = '0';
+      $('pProtein').textContent = '0';
+      $('pCarbs').textContent = '0';
+      $('pFat').textContent = '0';
+      $('pGrams').textContent = '0';
+      return;
+    }
+    var m = calcForFood(food, grams);
+    $('pCal').textContent = fmt(m.cal);
+    $('pProtein').textContent = fmt(m.protein);
+    $('pCarbs').textContent = fmt(m.carbs);
+    $('pFat').textContent = fmt(m.fat);
+    $('pGrams').textContent = fmt(grams);
+  }
+
+  function addToLog(){
+    var food = getSelectedFood();
+    if (!food) {
+      setStatus('selStatus', 'اختر صنفًا أولًا قبل الإضافة.');
+      return;
+    }
+    var grams = getGrams();
+    if (grams <= 0) {
+      setStatus('selStatus', 'أدخل كمية صحيحة أكبر من صفر.');
+      return;
+    }
+    var m = calcForFood(food, grams);
+    logItems.push({
+      name: food.name,
+      grams: round1(grams),
+      cal: round1(m.cal),
+      protein: round1(m.protein),
+      carbs: round1(m.carbs),
+      fat: round1(m.fat)
+    });
+    setStatus('selStatus', 'تمت إضافة الصنف إلى سجل اليوم.');
+    renderLog();
+  }
+
+  function renderLog(){
+    var tbody = $('logBody');
+    tbody.replaceChildren();
+    if (logItems.length === 0) {
+      var trEmpty = document.createElement('tr');
+      var tdEmpty = document.createElement('td');
+      tdEmpty.colSpan = 7;
+      tdEmpty.textContent = 'لا توجد أصناف في السجل بعد. ابدأ بإضافة صنف من الأعلى.';
+      trEmpty.appendChild(tdEmpty);
+      tbody.appendChild(trEmpty);
+      setStatus('logStatus', '');
+    } else {
+      logItems.forEach(function(item, idx){
+        var tr = document.createElement('tr');
+        var cells = [
+          item.name,
+          fmt(item.grams) + ' غ',
+          fmt(item.cal),
+          fmt(item.protein),
+          fmt(item.carbs),
+          fmt(item.fat)
+        ];
+        for (var i = 0; i < cells.length; i++) {
+          var td = document.createElement('td');
+          td.textContent = cells[i];
+          tr.appendChild(td);
+        }
+        var tdAct = document.createElement('td');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sec';
+        btn.textContent = 'حذف';
+        btn.addEventListener('click', function(){ removeItem(idx); });
+        tdAct.appendChild(btn);
+        tr.appendChild(tdAct);
+        tbody.appendChild(tr);
+      });
+      setStatus('logStatus', 'عدد الأصناف في السجل: ' + logItems.length);
+    }
+    updateTotals();
+  }
+
+  function removeItem(idx){
+    if (idx >= 0 && idx < logItems.length) {
+      logItems.splice(idx, 1);
+      renderLog();
+    }
+  }
+
+  function updateTotals(){
+    var totals = {cal:0, protein:0, carbs:0, fat:0};
+    for (var i = 0; i < logItems.length; i++) {
+      totals.cal += logItems[i].cal;
+      totals.protein += logItems[i].protein;
+      totals.carbs += logItems[i].carbs;
+      totals.fat += logItems[i].fat;
+    }
+    $('totalCal').textContent = fmt(totals.cal);
+    $('totalProtein').textContent = fmt(totals.protein);
+    $('totalCarbs').textContent = fmt(totals.carbs);
+    $('totalFat').textContent = fmt(totals.fat);
+  }
+
+  function clearLog(){
+    logItems = [];
+    renderLog();
+    setStatus('ioStatus', 'تم مسح سجل اليوم.');
+  }
+
+  function readNum(id){
+    var v = parseFloat($(id).value);
+    if (!isFinite(v) || v < 0) return NaN;
+    return v;
+  }
+
+  function addCustomFood(){
+    var name = $('customName').value.trim();
+    var cal = readNum('customCal');
+    var protein = readNum('customProtein');
+    var carbs = readNum('customCarbs');
+    var fat = readNum('customFat');
+    var servingRaw = $('customServing').value.trim();
+    var serving = servingRaw === '' ? 100 : parseFloat(servingRaw);
+    if (!name) { setStatus('customStatus', 'أدخل اسم الصنف المخصص.'); return; }
+    if (!isFinite(cal) || !isFinite(protein) || !isFinite(carbs) || !isFinite(fat)) {
+      setStatus('customStatus', 'أدخل قيمًا رقمية صحيحة للسعرات والعناصر الغذائية.'); return;
+    }
+    if (!isFinite(serving) || serving <= 0) {
+      setStatus('customStatus', 'وزن الحصة يجب أن يكون رقمًا أكبر من صفر.'); return;
+    }
+    uid += 1;
+    var food = {
+      id: 'c' + String(uid),
+      name: name,
+      cal: cal,
+      protein: protein,
+      carbs: carbs,
+      fat: fat,
+      serving: serving,
+      servingName: 'حصة'
+    };
+    customFoods.push(food);
+    $('customName').value = '';
+    $('customCal').value = '';
+    $('customProtein').value = '';
+    $('customCarbs').value = '';
+    $('customFat').value = '';
+    $('customServing').value = '';
+    populateSelect();
+    $('foodSelect').value = food.id;
+    updatePreview();
+    setStatus('customStatus', 'تمت إضافة الصنف المخصص إلى القائمة ويمكنك استخدامه الآن.');
+  }
+
+  function exportJson(){
+    var data = {
+      version: 1,
+      customFoods: customFoods,
+      log: logItems
+    };
+    var blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'nutrition-log.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setStatus('ioStatus', 'تم تجهيز ملف التصدير وتنزيله.');
+  }
+
+  function sanitizeFood(obj){
+    if (!obj || typeof obj !== 'object') return null;
+    var name = typeof obj.name === 'string' ? obj.name.trim() : '';
+    var cal = Number(obj.cal);
+    var protein = Number(obj.protein);
+    var carbs = Number(obj.carbs);
+    var fat = Number(obj.fat);
+    var serving = Number(obj.serving);
+    if (!name || !isFinite(cal) || !isFinite(protein) || !isFinite(carbs) || !isFinite(fat)) return null;
+    if (cal < 0 || protein < 0 || carbs < 0 || fat < 0) return null;
+    if (!isFinite(serving) || serving <= 0) serving = 100;
+    uid += 1;
+    return {
+      id: 'c' + String(uid),
+      name: name,
+      cal: cal,
+      protein: protein,
+      carbs: carbs,
+      fat: fat,
+      serving: serving,
+      servingName: typeof obj.servingName === 'string' && obj.servingName.trim() ? obj.servingName.trim() : 'حصة'
+    };
+  }
+
+  function sanitizeLogItem(obj){
+    if (!obj || typeof obj !== 'object') return null;
+    var name = typeof obj.name === 'string' ? obj.name.trim() : '';
+    var grams = Number(obj.grams);
+    var cal = Number(obj.cal);
+    var protein = Number(obj.protein);
+    var carbs = Number(obj.carbs);
+    var fat = Number(obj.fat);
+    if (!name || !isFinite(grams) || !isFinite(cal) || !isFinite(protein) || !isFinite(carbs) || !isFinite(fat)) return null;
+    if (grams <= 0 || cal < 0 || protein < 0 || carbs < 0 || fat < 0) return null;
+    return {
+      name: name,
+      grams: round1(grams),
+      cal: round1(cal),
+      protein: round1(protein),
+      carbs: round1(carbs),
+      fat: round1(fat)
+    };
+  }
+
+  function importJson(e){
+    var file = e.target.files && e.target.files.item(0);
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try {
+        var text = String(ev.target.result || '');
+        var data = JSON.parse(text);
+        if (!data || typeof data !== 'object') {
+          setStatus('ioStatus', 'تعذر استيراد الملف لأن محتواه غير صالح.');
+          return;
+        }
+        var importedFoods = [];
+        var importedLog = [];
+        if (Array.isArray(data.customFoods)) {
+          data.customFoods.forEach(function(item){
+            var f = sanitizeFood(item);
+            if (f) importedFoods.push(f);
+          });
+        }
+        if (Array.isArray(data.log)) {
+          data.log.forEach(function(item){
+            var l = sanitizeLogItem(item);
+            if (l) importedLog.push(l);
+          });
+        }
+        customFoods = importedFoods;
+        logItems = importedLog;
+        populateSelect();
+        renderLog();
+        setStatus('ioStatus', 'تم استيراد البيانات بنجاح. الأصناف المخصصة: ' + importedFoods.length + '، عناصر السجل: ' + importedLog.length + '.');
+      } catch (err) {
+        setStatus('ioStatus', 'تعذر قراءة الملف. تأكد من أنه ملف JSON صالح.');
+      }
+      $('importFile').value = '';
+    };
+    reader.onerror = function(){
+      setStatus('ioStatus', 'حدث خطأ أثناء قراءة الملف.');
+      $('importFile').value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  $('foodSearch').addEventListener('input', populateSelect);
+  $('foodSelect').addEventListener('change', updatePreview);
+  $('qtyInput').addEventListener('input', updatePreview);
+  $('unitSelect').addEventListener('change', updatePreview);
+  $('addLogBtn').addEventListener('click', addToLog);
+  $('addCustomBtn').addEventListener('click', addCustomFood);
+  $('exportBtn').addEventListener('click', exportJson);
+  $('importFile').addEventListener('change', importJson);
+  $('clearLogBtn').addEventListener('click', clearLog);
+
+  populateSelect();
+  renderLog();
+})();
+</script>
+</body>
+</html>
