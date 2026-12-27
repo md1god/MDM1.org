@@ -787,7 +787,7 @@
   {
    "slug": "touch-panel-layout-planner",
    "title": "مخطط لوحة لمس | احسب شبكة البلاطات وولّد إعداد التخطيط",
-   "h1": "مخطط تخطيط لوحات اللمس",
+   "h1": "TouchGrid",
    "description": "خطّط شاشة لوحة لمس للمنزل الذكي: احسب أبعاد البلاطات، تحقّق من حجم هدف اللمس، ولّد وصف JSON جاهزاً للنسخ داخل المتصفح.",
    "date": "2026-12-27",
    "source": "Show HN: Touch screens for Home Assistant – esphome / lvgl",
