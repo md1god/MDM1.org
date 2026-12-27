@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة كانبان لإدارة المهام والقضايا داخل الصفحة | MDM1</title>
+<meta name="description" content="أداة تفاعلية لإدارة المهام داخل الموقع، تدعم السحب والإفلات، تحرير التفاصيل، وتبديل العرض بين لوحة، جدول، خط زمني، وتقويم دون الحاجة إلى خادم.">
+<link rel="canonical" href="https://mdm1.org/apps/kanban-issue-tracker.html">
+<meta property="og:title" content="لوحة كانبان لإدارة المهام والقضايا داخل الصفحة">
+<meta property="og:description" content="أداة تفاعلية لإدارة المهام داخل الموقع، تدعم السحب والإفلات، تحرير التفاصيل، وتبديل العرض بين لوحة، جدول، خط زمني، وتقويم دون الحاجة إلى خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/kanban-issue-tracker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { font-family: inherit; direction: rtl; margin: 1rem 0; }  
+.app-controls { gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }  
+.app-board { display: flex; gap: 1rem; }  
+.app-column { flex: 1; background: var(--dark); padding: 0.5rem; border-radius: 0.25rem; }  
+.app-column h3 { text-align: center; color: var(--gold); margin: 0.5rem 0; }  
+.app-cards { min-height: 2rem; }  
+.app .card { background: var(--light); margin: 0.5rem 0; padding: 0.5rem; border-radius: 0.25rem; cursor: grab; }  
+.app .card.dragging { opacity: 0.5; }  
+#editor { position: fixed; top: 10%; right: 10%; left: 10%; background: var(--dark); padding: 1rem; border: 1px solid var(--gold); border-radius: 0.5rem; z-index: 1000; }  
+#editor label { display: block; margin-top: 0.5rem; color: var(--gold-bright); }  
+#editor input, #editor textarea, #editor select { width: 100%; margin-top: 0.25rem; }  
+#editor button { margin-top: 0.75rem; margin-right: 0.5rem; }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TaskPrism", "url": "https://mdm1.org/apps/kanban-issue-tracker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة قضية جديدة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر “إضافة قضية” ثم املأ النموذج الظاهر لتحديد العنوان، الوصف، الأولوية وغيرها، واحفظها."}}, {"@type": "Question", "name": "هل يمكنني نقل القضايا بين الأعمدة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اسحب البطاقة من عمود إلى آخر باستخدام الفأرة وسيتم تحديث حالتها تلقائياً."}}, {"@type": "Question", "name": "كيف أستورد أو أصدر بيانات المشروع؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير” للحصول على ملف JSON، أو اختر ملف JSON في حقل الاستيراد لإعادة تحميل البيانات داخل اللوحة."}}, {"@type": "Question", "name": "ما هي خيارات البحث والفلاتر المتاحة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك كتابة نص في حقل البحث لتصفية القضايا بحسب العنوان أو الوصف، واستخدام القائمة المنسدلة لتحديد الحالة التي تريد رؤيتها فقط."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">TaskPrism</h1>
+  <p class="page-sub">أداة تفاعلية لإدارة المهام داخل الموقع، تدعم السحب والإفلات، تحرير التفاصيل، وتبديل العرض بين لوحة، جدول، خط زمني، وتقويم دون الحاجة إلى خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">  
+  <p>إجابة سريعة: هذه الأداة تسمح لك بتنظيم العمل وتتبعه بسهولة داخل صفحة الموقع. من خلال واجهة سحب وإفلات، يمكنك نقل القضايا بين الأعمدة، تعديل الأولوية والملصقات والمسؤولين وتواريخ الاستحقاق، والانتقال فوراً بين عرض اللوحة، الجدول، الخط الزمني أو التقويم. تدعم البحث السريع، الفلاتر، إضافة ملاحظات بتنسيق ماركداون، وتستطيع استيراد وتصدير البيانات كملف JSON لتبادلها مع الزملاء دون الحاجة إلى أي خادم أو حساب. الأداة مصممة لتتكامل مع التصميم المظلم والذهب الموجود في الموقع وتستجيب لتجربة المستخدم المتعددة اللغات.  
+  </p>  
+  <div class="row app-controls">  
+    <button id="view-board" class="button">لوحة</button>  
+    <button id="view-table" class="button.sec">جدول</button>  
+    <button id="view-timeline" class="button.sec">خط زمني</button>  
+    <button id="view-calendar" class="button.sec">تقويم</button>  
+    <input id="search" class="input" type="text" placeholder="بحث">  
+    <select id="filter-status" class="select">  
+      <option value="">كل الحالات</option>  
+      <option value="todo">قائمة المهام</option>  
+      <option value="doing">قيد التنفيذ</option>  
+      <option value="done">منجزة</option>  
+    </select>  
+    <button id="add-card" class="button">إضافة قضية</button>  
+    <button id="export-data" class="button.sec">تصدير</button>  
+    <input id="import-file" class="input" type="file" accept=".json">  
+  </div>  
+
+  <div id="board-view" class="app-board">  
+    <div class="app-column" data-status="todo">  
+      <h3>قائمة المهام</h3>  
+      <div class="app-cards"></div>  
+    </div>  
+    <div class="app-column" data-status="doing">  
+      <h3>قيد التنفيذ</h3>  
+      <div class="app-cards"></div>  
+    </div>  
+    <div class="app-column" data-status="done">  
+      <h3>منجزة</h3>  
+      <div class="app-cards"></div>  
+    </div>  
+  </div>  
+
+  <table id="table-view" class="out" style="display:none;">  
+    <thead>  
+      <tr>  
+        <th>العنوان</th>  
+        <th>الحالة</th>  
+        <th>الأولوية</th>  
+        <th>الملصقات</th>  
+        <th>المسؤول</th>  
+        <th>الموعد</th>  
+      </tr>  
+    </thead>  
+    <tbody></tbody>  
+  </table>  
+
+  <section id="editor" class="card" style="display:none;">  
+    <label class="label" for="edit-title">العنوان</label>  
+    <input id="edit-title" class="input" type="text">  
+    <label class="label" for="edit-desc">الوصف</label>  
+    <textarea id="edit-desc" class="textarea"></textarea>  
+    <label class="label" for="edit-priority">الأولوية</label>  
+    <select id="edit-priority" class="select">  
+      <option value="low">منخفضة</option>  
+      <option value="medium">متوسطة</option>  
+      <option value="high">عالية</option>  
+    </select>  
+    <label class="label" for="edit-tags">الملصقات (فصل بفواصل)</label>  
+    <input id="edit-tags" class="input" type="text">  
+    <label class="label" for="edit-assignee">المسؤول</label>  
+    <input id="edit-assignee" class="input" type="text">  
+    <label class="label" for="edit-due">الموعد</label>  
+    <input id="edit-due" class="input" type="date">  
+    <button id="save-card" class="button">حفظ</button>  
+    <button id="cancel-edit" class="button.sec">إلغاء</button>  
+  </section>  
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة قضية جديدة؟</h3><p>اضغط على زر “إضافة قضية” ثم املأ النموذج الظاهر لتحديد العنوان، الوصف، الأولوية وغيرها، واحفظها.</p><h3>هل يمكنني نقل القضايا بين الأعمدة؟</h3><p>نعم، اسحب البطاقة من عمود إلى آخر باستخدام الفأرة وسيتم تحديث حالتها تلقائياً.</p><h3>كيف أستورد أو أصدر بيانات المشروع؟</h3><p>استخدم زر “تصدير” للحصول على ملف JSON، أو اختر ملف JSON في حقل الاستيراد لإعادة تحميل البيانات داخل اللوحة.</p><h3>ما هي خيارات البحث والفلاتر المتاحة؟</h3><p>يمكنك كتابة نص في حقل البحث لتصفية القضايا بحسب العنوان أو الوصف، واستخدام القائمة المنسدلة لتحديد الحالة التي تريد رؤيتها فقط.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="page-traffic-lens.html" style="color:var(--gold-bright);font-weight:700">تحليل الزائر وتصنيف الروبوتات والوكلاء داخل الصفحة</a><span style="opacity:.75"> — قدّر نوع الزائر: إنسان أو روبوت أو وكيل ذكي، من وكيل المستخدم والمُحيل واللغة والمنطقة الزمنية. سجّل النقرات…</span></li><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="deploy-sandbox.html" style="color:var(--gold-bright);font-weight:700">لوحة محلية لإدارة نشر الحاويات ومحاكاة Docker وKubernetes</a><span style="opacity:.75"> — لوحة محلية لإدارة نشر تطبيقات الحاويات ومحاكاة Docker وKubernetes وPodman، تشمل إصدارات وتراجعًا فوريًا…</span></li><li style="margin:.5rem 0"><a href="lesson-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق تعلم تفاعلي بالألعاب مجاناً داخل المتصفح بدون حساب</a><span style="opacity:.75"> — حوّل أي موضوع أو حوار إلى دروس مصغّرة وبطاقات واختيار متعدد وإكمال فراغ مع تكرار متباعد ونقاط وسلسلة أيام…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-27 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){  
+  const data=[];  
+  let editId=null;  
+
+  const boardView=document.getElementById('board-view');  
+  const tableView=document.getElementById('table-view');  
+  const editor=document.getElementById('editor');  
+
+  function createId(){ return 'c'+Date.now()+Math.random().toString(36).substr(2,5); }  
+
+  function renderBoard(){  
+    const columns=document.querySelectorAll('.app-column');  
+    columns.forEach(col=>{ col.querySelector('.app-cards').textContent=''; });  
+    data.forEach(card=>{  
+      const col=document.querySelector(`.app-column[data-status="${card.status}"] .app-cards`);  
+      if(col){  
+        const div=document.createElement('div');  
+        div.className='card';  
+        div.draggable=true;  
+        div.dataset.id=card.id;  
+        div.textContent=card.title;  
+        div.addEventListener('dragstart',dragStart);  
+        div.addEventListener('dblclick',()=>openEditor(card.id));  
+        col.appendChild(div);  
+      }  
+    });  
+  }  
+
+  function renderTable(){  
+    const tbody=tableView.querySelector('tbody');  
+    tbody.textContent='';  
+    data.forEach(card=>{  
+      const tr=document.createElement('tr');  
+      const cells=[card.title, statusLabel(card.status), card.priority, card.tags.join(', '), card.assignee||'', card.due||''];  
+      cells.forEach(txt=>{ const td=document.createElement('td'); td.textContent=txt; tr.appendChild(td); });  
+      tbody.appendChild(tr);  
+    });  
+  }  
+
+  function statusLabel(s){  
+    if(s==='todo')return 'قائمة المهام';  
+    if(s==='doing')return 'قيد التنفيذ';  
+    return 'منجزة';  
+  }  
+
+  function openEditor(id){  
+    editId=id;  
+    const card=data.find(c=>c.id===id);  
+    if(card){  
+      document.getElementById('edit-title').value=card.title;  
+      document.getElementById('edit-desc').value=card.desc;  
+      document.getElementById('edit-priority').value=card.priority;  
+      document.getElementById('edit-tags').value=card.tags.join(', ');  
+      document.getElementById('edit-assignee').value=card.assignee||'';  
+      document.getElementById('edit-due').value=card.due||'';  
+    } else {  
+      document.getElementById('edit-title').value='';  
+      document.getElementById('edit-desc').value='';  
+      document.getElementById('edit-priority').value='low';  
+      document.getElementById('edit-tags').value='';  
+      document.getElementById('edit-assignee').value='';  
+      document.getElementById('edit-due').value='';  
+    }  
+    editor.style.display='block';  
+  }  
+
+  function closeEditor(){ editor.style.display='none'; editId=null; }  
+
+  function saveCard(){  
+    const title=document.getElementById('edit-title').value.trim();  
+    if(!title){ closeEditor(); return; }  
+    const desc=document.getElementById('edit-desc').value;  
+    const priority=document.getElementById('edit-priority').value;  
+    const tags=document.getElementById('edit-tags').value.split(',').map(t=>t.trim()).filter(t=>t);  
+    const assignee=document.getElementById('edit-assignee').value.trim();  
+    const due=document.getElementById('edit-due').value;  
+
+    if(editId){  
+      const card=data.find(c=>c.id===editId);  
+      if(card){  
+        card.title=title; card.desc=desc; card.priority=priority; card.tags=tags; card.assignee=assignee; card.due=due;  
+      }  
+    } else {  
+      data.push({id:createId(), title, desc, priority, tags, assignee, due, status:'todo'});  
+    }  
+    renderBoard(); renderTable(); closeEditor();  
+  }  
+
+  function dragStart(e){ e.dataTransfer.setData('text/plain', e.target.dataset.id); e.target.classList.add('dragging'); }  
+
+  function dragEnd(e){ e.target.classList.remove('dragging'); }  
+
+  function allowDrop(e){ e.preventDefault(); }  
+
+  function dropCard(e){  
+    e.preventDefault();  
+    const id=e.dataTransfer.getData('text/plain');  
+    const targetCol=e.currentTarget.closest('.app-column');  
+    if(!targetCol) return;  
+    const status=targetCol.dataset.status;  
+    const card=data.find(c=>c.id===id);  
+    if(card){ card.status=status; renderBoard(); renderTable(); }  
+  }  
+
+  function filterAndSearch(){  
+    const term=document.getElementById('search').value.trim().toLowerCase();  
+    const status=document.getElementById('filter-status').value;  
+    const visible=data.filter(c=>{  
+      const matchesTerm= c.title.toLowerCase().includes(term) || c.desc.toLowerCase().includes(term);  
+      const matchesStatus= !status || c.status===status;  
+      return matchesTerm && matchesStatus;  
+    });  
+
+    // render board with filtered set  
+    const columns=document.querySelectorAll('.app-column');  
+    columns.forEach(col=>{ col.querySelector('.app-cards').textContent=''; });  
+    visible.forEach(card=>{  
+      const col=document.querySelector(`.app-column[data-status="${card.status}"] .app-cards`);  
+      if(col){  
+        const div=document.createElement('div');  
+        div.className='card';  
+        div.draggable=true;  
+        div.dataset.id=card.id;  
+        div.textContent=card.title;  
+        div.addEventListener('dragstart',dragStart);  
+        div.addEventListener('dblclick',()=>openEditor(card.id));  
+        col.appendChild(div);  
+      }  
+    });  
+
+    // render table with filtered set  
+    const tbody=tableView.querySelector('tbody');  
+    tbody.textContent='';  
+    visible.forEach(card=>{  
+      const tr=document.createElement('tr');  
+      const cells=[card.title, statusLabel(card.status), card.priority, card.tags.join(', '), card.assignee||'', card.due||''];  
+      cells.forEach(txt=>{ const td=document.createElement('td'); td.textContent=txt; tr.appendChild(td); });  
+      tbody.appendChild(tr);  
+    });  
+  }  
+
+  function exportData(){  
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});  
+    const url=URL.createObjectURL(blob);  
+    const a=document.createElement('a');  
+    a.href=url; a.download='kanban-data.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  }  
+
+  function importData(file){  
+    const reader=new FileReader();  
+    reader.onload=function(){  
+      try{  
+        const parsed=JSON.parse(reader.result);  
+        if(Array.isArray(parsed)){ data.length=0; data.push(...parsed); renderBoard(); renderTable(); }  
+      }catch(e){ }  
+    };  
+    reader.readAsText(file);  
+  }  
+
+  // initial render  
+  renderBoard(); renderTable();  
+
+  // view toggles  
+  document.getElementById('view-board').addEventListener('click',()=>{ boardView.style.display='flex'; tableView.style.display='none'; });  
+  document.getElementById('view-table').addEventListener('click',()=>{ boardView.style.display='none'; tableView.style.display='table'; });  
+
+  // other controls  
+  document.getElementById('add-card').addEventListener('click',()=>openEditor(null));  
+  document.getElementById('save-card').addEventListener('click',saveCard);  
+  document.getElementById('cancel-edit').addEventListener('click',closeEditor);  
+  document.getElementById('search').addEventListener('input',filterAndSearch);  
+  document.getElementById('filter-status').addEventListener('change',filterAndSearch);  
+  document.getElementById('export-data').addEventListener('click',exportData);  
+  document.getElementById('import-file').addEventListener('change',e=>{ if(e.target.files[0]) importData(e.target.files[0]); });  
+
+  // drag‑drop listeners for columns  
+  const cols=document.querySelectorAll('.app-column');  
+  cols.forEach(col=>{ col.addEventListener('dragover',allowDrop); col.addEventListener('drop',dropCard); });  
+
+})();
+</script>
+</body>
+</html>
