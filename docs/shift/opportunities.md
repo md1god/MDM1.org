@@ -1,67 +1,102 @@
-## 1. 2026-12-27 — Criação de Loja Virtual para Venda de E-books e Materiais Digitais
+## 1. 2026-12-25 — Desarrollo de sitio web y plataforma digital para Frigmaster
+- الرابط: https://www.workana.com/job/desarrollo-de-sitio-web-y-plataforma-digital-para-frigmaster
+- الميزانية: غير معروضة
+- طريقة التقديم: `Send your proposal now` في صفحة المشروع، مع أمثلة لمواقع مشابهة واقتراح تقني (WordPress أو تطوير مخصص) وخطة بالمراحل.
+- الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Español): «¡Hola! Puedo montar FRIGMASTER en WordPress con una estructura clara y responsive: sección informativa del sector, formulario para canalizar asesoría y diagnóstico, espacio o integración para capacitación virtual y un directorio con filtros y contacto entre transportadores, flotas y técnicos, con SEO básico, buena velocidad de carga y panel fácil de administrar. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/) para tareas puntuales; para la plataforma completa envío una propuesta cerrada por fases, con ejemplos, tecnología recomendada y plazo.»
+
+## 2. 2026-12-23 — Website Designer für einen One Pager
+- الرابط: https://freebeen.com/?obj=233217
+- الميزانية: `500 € Festpreis` (fest und nicht verhandelbar)
+- طريقة التقديم: التسجيل المجاني في freebeen ثم الرد على الطلب عبر نموذج المنصة (`Registrieren` / `Einloggen`) مع سعر ثابت وأمثلة لمواقع سابقة ومدة التنفيذ.
+- الحساب/التحقق: حساب مجاني عبر `Registrieren`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Deutsch): «Guten Tag! Ich erstelle Ihren One-Pager für die vorhandene Domain bei Strato: eine klare, mobiloptimierte Seite mit Leistungen, Kontaktformular und den nötigen Rechtstexten (Impressum, Datenschutz), schnelle Ladezeiten, Basis-SEO und eine kurze Einweisung zur Pflege. Den Festpreis von 500 € und die schnelle Umsetzung setze ich wie gewünscht um; Referenzen und Ablauf sende ich mit meiner Bewerbung. Meine Dienste beginnen bei US$ 49 (https://mdm1.org/services/).»
+
+## 3. 2026-12-23 — Technical codebase and QA review for live wedding website
+- الرابط: https://www.workana.com/job/technical-codebase-and-qa-review-for-live-wedding-website
+- الميزانية: غير معروضة
+- طريقة التقديم: `Send your proposal now` في صفحة المشروع، مع منهجية المراجعة وأمثلة لتقارير QA وسعر ثابت ومدة تسليم التقرير.
+- الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، والعمل استشاري دون تعديل الكود.
+- مسودة العرض (English): «Hi! I can review your wedding site codebase and staging copy without changing code: trace the RSVP flow from the form and API responses to database persistence, duplicate protection and post-save confirmation emails, test iOS Safari and Android Chrome layouts with long guest names and schedules, check Google Maps/Calendar and .ics links, and note baseline Core Web Vitals. You’ll receive a concise written report ranked by risk with concrete fixes. My services start at $49 (https://mdm1.org/services/); I’ll send a fixed quote and delivery time in my proposal.»
+
+## 4. ~2026-12-20 — Fix a PHP contact form validation bug
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/fix-a-php-contact-form-validation-bug-4535435
+- الميزانية: `Fixed Price $50`؛ `Open for Proposals`؛ التاريخ تقريبي بحسب `Posted: 1 week ago` و`Ends in 22 days`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع، مع تشخيص سبب الصفحة البيضاء وخطوات الإصلاح والاختبار على بيئة staging.
+- الحساب/التحقق: حساب مجاني عبر `Sign up`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، والوصول يوفّره العميل لبيئة الاختبار فقط.
+- مسودة العرض (English): «Hi! I’ll inspect the PHP mail handler and validation rules, reproduce the blank page on invalid and valid email inputs, fix validation and error handling so failures show a clear message instead of a blank screen, and confirm sending on your staging server. I’ll back up the file first and keep the change minimal. My services start at $49 (https://mdm1.org/services/); I can do this within the $50 fixed budget in 1–2 days—please share the staging details.»
+
+## 5. 2026-12-22 — Site para advocacia com atendimento online
+- الرابط: https://www.99freelas.com.br/project/site-para-advocacia-com-atendimento-online-806774
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`
+- طريقة التقديم: `Enviar proposta` أو `Faça uma pergunta` في صفحة المشروع.
+- الحساب/التحقق: حساب مجاني عبر `Cadastre-se`/`Login`؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso criar um site institucional responsivo em WordPress para o escritório, com páginas dos serviços jurídicos, formulário de contato com envio por e-mail, botão de WhatsApp para atendimento online, SEO básico e painel para você editar textos e fotos. Meus serviços começam em US$ 49 (https://mdm1.org/services/); na proposta informo escopo, prazo e valor fechado.»
+
+## 6. 2026-12-27 — Criação de Loja Virtual para Venda de E-books e Materiais Digitais
 - الرابط: https://www.workana.com/job/criacao-de-loja-virtual-para-venda-de-e-books-e-materiais-digitais
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع، مع أمثلة لمتاجر مشابهة والمدة التقديرية.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Português): «Olá! Posso configurar uma loja virtual responsiva para e-books e materiais digitais em WooCommerce, com entrega automática dos arquivos após o pagamento, integração com gateway, categorias iniciais, upload protegido e testes de compra. Meus serviços começam em US$ 49 (https://mdm1.org/services/); na proposta informo ferramentas, prazo, exemplos e valor fechado.»
 
-## 2. 2026-12-23 — Website design and migration
+## 7. 2026-12-23 — Website design and migration
 - الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-design-and-migration-4535700
 - الميزانية: `Fixed Price €1.0k(approx. $1.0k)`؛ `Open for Proposals`.
 - طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع، مع أمثلة، خطة حفظ الترتيب، إعداد multilingual، وfixed price مفصّل.
 - الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، والرابط والملف الكامل يشاركان بعد القائمة القصيرة.
 - مسودة العرض (English): «Hi! I can rebuild your Hostinger Website Builder site in WordPress on the same domain with a clean mobile-first design, preserved URLs and 301 redirects, protected titles and meta descriptions, reusable service-page templates, and a 5-language setup with basic schema and AI-search-readable HTML. I’ll back up, test, launch, verify links and indexing, and hand over a short editing guide. My services start at $49 (https://mdm1.org/services/); I’ll send a fixed quote with breakdown and timeline in my proposal.»
 
-## 3. 2026-12-19 — Soporte técnico y mantenimiento web para auditoría y corrección de errores
+## 8. 2026-12-19 — Soporte técnico y mantenimiento web para auditoría y corrección de errores
 - الرابط: https://www.workana.com/en/job/soporte-tecnico-y-mantenimiento-web-para-auditoria-y-correccion-de-errores
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Español): «¡Hola! Puedo auditar su plataforma web, revisar enlaces rotos, errores de consola y base de datos, limpiar código redundante, optimizar recursos y corregir los fallos detectados tras hacer una copia de seguridad, entregando un informe breve de las acciones realizadas. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); en la propuesta indico alcance, plazo y precio cerrado.»
 
-## 4. 2026-12-19 — Desarrollo y diseño de sitio web sobre finanzas desplegado en Vercel
+## 9. 2026-12-19 — Desarrollo y diseño de sitio web sobre finanzas desplegado en Vercel
 - الرابط: https://www.workana.com/job/desarrollo-y-diseno-de-sitio-web-sobre-finanzas-desplegado-en-vercel
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع، مع ejemplos de sitios previos y tecnologías recomendadas.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Español): «¡Hola! Puedo definir con usted la estructura, diseñar una interfaz moderna y 100% responsiva para el sector financiero y desarrollarla en Next.js/React con formularios de contacto, pruebas básicas de rendimiento, SEO y despliegue en Vercel. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); envío ejemplos, tecnología recomendada, plazo y presupuesto cerrado en la propuesta.»
 
-## 5. ~2026-12-14 — Elementor Pro developer to fix and improve company website (UK)
+## 10. ~2026-12-14 — Elementor Pro developer to fix and improve company website (UK)
 - الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/elementor-pro-developer-to-fix-and-improve-company-website-4534860
 - الميزانية: `Fixed Price £275(approx. $351)`؛ `PRE-FUNDED`؛ `Open for Proposals`؛ التاريخ تقريبي بحسب `Posted: 2 weeks ago` و`Ends in 17 days` مع أسئلة بتاريخ 15 Dec 2026.
 - طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع، مع 2–3 مواقع سابقة وسعر ثابت لكل مرحلة من الـ brief.
 - الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، والـ brief يُرسل بعد التواصل.
 - مسودة العرض (English): «Hi! I can work on a staging copy with a fresh backup, safely update Elementor, Elementor Pro and ElementsKit, fix leftover template text, broken links and buttons across the pages, paste your supplied copy, build new pages and case studies from your templates, and improve mobile layout, speed and on-page SEO. I’ll quote a fixed price per stage with a clear timeline. My services start at $49 (https://mdm1.org/services/); please share the brief and staging details so I can confirm scope.»
 
-## 6. 2026-12-24 — Sistema web para ordens de serviço e estoque de assistência técnica
+## 11. 2026-12-24 — Sistema web para ordens de serviço e estoque de assistência técnica
 - الرابط: https://www.99freelas.com.br/project/sistema-web-para-ordens-de-servico-e-estoque-de-assistencia-tecnica-807059
 - الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`
 - طريقة التقديم: `Enviar proposta` أو `Faça uma pergunta` في صفحة المشروع.
 - الحساب/التحقق: حساب مجاني عبر `Cadastre-se`/`Login`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Português): «Olá! Posso desenvolver o sistema web de ordens de serviço e estoque com cadastro de clientes e aparelhos, baixa automática de peças, controle de status, avisos no WhatsApp, painel mensal e perfis de administrador e técnico, publicado no seu servidor com código-fonte. Meus serviços começam em US$ 49 (https://mdm1.org/services/); informo valor fechado, prazo e tecnologia na proposta.»
 
-## 7. 2026-12-26 — Melhorias em website, Meta, social midia
+## 12. 2026-12-26 — Melhorias em website, Meta, social midia
 - الرابط: https://www.workana.com/job/melhorias-em-website-meta-social-midia
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Português): «Olá! Posso revisar e melhorar seu site WordPress na IONOS: layout responsivo, correções e ajustes de conteúdo, inclusive do tradutor para português e espanhol. Trabalho com orçamento fechado a partir de US$ 49 (https://mdm1.org/services/); envie o link do site e a lista de melhorias para eu confirmar escopo e prazo.»
 
-## 8. 2026-12-23 — Criação de landing page responsiva para portfólio de ator
+## 13. 2026-12-23 — Criação de landing page responsiva para portfólio de ator
 - الرابط: https://www.workana.com/job/criacao-de-landing-page-responsiva-para-portfolio-de-ator
 - الميزانية: `Orçamento: Até R$ 300`
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Português): «Olá! Posso criar uma landing page responsiva e rápida para o portfólio do ator, com perfil, fotos, trabalhos, informações de contato e botão do WhatsApp com mensagem pré-escrita, entregando o código-fonte ou acesso total à página. Serviços a partir de US$ 49 (https://mdm1.org/services/); na proposta informo custo total, prazo em dias, tecnologias e número de revisões.»
 
-## 9. 2026-12-23 — Desarrollo de página web para venta de servicios de edición de video
+## 14. 2026-12-23 — Desarrollo de página web para venta de servicios de edición de video
 - الرابط: https://www.workana.com/job/desarrollo-de-pagina-web-para-venta-de-servicios-de-edicion-de-video
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع.
 - الحساب/التحقق: تسجيل دخول أو حساب مجاني عبر `Log into your Workana account or Register today`؛ لا يظهر تحقق هوية في صفحة الطلب.
 - مسودة العرض (Español): «¡Hola! Puedo diseñar y montar una landing page responsiva para tus servicios de edición de video y fotografía, con galería de trabajos, sección de paquetes y botón de contacto directo, fácil de administrar. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); en la propuesta indico alcance, plazo y tecnología.»
 
-## 10. 2026-12-24 — Personal Home-Service Website Build - 24/12/2026 02:41 EST
+## 15. 2026-12-24 — Personal Home-Service Website Build - 24/12/2026 02:41 EST
 - الرابط: https://www.freelancer.com/projects/php/personal-home-service-website-build-40881689
 - الميزانية: `$15-25 USD / hour`
 - طريقة التقديم: `Place your bid` / `Bid on the project` في صفحة المشروع.
