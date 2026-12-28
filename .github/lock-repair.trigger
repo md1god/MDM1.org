@@ -1,1 +1,1 @@
-Regenerate atlas/package-lock.json with npm on this Dependabot branch.
+Regenerate atlas/package-lock.json with the trusted repository workflow.
