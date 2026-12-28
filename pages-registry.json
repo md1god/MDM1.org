@@ -14759,5 +14759,11 @@
     "title": "DrillSheet",
     "date": "2026-12-28T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/simple-riddle-generator",
+    "title": "RiddleDeck",
+    "date": "2026-12-28T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
