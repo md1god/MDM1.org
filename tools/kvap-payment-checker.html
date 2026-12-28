@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تحقق من صحة راتبك ومكافآت الأداء - أداة حساب الرواتب | MDM1</title>
+<meta name="description" content="أداة سريعة لحساب إجمالي المستحقات من الراتب الأساسي ومكافأة الأداء بناءً على أيام العمل الفعلية، ومقارنة ما تم دفعه لتحديد الفروقات المحتملة.">
+<link rel="canonical" href="https://mdm1.org/tools/kvap-payment-checker.html">
+<meta property="og:title" content="تحقق من صحة راتبك ومكافآت الأداء - أداة حساب الرواتب">
+<meta property="og:description" content="أداة سريعة لحساب إجمالي المستحقات من الراتب الأساسي ومكافأة الأداء بناءً على أيام العمل الفعلية، ومقارنة ما تم دفعه لتحديد الفروقات المحتملة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/kvap-payment-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PayDiffCheck", "url": "https://mdm1.org/tools/kvap-payment-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هي البيانات المطلوبة لحساب المستحقات؟", "acceptedAnswer": {"@type": "Answer", "text": "تحتاج إلى إدخال الراتب الأساسي السنوي، نسبة المكافأة المتفق عليها، عدد أيام العمل الفعلية، إجمالي أيام العمل في العقد، والمبلغ المدفوع حتى الآن."}}, {"@type": "Question", "name": "كيف يتم حساب نسبة المكافأة؟", "acceptedAnswer": {"@type": "Answer", "text": "تُحسب المكافأة على أساس نسبة مئوية من الراتب الأساسي، وتُطبّق على النسبة المئوية من أيام العمل الفعلية مقارنةً بالإجمالي المتفق عليه."}}, {"@type": "Question", "name": "ماذا يحدث إذا كان عدد أيام العمل الفعلية أكبر من إجمالي الأيام المتفق عليها؟", "acceptedAnswer": {"@type": "Answer", "text": "ستظهر رسالة تنبيه تطلب تصحيح البيانات لأن عدد الأيام الفعلية لا يمكن أن يتجاوز عدد الأيام المتفق عليها في العقد."}}, {"@type": "Question", "name": "هل تُخزن أي معلومات في الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تُجرى على جهاز المستخدم مباشرةً دون إرسال أي بيانات إلى الخوادم."}}, {"@type": "Question", "name": "كيف يمكنني معرفة إذا كنت مستحقاً لمزيد من الأموال أو دفعت أكثر من المستحق؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد الضغط على زر \"احسب\" ستظهر لك الفوارق بين المستحق المدفوع والمستحق الحقيقي، مع توضيح ما إذا كان هناك نقص أو زيادة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">PayDiffCheck</h1>
+  <p class="page-sub">أداة سريعة لحساب إجمالي المستحقات من الراتب الأساسي ومكافأة الأداء بناءً على أيام العمل الفعلية، ومقارنة ما تم دفعه لتحديد الفروقات المحتملة.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p>الإجابة السريعة: يمكنك معرفة ما إذا كان راتبك ومكافآت الأداء مدفوعة بشكل صحيح عبر إدخال البيانات المطلوبة في النموذج أدناه وستظهر لك النتيجة فوراً. هذه الأداة مخصصة للموظفين الذين يرغبون في تدقيق مستحقاتهم المالية بناءً على عقد العمل السنوي، نسبة المكافآت المتفق عليها، وعدد أيام العمل الفعلية مقارنةً بالأيام المتوقعة في العقد. باستخدام هذه الحسابات يمكنك اكتشاف أي نقص أو زيادة في المدفوعات قبل أن تتفاقم المشكلة وتؤثر على ميزانيتك الشخصية. الأداة تعمل بالكامل على المتصفح دون الحاجة إلى خوادم أو اتصال إنترنت، وتضمن خصوصية بياناتك لأن جميع المعالجات تتم محلياً. كل ما عليك هو ملء الحقول بالمعلومات الدقيقة، ثم الضغط على زر "احسب" لتظهر لك النتيجة في أسفل الصفحة.</p>
+<div>
+  <label for="baseSalary">الراتب الأساسي السنوي (عملة)</label><br>
+  <input type="number" id="baseSalary" placeholder="مثال: 50000" min="0"><br><br>
+  <label for="bonusRate">نسبة المكافأة (٪)</label><br>
+  <input type="number" id="bonusRate" placeholder="مثال: 10" min="0" max="100"><br><br>
+  <label for="actualDays">عدد أيام العمل الفعلية</label><br>
+  <input type="number" id="actualDays" placeholder="مثال: 220" min="0"><br><br>
+  <label for="totalDays">إجمالي أيام العمل المتفق عليها في العقد</label><br>
+  <input type="number" id="totalDays" placeholder="مثال: 260" min="1"><br><br>
+  <label for="paidAmount">المبلغ المدفوع حتى الآن (عملة)</label><br>
+  <input type="number" id="paidAmount" placeholder="مثال: 30000" min="0"><br><br>
+  <button id="calculateBtn">احسب</button>
+</div>
+<div class="out" id="out" style="display:none; margin-top:20px;">
+  <p><b>الإجمالي المستحق:</b> <span id="totalDue"></span></p>
+  <p><b>المبلغ المدفوع:</b> <span id="paidOut"></span></p>
+  <p><b>الفارق:</b> <span id="diffOut"></span></p>
+  <small id="note"></small>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هي البيانات المطلوبة لحساب المستحقات؟</h3><p>تحتاج إلى إدخال الراتب الأساسي السنوي، نسبة المكافأة المتفق عليها، عدد أيام العمل الفعلية، إجمالي أيام العمل في العقد، والمبلغ المدفوع حتى الآن.</p><h3>كيف يتم حساب نسبة المكافأة؟</h3><p>تُحسب المكافأة على أساس نسبة مئوية من الراتب الأساسي، وتُطبّق على النسبة المئوية من أيام العمل الفعلية مقارنةً بالإجمالي المتفق عليه.</p><h3>ماذا يحدث إذا كان عدد أيام العمل الفعلية أكبر من إجمالي الأيام المتفق عليها؟</h3><p>ستظهر رسالة تنبيه تطلب تصحيح البيانات لأن عدد الأيام الفعلية لا يمكن أن يتجاوز عدد الأيام المتفق عليها في العقد.</p><h3>هل تُخزن أي معلومات في الخادم؟</h3><p>لا، جميع العمليات تُجرى على جهاز المستخدم مباشرةً دون إرسال أي بيانات إلى الخوادم.</p><h3>كيف يمكنني معرفة إذا كنت مستحقاً لمزيد من الأموال أو دفعت أكثر من المستحق؟</h3><p>بعد الضغط على زر &quot;احسب&quot; ستظهر لك الفوارق بين المستحق المدفوع والمستحق الحقيقي، مع توضيح ما إذا كان هناك نقص أو زيادة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="json-response-validator.html" style="color:var(--gold-bright);font-weight:700">تحقق من استجابة JSON ومخطط JSON Schema بسهولة</a><span style="opacity:.75"> — أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض…</span></li><li style="margin:.5rem 0"><a href="loan-installment-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة القسط الشهري للقرض والفائدة الإجمالية وجدول السداد</a><span style="opacity:.75"> — احسب القسط الشهري لأي قرض: أدخل مبلغ القرض ونسبة الفائدة ومدة السداد لتعرف قيمة القسط وإجمالي الفائدة…</span></li><li style="margin:.5rem 0"><a href="net-salary-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة صافي الراتب بعد الخصومات والتأمينات والضريبة</a><span style="opacity:.75"> — احسب صافي راتبك الشهري والسنوي بعد خصم التأمينات الاجتماعية وضريبة الدخل والخصومات الأخرى بنسب يدخلها…</span></li><li style="margin:.5rem 0"><a href="no-js-ui-component-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد مكوّنات واجهة تعمل بدون جافاسكربت</a><span style="opacity:.75"> — أنشئ نوافذ منبثقة وتبويبات وقوائم تعمل دون جافاسكربت، مع معاينة حية ونسخ كود HTML وCSS جاهز للاستخدام في أي…</span></li><li style="margin:.5rem 0"><a href="notice-period-calculator.html" style="color:var(--gold-bright);font-weight:700">حساب تاريخ انتهاء فترة الإشعار للموظف</a><span style="opacity:.75"> — أداة حساب آخر يوم عمل بعد تقديم الاستقالة مع مراعاة أيام الإجازة الرسمية وعطلات نهاية الأسبوع. أدخل التاريخ…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-28 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('calculateBtn').addEventListener('click', function(){
+  const base = parseFloat(document.getElementById('baseSalary').value)||0;
+  const bonusPct = parseFloat(document.getElementById('bonusRate').value)||0;
+  const actual = parseFloat(document.getElementById('actualDays').value)||0;
+  const total = parseFloat(document.getElementById('totalDays').value)||0;
+  const paid = parseFloat(document.getElementById('paidAmount').value)||0;
+  const outDiv = document.getElementById('out');
+  const totalDueEl = document.getElementById('totalDue');
+  const paidOutEl = document.getElementById('paidOut');
+  const diffOutEl = document.getElementById('diffOut');
+  const noteEl = document.getElementById('note');
+  // Reset previous content
+  totalDueEl.textContent = '';
+  paidOutEl.textContent = '';
+  diffOutEl.textContent = '';
+  noteEl.textContent = '';
+  if(total===0 || actual>total){
+    noteEl.textContent = 'الرجاء التحقق من أن عدد أيام العمل الفعلية لا يتجاوز إجمالي الأيام المتفق عليها.';
+    outDiv.style.display = 'block';
+    return;
+  }
+  const workRatio = actual/total;
+  const basePortion = base * workRatio;
+  const bonusPortion = base * (bonusPct/100) * workRatio;
+  const totalDue = basePortion + bonusPortion;
+  const diff = totalDue - paid;
+  totalDueEl.textContent = totalDue.toFixed(2);
+  paidOutEl.textContent = paid.toFixed(2);
+  diffOutEl.textContent = diff.toFixed(2);
+  if(diff>0){
+    noteEl.textContent = 'يتبين أنك لم تستلم كامل المستحقات.';
+  } else if(diff<0){
+    noteEl.textContent = 'يتبين أنك قد استلمت مبلغاً إضافياً.';
+  } else {
+    noteEl.textContent = 'المستحقات مدفوعة بالكامل.';
+  }
+  outDiv.style.display = 'block';
+});
+</script>
+</body>
+</html>

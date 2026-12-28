@@ -14765,5 +14765,11 @@
     "title": "RiddleDeck",
     "date": "2026-12-28T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/kvap-payment-checker",
+    "title": "PayDiffCheck",
+    "date": "2026-12-28T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
