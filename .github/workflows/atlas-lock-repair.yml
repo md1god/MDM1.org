@@ -30,6 +30,5 @@ jobs:
       - name: Emit generated lockfile for maintainer commit
         run: |
           echo "LOCKFILE_BASE64_BEGIN"
-          base64 -w0 atlas/package-lock.json
-          echo
+          base64 -w0 atlas/package-lock.json | fold -w 40000 | sed 's/^/LOCKFILE_CHUNK:/'
           echo "LOCKFILE_BASE64_END"
