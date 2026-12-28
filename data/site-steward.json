@@ -1,49 +1,6 @@
 {
- "updated": "2026-12-27T14:45:57+00:00",
+ "updated": "2026-12-28T18:07:49+00:00",
  "items": [
-  {
-   "id": "20261206",
-   "at": "2026-12-06T16:34:17+00:00",
-   "pages_checked": 393,
-   "pages_with_issues": 33,
-   "findings": [
-    {
-     "kind": "failed-workflows-24h",
-     "count": 1,
-     "examples": [
-      "Explorer UI and regression tests"
-     ]
-    },
-    {
-     "kind": "title-too-long",
-     "count": 17,
-     "examples": [
-      "https://mdm1.org/apps/browser-clip-studio.html",
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/smart-shopping-list.html"
-     ]
-    },
-    {
-     "kind": "h1-count",
-     "count": 14,
-     "examples": [
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/private-newsletter-vault.html",
-      "https://mdm1.org/apps/canvas-sign-local.html"
-     ]
-    },
-    {
-     "kind": "img-without-alt",
-     "count": 5,
-     "examples": [
-      "https://mdm1.org/apps/aqar-site-builder.html",
-      "https://mdm1.org/apps/miqass-local-clipper.html",
-      "https://mdm1.org/apps/landing-page-taste-check.html"
-     ]
-    }
-   ],
-   "plan": []
-  },
   {
    "id": "20261207",
    "at": "2026-12-07T20:59:13+00:00",
@@ -843,6 +800,52 @@
      "title": "منع تكرار المشكلتين عبر فحص آلي قبل النشر",
      "why": "يحافظ على سلامة الـ490 صفحة ويمنع عودة فشل النشر أو نقص الأوصاف دون تنبيه",
      "how": "أضف خطوة تحقق في CI تفحص حالة الـworkflows ووجود أوصاف كافية في صفحات الموقع قبل السماح بالنشر."
+    }
+   ]
+  },
+  {
+   "id": "20261228",
+   "at": "2026-12-28T18:07:49+00:00",
+   "pages_checked": 497,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 3,
+     "examples": [
+      "Add app (from Scout)",
+      "Full site integrity audit",
+      "🚀 Deploy to GitHub Pages"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل workflow «🚀 Deploy to GitHub Pages»",
+     "why": "أي فشل في النشر يُبقي النسخة الحية قديمة أو معطلة أمام الزوار ويُفقد محركات البحث أحدث نسخة من 497 صفحة",
+     "how": "افحص سجل تشغيل Actions، أصلح خطأ البناء/النشر ثم أعد تشغيل النشر وتحقق من استجابة الصفحة الرئيسية."
+    },
+    {
+     "title": "إصلاح فشل «Full site integrity audit»",
+     "why": "الفحص لم يكتمل، لذا قد تبقى روابط مكسورة أو صفحات معطلة تُضيع الزوار وتُضعف فهرسة المحركات",
+     "how": "راجع تقرير الفشل، أصلح الروابط أو ملفات التحقق Managed، ثم أعد تشغيل الفحص حتى ينجح على كامل الموقع."
+    },
+    {
+     "title": "إصلاح فشل «Add app (from Scout)»",
+     "why": "تعطّل إضافة تطبيقات جديدة يحرم الزوار من محتوى جديد ويُبطئ نمو الموقع وفهرسته",
+     "how": "افحص خطأ المهمة (المدخلات/الصيغة/الصلاحيات)، أصلحه ثم أعد تشغيلها لإضافة التطبيقات المعلّقة."
+    },
+    {
+     "title": "إضافة وصف meta للصفحة https://mdm1.org/apps/habba-path-run.html",
+     "why": "غياب الوصف أو قِصره يقلّل ظهور الصفحة في نتائج البحث ويُخفض نسبة النقر من الزوار",
+     "how": "أضف وصفاً فريداً وواضحاً في وسم description داخل <head> من صفحة التطبيق ثم أعد فحص الصفحة."
     }
    ]
   }
