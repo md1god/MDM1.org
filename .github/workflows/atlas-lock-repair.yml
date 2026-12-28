@@ -1,7 +1,7 @@
-name: Repair Atlas Dependabot lockfiles
+name: Generate Atlas lockfile repair
 
 on:
-  pull_request_target:
+  pull_request:
     branches: [main]
     types: [opened, synchronize, reopened]
     paths:
@@ -10,78 +10,26 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: atlas-lock-repair-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
-  regenerate-lockfile:
+  generate-lockfile:
     if: github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'dependabot/npm_and_yarn/atlas/')
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     timeout-minutes: 15
     steps:
-      - name: Check out PR branch without running project code
+      - name: Check out PR branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: true
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 22
-      - name: Regenerate lockfile without lifecycle scripts
+      - name: Generate lockfile without lifecycle scripts
         working-directory: atlas
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Commit lockfile and remove trigger
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      - name: Emit generated lockfile for maintainer commit
         run: |
-          if [ ! -f .github/lock-repair.trigger ]; then
-            echo "No repair marker; nothing to do."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add atlas/package-lock.json
-          git rm .github/lock-repair.trigger
-          git commit -m "fix(atlas): synchronize npm lockfile"
-          git push origin "HEAD:refs/heads/$HEAD_REF"
-
-  verify:
-    needs: regenerate-lockfile
-    if: always() && needs.regenerate-lockfile.result == 'success'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    timeout-minutes: 30
-    steps:
-      - name: Check out updated PR branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-      - name: Set up Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: atlas/package-lock.json
-      - name: Install locked dependencies
-        working-directory: atlas
-        run: npm ci
-      - name: Audit dependencies
-        working-directory: atlas
-        run: npm audit --audit-level=moderate
-      - name: Build without applying production database migrations
-        working-directory: atlas
-        run: npm run build:dev
-      - name: Type-check after TanStack route generation
-        working-directory: atlas
-        run: npm run typecheck
-      - name: Run unit and invariant tests
-        working-directory: atlas
-        run: npm test
-      - name: Lint
-        working-directory: atlas
-        run: npm run lint
+          echo "LOCKFILE_BASE64_BEGIN"
+          base64 -w0 atlas/package-lock.json
+          echo
+          echo "LOCKFILE_BASE64_END"
