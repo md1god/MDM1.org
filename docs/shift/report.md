@@ -1,8 +1,4 @@
-- تعذّر قراءة https://www.reddit.com/r/forhire/new.json: StatusCode: non 2xx status code (403 GET https://www.reddit.com/r/forhire/new.json).
-- تعذّر قراءة https://old.reddit.com/r/forhire/new.json: StatusCode: non 2xx status code (403 GET https://old.reddit.com/r/forhire/new.json).
-- تعذّر قراءة https://freebeen.com/ بسبب Request timed out.
-- تعذّر قراءة https://www.99freelas.com.br/projects/desenvolvimento-de-sites بسبب StatusCode: non 2xx status code (404 GET https://www.99freelas.com.br/projects/desenvolvimento-de-sites).
-- صفحة https://www.99freelas.com.br/project/etapa-a-cadastro-e-perfis-807450 خاصة تتطلب تسجيل الدخول ودعوة، فاستُبعدت.
-- صفحة https://www.workana.com/jobs?category=web-and-mobile-development أعادت طلب التسجيل فقط دون بيانات مشاريع، فاستُبعدت.
-- استُبعد Codeur.com لأن التقديم يتطلب اشتراكًا مدفوعًا، واستُبعدت GitHub bounties غير المؤكدة التمويل.
-- أُضيفت 5 طلبات جديدة مفتوحة ومؤجّرة إلى opportunities.md بعد التحقق من تواريخها وميزانياتها وطرق التقديم؛ لم يُرسل شيء لأحد.
+- بنيت أداة «مُرتّب المهام بالاعتمادية» (`dependency-order-planner`) في `docs/shift/app.json`: تحوّل مهام بصيغة الاسم | المدة | المتطلبات إلى ترتيب تنفيذ صالح، جدول توقيت، مسار حرج، وجدول زمني على Canvas، مع كشف الدورات والأخطاء وخطة نصية جاهزة للنسخ.
+- تعمل كل الحسابات داخل ذاكرة الصفحة فقط بلا تخزين أو شبكة أو مكتبات خارجية، وتتضمن مثالًا جاهزًا وخمسة أسئلة شائعة.
+- لم أتمكن من تشغيل بوابة النشر أو اختبار المتصفح فعليًا لأن تنفيذ أوامر الصدفة غير مسموح في هذه المهمة؛ راجعت قواعد `scripts/add_app.py` يدويًا.
+- لم أتحقق من العرض على شاشات الهاتف ولا من رسم النصوص داخل Canvas في متصفحات مختلفة.

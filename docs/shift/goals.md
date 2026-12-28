@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «مُرتّب المهام بالاعتمادية» (`dependency-order-planner`) في `docs/shift/app.json`: تحوّل مهام بصيغة الاسم / المدة / المتطلبات | انظر report.md | انظر report.md |
 | 2026-12-28 | scout | لا تغيير — - تعذّر قراءة https://www.reddit.com/r/forhire/new.json: StatusCode: non 2xx status code (403 GET https://www.reddit.com/r/forhire/new.json). | انظر report.md | انظر report.md |
 | 2026-12-28 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «منسّق الجداول النصية» (`table-text-formatter`) في `docs/shift/app.json`: تحوّل النصوص المفصولة إلى جدول بخطوط الأعمدة أو جدو | انظر report.md | انظر report.md |
 | 2026-12-28 | scout | لا تغيير — - فتحت المصادر المطلوبة: HN Algolia وGitHub bounty search وReddit r/forhire (403 عند الجلب المباشر) ثم بحثت في لوحات عامة إضافية وقرأت صفحات الطلبات  | انظر report.md | انظر report.md |
 | 2026-12-27 | improvement | مسودة تحسين للمراجعة — - حسّنت `apps/vertical-video-clipper.html`: معاينة إطار فعلية من الفيديو مع قص بصري حسب نسبة الإطار. | انظر report.md | انظر report.md |
 | 2026-12-27 | scout | لا تغيير — - بنيت لعبة «طريق القافلة إلى الواحة» (`qatra-oasis-path`) في `docs/shift/app.json`: تدوير أسهم على لوحة مولّدة داخل الذاكرة، جمع قطرات ماء، فوز وخسا | انظر report.md | انظر report.md |
 | 2026-12-27 | game | رفض المصنع — - بنيت لعبة «طريق القافلة إلى الواحة» (`qatra-oasis-path`) في `docs/shift/app.json`: تدوير أسهم على لوحة مولّدة داخل الذاكرة، جمع قطرات ماء، فوز وخ | انظر report.md | انظر report.md |
-| 2026-12-27 | scout | لا تغيير — - تعذّر قراءة Reddit: `/r/forhire/new.json` و`old.reddit.com/r/forhire/new.json` (403) و`/r/forhire/new/.rss` (404). | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 
