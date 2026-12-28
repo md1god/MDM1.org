@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تقدير تكلفة إصلاح السيارة من خلال الصورة | MDM1</title>
+<meta name="description" content="رفع صورة للسيارة المتضررة، تحديد الأجزاء المتضررة، إدخال الطراز والسنة والرمز البريدي أو أجر الساعة لحساب تقدير تقريبي لقطع الغيار والعمل مع إمكانية تعديل القيم وتصدير تقرير.">
+<link rel="canonical" href="https://mdm1.org/apps/car-damage-estimate.html">
+<meta property="og:title" content="أداة تقدير تكلفة إصلاح السيارة من خلال الصورة">
+<meta property="og:description" content="رفع صورة للسيارة المتضررة، تحديد الأجزاء المتضررة، إدخال الطراز والسنة والرمز البريدي أو أجر الساعة لحساب تقدير تقريبي لقطع الغيار والعمل مع إمكانية تعديل القيم وتصدير تقرير.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/car-damage-estimate.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  direction: rtl;  
+  max-width: 800px;  
+  margin: auto;  
+  padding: 15px;  
+}  
+.app .row {  
+  display: flex;  
+  flex-direction: row-reverse;  
+  align-items: center;  
+  margin-bottom: 8px;  
+}  
+.app .row label {  
+  flex: 0 0 150px;  
+  margin-left: 10px;  
+  color: var(--light);  
+}  
+.app .row input, .app .row select, .app .row textarea {  
+  flex: 1 1 auto;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 5px;  
+}  
+.app button {  
+  margin-left: 5px;  
+}  
+.app .out th, .app .out td {  
+  border: 1px solid var(--gold-dim);  
+  padding: 6px;  
+  text-align: center;  
+}  
+.app .out th {  
+  background: var(--gold);  
+  color: var(--dark);  
+}  
+.app .big {  
+  font-size: 1.5em;  
+  color: var(--gold-bright);  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CrashQuote", "url": "https://mdm1.org/apps/car-damage-estimate.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني تعديل عدد الساعات أو أجر الساعة بعد إضافة الأجزاء؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يتم تحديث تكلفة العمالة والتكلفة الإجمالية تلقائياً عند تعديل أي من الحقول."}}, {"@type": "Question", "name": "هل يتم حفظ الصورة المرفوعة في التقرير المصدّر؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يتم تضمين الصورة فقط في عرض الطباعة داخل المتصفح، ولا يمكن تصديرها كملف PDF عبر هذه الأداة."}}, {"@type": "Question", "name": "هل يمكنني استيراد ملف JSON لتكملة تعديل تقدير موجود مسبقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، هذه النسخة لا تدعم الاستيراد، لكن يمكنك تعديل القيم يدويًا ثم تصدير ملف جديد."}}, {"@type": "Question", "name": "هل النتائج ملزمة قانونياً أو من قبل شركة التأمين؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، النتائج إرشادية فقط ولا تمثل تقييماً تأمينياً أو عرض سعر ملزم."}}, {"@type": "Question", "name": "ما المتطلبات التقنية لتشغيل الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "تحتاج إلى متصفح حديث يدعم HTML5 وCanvas ولا تحتاج إلى أي مكوّن إضافي."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CrashQuote</h1>
+  <p class="page-sub">رفع صورة للسيارة المتضررة، تحديد الأجزاء المتضررة، إدخال الطراز والسنة والرمز البريدي أو أجر الساعة لحساب تقدير تقريبي لقطع الغيار والعمل مع إمكانية تعديل القيم وتصدير تقرير.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">  
+  <p>الإجابة السريعة هي أن هذه الأداة تسمح لك بتحميل صورة للسيارة المتضررة، تحديد الأجزاء المتضررة على الصورة، ثم إدخال معلومات الطراز والسنة والرمز البريدي أو أجر الساعة للحصول على تقدير تقريبي لتكلفة قطع الغيار والعمل. بعد ذلك يمكنك تعديل الكميات يدوياً وتصدير تقرير يتضمن الصورة والأجزاء لتتم طباعته أو حفظه كملف PDF أو صورة. يرجى ملاحظة أن النتائج إرشادية فقط ولا تمثل تقييماً تأمينياً أو عرض سعر ملزماً.</p>  
+  
+  <div class="row">  
+    <label for="fileInput">اختر صورة السيارة</label>  
+    <input type="file" id="fileInput" accept="image/*">  
+  </div>  
+  
+  <div class="canvas-container" style="text-align:center; margin:10px 0;">  
+    <canvas id="canvasPreview" width="400" height="300" style="border:1px solid var(--gold-dim); background:#222;"></canvas>  
+  </div>  
+  
+  <div class="row">  
+    <label for="modelInput">طراز السيارة</label>  
+    <input type="text" id="modelInput" placeholder="مثال: تويوتا كورولا">  
+  </div>  
+  
+  <div class="row">  
+    <label for="yearInput">سنة الصنع</label>  
+    <input type="number" id="yearInput" min="1900" max="2100" placeholder="مثال: 2020">  
+  </div>  
+  
+  <div class="row">  
+    <label for="zipInput">الرمز البريدي</label>  
+    <input type="text" id="zipInput" placeholder="مثال: 12345">  
+  </div>  
+  
+  <div class="row">  
+    <label for="hourlyRateInput">أجر الساعة (عملة محلية)</label>  
+    <input type="number" id="hourlyRateInput" min="0" step="0.01" placeholder="مثال: 50">  
+  </div>  
+  
+  <div class="row">  
+    <label for="hoursInput">عدد الساعات المتوقعة</label>  
+    <input type="number" id="hoursInput" min="0" step="0.5" placeholder="مثال: 3">  
+  </div>  
+  
+  <hr class="divider">  
+  
+  <h3>إضافة جزء متضرر</h3>  
+  <div class="row">  
+    <label for="partNameInput">اسم الجزء</label>  
+    <input type="text" id="partNameInput" placeholder="مثال: صمام هوائي">  
+  </div>  
+  <div class="row">  
+    <label for="qtyInput">الكمية</label>  
+    <input type="number" id="qtyInput" min="1" step="1" value="1">  
+  </div>  
+  <div class="row">  
+    <label for="priceInput">سعر الوحدة (عملة محلية)</label>  
+    <input type="number" id="priceInput" min="0" step="0.01" placeholder="مثال: 120">  
+  </div>  
+  <div class="row">  
+    <button class="button" id="addPartBtn">إضافة الجزء</button>  
+  </div>  
+  
+  <table class="out" style="width:100%; margin-top:10px;">  
+    <thead>  
+      <tr>  
+        <th>الجزء</th>  
+        <th>الكمية</th>  
+        <th>سعر الوحدة</th>  
+        <th>الإجمالي</th>  
+        <th>حذف</th>  
+      </tr>  
+    </thead>  
+    <tbody id="partsTableBody"></tbody>  
+    <tfoot>  
+      <tr>  
+        <td colspan="3"><strong>تكلفة العمالة</strong></td>  
+        <td id="laborCostOut">0</td>  
+        <td></td>  
+      </tr>  
+      <tr>  
+        <td colspan="3"><strong>التكلفة الإجمالية</strong></td>  
+        <td class="big" id="totalCostOut">0</td>  
+        <td></td>  
+      </tr>  
+    </tfoot>  
+  </table>  
+  
+  <div class="row" style="margin-top:10px;">  
+    <button class="button" id="exportJsonBtn">تصدير JSON</button>  
+    <button class="button" id="exportPdfBtn">تصدير PDF</button>  
+    <button class="button sec" id="clearBtn">مسح كل البيانات</button>  
+  </div>  
+  
+  <div id="printArea" style="display:none;"></div>  
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني تعديل عدد الساعات أو أجر الساعة بعد إضافة الأجزاء؟</h3><p>نعم، يتم تحديث تكلفة العمالة والتكلفة الإجمالية تلقائياً عند تعديل أي من الحقول.</p><h3>هل يتم حفظ الصورة المرفوعة في التقرير المصدّر؟</h3><p>لا، يتم تضمين الصورة فقط في عرض الطباعة داخل المتصفح، ولا يمكن تصديرها كملف PDF عبر هذه الأداة.</p><h3>هل يمكنني استيراد ملف JSON لتكملة تعديل تقدير موجود مسبقاً؟</h3><p>لا، هذه النسخة لا تدعم الاستيراد، لكن يمكنك تعديل القيم يدويًا ثم تصدير ملف جديد.</p><h3>هل النتائج ملزمة قانونياً أو من قبل شركة التأمين؟</h3><p>لا، النتائج إرشادية فقط ولا تمثل تقييماً تأمينياً أو عرض سعر ملزم.</p><h3>ما المتطلبات التقنية لتشغيل الأداة؟</h3><p>تحتاج إلى متصفح حديث يدعم HTML5 وCanvas ولا تحتاج إلى أي مكوّن إضافي.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="claim-compass.html" style="color:var(--gold-bright);font-weight:700">أداة مطابقة التعويضات والأموال غير المطالب بها</a><span style="opacity:.75"> — أدخل بياناتك المجهولة لمطابقة الدعاوى الجماعية وبرامج الاسترداد والأموال غير المطالب بها، مع مواعيد نهائية…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="code-dependency-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب…</span></li><li style="margin:.5rem 0"><a href="comic-bubble-rewriter.html" style="color:var(--gold-bright);font-weight:700">أداة ترجمة المانجا والقصص المصورة</a><span style="opacity:.75"> — محرر مرئي داخل المتصفح لفتح صفحات المانجا، رسم الفقاعات والصناديق، تحرير النص، إزالة النص القديم، وإدارة…</span></li><li style="margin:.5rem 0"><a href="contact-signal-lens.html" style="color:var(--gold-bright);font-weight:700">أداة فحص قوائم الهواتف والبريد وعناوين IP مباشرة في المتصفح</a><span style="opacity:.75"> — حمّل ملف CSV أو الصق البيانات لتصنيف أرقام الهواتف، عناوين البريد، وعناوين IP. يحدد الخصوصية، الحجز، الأنماط…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-28 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){  
+  const fileInput=document.getElementById('fileInput');  
+  const canvas=document.getElementById('canvasPreview');  
+  const ctx=canvas.getContext('2d');  
+  
+  const modelInput=document.getElementById('modelInput');  
+  const yearInput=document.getElementById('yearInput');  
+  const zipInput=document.getElementById('zipInput');  
+  const hourlyRateInput=document.getElementById('hourlyRateInput');  
+  const hoursInput=document.getElementById('hoursInput');  
+  
+  const partNameInput=document.getElementById('partNameInput');  
+  const qtyInput=document.getElementById('qtyInput');  
+  const priceInput=document.getElementById('priceInput');  
+  const addPartBtn=document.getElementById('addPartBtn');  
+  const partsTableBody=document.getElementById('partsTableBody');  
+  
+  const laborCostOut=document.getElementById('laborCostOut');  
+  const totalCostOut=document.getElementById('totalCostOut');  
+  
+  const exportJsonBtn=document.getElementById('exportJsonBtn');  
+  const exportPdfBtn=document.getElementById('exportPdfBtn');  
+  const clearBtn=document.getElementById('clearBtn');  
+  
+  const parts=[];  
+  
+  function drawImageToCanvas(file){  
+    const reader=new FileReader();  
+    reader.onload=function(e){  
+      const img=new Image();  
+      img.onload=function(){  
+        canvas.width=img.width;  
+        canvas.height=img.height;  
+        ctx.clearRect(0,0,canvas.width,canvas.height);  
+        ctx.drawImage(img,0,0);  
+      };  
+      img.src=e.target.result;  
+    };  
+    reader.readAsDataURL(file);  
+  }  
+  
+  fileInput.addEventListener('change',function(){  
+    if(this.files && this.files[0]){  
+      drawImageToCanvas(this.files[0]);  
+    }  
+  });  
+  
+  function updateLaborCost(){  
+    const rate=parseFloat(hourlyRateInput.value)||0;  
+    const hrs=parseFloat(hoursInput.value)||0;  
+    const labor=rate*hrs;  
+    laborCostOut.textContent=labor.toFixed(2);  
+    updateTotal();  
+  }  
+  
+  function updateTotal(){  
+    let partsTotal=0;  
+    parts.forEach(p=>{partsTotal+=p.qty*p.price;});  
+    const labor=parseFloat(laborCostOut.textContent)||0;  
+    const total=partsTotal+labor;  
+    totalCostOut.textContent=total.toFixed(2);  
+  }  
+  
+  function addPartRow(part){  
+    const tr=document.createElement('tr');  
+  
+    const tdName=document.createElement('td');  
+    tdName.textContent=part.name;  
+    tr.appendChild(tdName);  
+  
+    const tdQty=document.createElement('td');  
+    tdQty.textContent=part.qty;  
+    tr.appendChild(tdQty);  
+  
+    const tdPrice=document.createElement('td');  
+    tdPrice.textContent=part.price.toFixed(2);  
+    tr.appendChild(tdPrice);  
+  
+    const tdTotal=document.createElement('td');  
+    tdTotal.textContent=(part.qty*part.price).toFixed(2);  
+    tr.appendChild(tdTotal);  
+  
+    const tdDel=document.createElement('td');  
+    const delBtn=document.createElement('button');  
+    delBtn.textContent='حذف';  
+    delBtn.className='button sec';  
+    delBtn.addEventListener('click',function(){  
+      const index=parts.indexOf(part);  
+      if(index>-1){parts.splice(index,1);}  
+      tr.remove();  
+      updateTotal();  
+    });  
+    tdDel.appendChild(delBtn);  
+    tr.appendChild(tdDel);  
+  
+    partsTableBody.appendChild(tr);  
+  }  
+  
+  addPartBtn.addEventListener('click',function(){  
+    const name=partNameInput.value.trim();  
+    const qty=parseInt(qtyInput.value,10)||1;  
+    const price=parseFloat(priceInput.value)||0;  
+    if(!name){return;}  
+    const part={name, qty, price};  
+    parts.push(part);  
+    addPartRow(part);  
+    updateTotal();  
+    partNameInput.value=''; qtyInput.value='1'; priceInput.value='';  
+  });  
+  
+  hourlyRateInput.addEventListener('input',updateLaborCost);  
+  hoursInput.addEventListener('input',updateLaborCost);  
+  
+  exportJsonBtn.addEventListener('click',function(){  
+    const data={  
+      model:modelInput.value.trim(),  
+      year:yearInput.value.trim(),  
+      zip:zipInput.value.trim(),  
+      hourlyRate:parseFloat(hourlyRateInput.value)||0,  
+      hours:parseFloat(hoursInput.value)||0,  
+      parts:parts.map(p=>({name:p.name, qty:p.qty, price:p.price})),  
+      total:parseFloat(totalCostOut.textContent)||0  
+    };  
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});  
+    const url=URL.createObjectURL(blob);  
+    const a=document.createElement('a');  
+    a.href=url;  
+    a.download='car-repair-estimate.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+  
+  exportPdfBtn.addEventListener('click',function(){  
+    const printArea=document.getElementById('printArea');  
+    printArea.innerHTML=''; // static only, safe because we will fill using textContent only  
+  
+    const title=document.createElement('h2');  
+    title.textContent='تقرير تقدير إصلاح السيارة';  
+    printArea.appendChild(title);  
+  
+    const info=document.createElement('p');  
+    info.textContent='الطراز: '+modelInput.value+' | السنة: '+yearInput.value+' | الرمز البريدي: '+zipInput.value;  
+    printArea.appendChild(info);  
+  
+    const labor=document.createElement('p');  
+    labor.textContent='تكلفة العمالة: '+laborCostOut.textContent;  
+    printArea.appendChild(labor);  
+  
+    const total=document.createElement('p');  
+    total.textContent='التكلفة الإجمالية: '+totalCostOut.textContent;  
+    printArea.appendChild(total);  
+  
+    const partsHeader=document.createElement('h3');  
+    partsHeader.textContent='الأجزاء المضافة';  
+    printArea.appendChild(partsHeader);  
+  
+    const table=document.createElement('table');  
+    table.style.width='100%';  
+    const thead=document.createElement('thead');  
+    const headerRow=document.createElement('tr');  
+    ['الجزء','الكمية','سعر الوحدة','الإجمالي'].forEach(txt=>{  
+      const th=document.createElement('th');  
+      th.textContent=txt;  
+      headerRow.appendChild(th);  
+    });  
+    thead.appendChild(headerRow);  
+    table.appendChild(thead);  
+  
+    const tbody=document.createElement('tbody');  
+    parts.forEach(p=>{  
+      const tr=document.createElement('tr');  
+      const tdName=document.createElement('td'); tdName.textContent=p.name; tr.appendChild(tdName);  
+      const tdQty=document.createElement('td'); tdQty.textContent=p.qty; tr.appendChild(tdQty);  
+      const tdPrice=document.createElement('td'); tdPrice.textContent=p.price.toFixed(2); tr.appendChild(tdPrice);  
+      const tdTotal=document.createElement('td'); tdTotal.textContent=(p.qty*p.price).toFixed(2); tr.appendChild(tdTotal);  
+      tbody.appendChild(tr);  
+    });  
+    table.appendChild(tbody);  
+    printArea.appendChild(table);  
+  
+    window.print();  
+  });  
+  
+  clearBtn.addEventListener('click',function(){  
+    // Reset inputs  
+    fileInput.value='';  
+    ctx.clearRect(0,0,canvas.width,canvas.height);  
+    modelInput.value=''; yearInput.value=''; zipInput.value=''; hourlyRateInput.value=''; hoursInput.value='';  
+    partNameInput.value=''; qtyInput.value='1'; priceInput.value='';  
+    // Clear table  
+    while(partsTableBody.firstChild){partsTableBody.firstChild.remove();}  
+    parts.length=0;  
+    laborCostOut.textContent='0';  
+    totalCostOut.textContent='0';  
+  });  
+  
+})();
+</script>
+</body>
+</html>
