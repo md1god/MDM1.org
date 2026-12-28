@@ -1,1 +1,1 @@
-Generate the lockfile in the read-only repair workflow.
+Generate Atlas lockfile using chunked read-only repair workflow.
