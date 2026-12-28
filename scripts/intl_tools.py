@@ -202,6 +202,11 @@ def render(kind, slug, lang, page, tr, avail, date):
         cand = build_js(page["jtok"], tr)
         if cand != page["js"] and js_ok(cand): script = cand
     main = fill(page["tmpl"], tr, "\x00", lambda s: html.escape(s, quote=False))
+    # The source apps/ and tools/ folders have index pages; translated pages live
+    # under /intl/<lang>/<kind>/ without a translated folder index. Route directory
+    # links to the localized landing page instead of the missing nested index.
+    if kind in ("apps", "tools"):
+        main = main.replace('href="./"', 'href="../"')
     d = "rtl" if rtl else "ltr"
     style = re.sub(r"direction:\s*rtl;\s*text-align:\s*right", "direction:%s;text-align:%s" % (d, "right" if rtl else "left"), page["style"])
     u = "%s/intl/%s/%s/%s.html" % (ORIGIN, code, kind, slug)
