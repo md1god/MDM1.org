@@ -1,3 +1,38 @@
+## 1. 2026-12-28 — Website Development and Full-Stack Web Application Development
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-development-and-full-stack-web-application-developme-4535887
+- الميزانية: `Fixed Price $500`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 6 hours ago`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour، مع إرفاق portfolio وخبرة وتقنيات مقترحة (React/Vue + Node/Python/PHP + REST API + MySQL/PostgreSQL) وتكلفة ومدة.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build and improve your responsive web app end-to-end: clean React/Vue frontends, Node/Python/PHP APIs, MySQL/PostgreSQL schemas, third-party integrations, bug fixes, testing and documentation. My services start at $49 (https://mdm1.org/services/); I’ll send a fixed quote, milestone plan and delivery timeline with relevant examples in my proposal.»
+
+## 2. 2026-12-28 — Sistema web para cadastro veterinário e emissão de laudos
+- الرابط: https://www.99freelas.com.br/project/sistema-web-para-cadastro-veterinario-e-emissao-de-laudos-807509
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Propostas: 91`.
+- طريقة التقديم: `Enviar proposta` أو `Faça uma pergunta` في صفحة المشروع، مع تقنية مقترحة (PHP/Laravel أو Node/React مع MySQL) ومدة التسليم وأمثلة لأنظمة مشابهة.
+- الحساب/التحقق: حساب مجاني عبر `Cadastre-se`/`Login`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، والكود يصبح ملكًا للعميل بعد التسليم.
+- مسودة العرض (Português): «Olá! Posso desenvolver o sistema web com login, cadastro de tutores, animais e veterinários (CRMV), tabela administrativa de referências por espécie e faixa etária, geração automática do laudo em PDF com seu logotipo e campo de assinatura, e histórico de buscas. Entrego o código-fonte de sua propriedade, publicado no seu servidor; meus serviços começam em US$ 49 (https://mdm1.org/services/) e informo valor fechado, tecnologia e prazo na proposta.»
+
+## 3. 2026-12-27 — Publicar sistema Next.js na Vercel Pro
+- الرابط: https://www.99freelas.com.br/project/publicar-sistema-next-js-na-vercel-pro-807416
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Propostas: 128`.
+- طريقة التقديم: `Enviar proposta` في صفحة المشروع مع قيمة إجمالية مغلقة ومدة التنفيذ؛ يمنح العميل صلاحية تعاون مؤقتة على GitHub وVercel Pro دون مشاركة كلمات مرور.
+- الحساب/التحقق: حساب مجاني عبر `Cadastre-se`/`Login`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب، وتُدوّر مفتاح Supabase السري بعد الإنهاء.
+- مسودة العرض (Português): «Olá! Posso importar o repositório agendacheia-app na sua Vercel Pro com preset Next.js, configurar as variáveis do Supabase, fazer o deploy, testar a criação de uma barbearia e um agendamento, e entregar a URL final com um passo a passo curto. Trabalho apenas com acesso temporário e sem receber senhas; meus serviços começam em US$ 49 (https://mdm1.org/services/), e envio valor total fechado e prazo na proposta.»
+
+## 4. 2026-12-27 — Desenvolvimento de diretório web de psicólogos em Minas Gerais
+- الرابط: https://www.99freelas.com.br/project/desenvolvimento-de-diretorio-web-de-psicologos-em-minas-gerais-807481
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Propostas: 117`.
+- طريقة التقديم: `Enviar proposta` أو `Faça uma pergunta` في صفحة المشروع مع خطة MVP وخيارات التقنية ومدة التسليم.
+- الحساب/التحقق: حساب مجاني عبر `Cadastre-se`/`Login`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso construir o MVP responsivo e mobile-first do diretório de psicólogos de Minas Gerais, com busca e filtros por cidade, bairro/região e abordagem terapêutica, fichas claras e botões diretos para WhatsApp ou link de agenda. Entrego o site publicado com cadastro/editável de perfis e testes no celular; meus serviços começam em US$ 49 (https://mdm1.org/services/), com valor fechado e prazo na proposta.»
+
+## 5. ~2026-12-21 — Upload my website to the domain name
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/upload-my-website-to-the-domain-name-4535412
+- الميزانية: `Fixed Price $80`؛ `Open for Proposals`؛ `Ends in 21 days`؛ `Posted: 1 week ago`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour، مع توضيح جاهزية ملفات المواقع الثمانية واستضافة 123 Reg وخطة الرفع والـDNS.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can upload your eight exported ChatGPT websites to their 123 Reg domains, point DNS/hosting correctly, enable SSL where available, and verify each site loads cleanly on desktop and mobile. Before starting I’ll confirm whether the complete files are already exported and how hosting is attached to each domain. My services start at $49 (https://mdm1.org/services/); I can complete this within the $80 fixed budget.»
+
 ## 1. 2026-12-28 — Fix WordPress Website Issues Fast
 - الرابط: https://www.freelancer.com/projects/website-development/Fix-WordPress-Website-Issues-Fast
 - الميزانية: `€8-30 EUR` (Paid on delivery)

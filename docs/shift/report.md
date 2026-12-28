@@ -1,3 +1,8 @@
-- بنيت أداة «منسّق الجداول النصية» (`table-text-formatter`) في `docs/shift/app.json`: تحوّل النصوص المفصولة إلى جدول بخطوط الأعمدة أو جدول محاذى بمسافات أو نص مفصول بفاصلة، مع الخلايا المقتبسة وتساوي الأعمدة ومثال ومسح وملخص الصفوف والأعمدة.
-- العمل من الصفر بلا مصدر أو استعارة، والواجهة عربية بالكامل مع خمس أسئلة شائعة، وكل المعالجة في الذاكرة عبر `textContent` بلا شبكة أو تخزين.
-- لم أُتمكن من تشغيل `node --check` أو اختبار دخان متصفح لأن أوامر الصدفة غير متاحة في هذه الجلسة؛ راجعت الصياغة وبوابات `scripts/add_app.py` يدويًا فقط.
+- تعذّر قراءة https://www.reddit.com/r/forhire/new.json: StatusCode: non 2xx status code (403 GET https://www.reddit.com/r/forhire/new.json).
+- تعذّر قراءة https://old.reddit.com/r/forhire/new.json: StatusCode: non 2xx status code (403 GET https://old.reddit.com/r/forhire/new.json).
+- تعذّر قراءة https://freebeen.com/ بسبب Request timed out.
+- تعذّر قراءة https://www.99freelas.com.br/projects/desenvolvimento-de-sites بسبب StatusCode: non 2xx status code (404 GET https://www.99freelas.com.br/projects/desenvolvimento-de-sites).
+- صفحة https://www.99freelas.com.br/project/etapa-a-cadastro-e-perfis-807450 خاصة تتطلب تسجيل الدخول ودعوة، فاستُبعدت.
+- صفحة https://www.workana.com/jobs?category=web-and-mobile-development أعادت طلب التسجيل فقط دون بيانات مشاريع، فاستُبعدت.
+- استُبعد Codeur.com لأن التقديم يتطلب اشتراكًا مدفوعًا، واستُبعدت GitHub bounties غير المؤكدة التمويل.
+- أُضيفت 5 طلبات جديدة مفتوحة ومؤجّرة إلى opportunities.md بعد التحقق من تواريخها وميزانياتها وطرق التقديم؛ لم يُرسل شيء لأحد.
