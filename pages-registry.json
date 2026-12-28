@@ -14744,7 +14744,7 @@
   },
   {
     "slug": "../tools/touch-panel-layout-planner",
-    "title": "مخطط تخطيط لوحات اللمس",
+    "title": "TouchGrid",
     "date": "2026-12-27T07:00:00.000Z",
     "kind": "tool"
   },
@@ -14752,6 +14752,12 @@
     "slug": "../tools/child-bedtime-story-generator",
     "title": "DreamTale",
     "date": "2026-12-27T07:00:00.000Z",
+    "kind": "tool"
+  },
+  {
+    "slug": "../tools/simple-math-drill-generator",
+    "title": "DrillSheet",
+    "date": "2026-12-28T07:00:00.000Z",
     "kind": "tool"
   }
 ]

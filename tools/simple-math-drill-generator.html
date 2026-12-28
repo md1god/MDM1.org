@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولد أوراق عمل الرياضيات للطباعة والتمارين اليومية | MDM1</title>
+<meta name="description" content="أنشئ أوراق عمل رياضيات مخصصة حسب المستوى ونوع العملية مع مفتاح الإجابات واطبعها فورًا للاستخدام في الصف أو المنزل.">
+<link rel="canonical" href="https://mdm1.org/tools/simple-math-drill-generator.html">
+<meta property="og:title" content="مولد أوراق عمل الرياضيات للطباعة والتمارين اليومية">
+<meta property="og:description" content="أنشئ أوراق عمل رياضيات مخصصة حسب المستوى ونوع العملية مع مفتاح الإجابات واطبعها فورًا للاستخدام في الصف أو المنزل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/simple-math-drill-generator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "DrillSheet", "url": "https://mdm1.org/tools/simple-math-drill-generator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أحدد المستوى المناسب؟", "acceptedAnswer": {"@type": "Answer", "text": "ابدأ بالمستوى الأقرب لقدرة المتعلم، ثم ارفع المستوى تدريجيًا عندما تصبح معظم المسائل سهلة. المستويات الأقل تناسب الأعداد الصغيرة والعمليات البسيطة، بينما تقدم المستويات الأعلى أعدادًا أكبر وتحديات أوضح."}}, {"@type": "Question", "name": "ما أنواع العمليات التي يمكن توليدها؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك إنشاء مسائل في الجمع أو الطرح أو الضرب أو القسمة أو الكسور. اختر النوع المناسب من القائمة، ثم حدد عدد المسائل ليتم إنشاء ورقة متناسقة تناسب الدرس أو المراجعة."}}, {"@type": "Question", "name": "هل يمكن تضمين مفتاح الإجابات؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تفعيل خيار تضمين مفتاح الإجابات قبل إنشاء الورقة. سيظهر المفتاح في أسفل الصفحة لتسهيل التصحيح بعد حل التمارين."}}, {"@type": "Question", "name": "هل تعمل الأداة دون اتصال بالشبكة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يتم إنشاء المسائل داخل المتصفح على جهازك مباشرة. بعد تحميل الصفحة يمكنك استخدام الأداة وطباعة الورقة دون الحاجة إلى إرسال بيانات إلى خادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">DrillSheet</h1>
+  <p class="page-sub">أنشئ أوراق عمل رياضيات مخصصة حسب المستوى ونوع العملية مع مفتاح الإجابات واطبعها فورًا للاستخدام في الصف أو المنزل.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p id="intro"><b id="intro-bold">إجابة سريعة:</b> اختر المستوى ونوع العملية وعدد المسائل، ثم اضغط «إنشاء الورقة» للحصول على تمارين رياضيات عشوائية جاهزة للطباعة مع مفتاح الإجابات. تساعد هذه الأداة المعلمين وأولياء الأمور على إعداد أوراق عمل واضحة ومتوازنة لممارسة الجمع والطرح والضرب والقسمة والكسور دون جهد يدوي. يمكنك تحديد مستوى الصعوبة من ١ إلى ١٢ لملاءمة قدرات المتعلمين، واختيار عدد المسائل بين ٢٠ و٥٠ بحسب وقت الحصة أو الواجب المنزلي. يتم إنشاء المسائل في متصفحك مباشرة مع الحفاظ على خصوصيتك، ويمكنك طباعة الورقة بتنسيق مرتب يناسب الاستخدام داخل الصف أو في المنزل ومراجعة النتائج بسهولة بعد الانتهاء.</p>
+<div id="tool">
+  <div id="field-level">
+    <label id="label-level" for="level">المستوى (من ١ إلى ١٢)</label>
+    <select id="level">
+      <option id="lvl1" value="1">١</option>
+      <option id="lvl2" value="2">٢</option>
+      <option id="lvl3" value="3">٣</option>
+      <option id="lvl4" value="4">٤</option>
+      <option id="lvl5" value="5">٥</option>
+      <option id="lvl6" value="6">٦</option>
+      <option id="lvl7" value="7">٧</option>
+      <option id="lvl8" value="8">٨</option>
+      <option id="lvl9" value="9">٩</option>
+      <option id="lvl10" value="10">١٠</option>
+      <option id="lvl11" value="11">١١</option>
+      <option id="lvl12" value="12">١٢</option>
+    </select>
+  </div>
+  <div id="field-op">
+    <label id="label-op" for="operation">نوع العملية</label>
+    <select id="operation">
+      <option id="op-add" value="add">جمع (+)</option>
+      <option id="op-sub" value="sub">طرح (−)</option>
+      <option id="op-mul" value="mul">ضرب (×)</option>
+      <option id="op-div" value="div">قسمة (÷)</option>
+      <option id="op-frac" value="frac">كسور</option>
+    </select>
+  </div>
+  <div id="field-count">
+    <label id="label-count" for="count">عدد المسائل (من ٢٠ إلى ٥٠)</label>
+    <input id="count" type="number" min="20" max="50" value="24">
+  </div>
+  <div id="field-answers">
+    <input id="showAnswers" type="checkbox" checked>
+    <label id="label-answers" for="showAnswers">تضمين مفتاح الإجابات</label>
+  </div>
+  <div id="actions">
+    <button id="generateBtn" type="button">إنشاء الورقة</button>
+    <button id="printBtn" type="button">طباعة الورقة</button>
+  </div>
+  <p id="error" role="alert"></p>
+  <p id="note"><small id="note-text">نصيحة: جرّب مستويات مختلفة لإنشاء تمارين متدرجة تناسب الدرس أو المراجعة المنزلية.</small></p>
+</div>
+<div class="out" id="out" style="display:none"></div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أحدد المستوى المناسب؟</h3><p>ابدأ بالمستوى الأقرب لقدرة المتعلم، ثم ارفع المستوى تدريجيًا عندما تصبح معظم المسائل سهلة. المستويات الأقل تناسب الأعداد الصغيرة والعمليات البسيطة، بينما تقدم المستويات الأعلى أعدادًا أكبر وتحديات أوضح.</p><h3>ما أنواع العمليات التي يمكن توليدها؟</h3><p>يمكنك إنشاء مسائل في الجمع أو الطرح أو الضرب أو القسمة أو الكسور. اختر النوع المناسب من القائمة، ثم حدد عدد المسائل ليتم إنشاء ورقة متناسقة تناسب الدرس أو المراجعة.</p><h3>هل يمكن تضمين مفتاح الإجابات؟</h3><p>نعم، يمكنك تفعيل خيار تضمين مفتاح الإجابات قبل إنشاء الورقة. سيظهر المفتاح في أسفل الصفحة لتسهيل التصحيح بعد حل التمارين.</p><h3>هل تعمل الأداة دون اتصال بالشبكة؟</h3><p>نعم، يتم إنشاء المسائل داخل المتصفح على جهازك مباشرة. بعد تحميل الصفحة يمكنك استخدام الأداة وطباعة الورقة دون الحاجة إلى إرسال بيانات إلى خادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="tournament-bracket-generator.html" style="color:var(--gold-bright);font-weight:700">مولد جدول مباريات المغلوب المتوازن</a><span style="opacity:.75"> — أدخل أسماء المشاركين واختر نظام خروج المغلوب لتوليد جدول مباريات متوازن مع جولات واضحة، يدعم عدد غير متساوٍ…</span></li><li style="margin:.5rem 0"><a href="bmi-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مؤشر كتلة الجسم والوزن المثالي والسعرات اليومية</a><span style="opacity:.75"> — احسب مؤشر كتلة الجسم ووزنك المثالي ونطاق وزنك الصحي وعدد السعرات الحرارية اليومية بسهولة عبر حاسبة دقيقة…</span></li><li style="margin:.5rem 0"><a href="child-bedtime-story-generator.html" style="color:var(--gold-bright);font-weight:700">مولد قصص ما قبل النوم للأطفال</a><span style="opacity:.75"> — أداة سهلة لإنشاء قصص ما قبل النوم مخصصة للأطفال، مع اختيار شخصية، درس أخلاقي، ونهاية سعيدة، لتجعل لحظات…</span></li><li style="margin:.5rem 0"><a href="chore-rotation-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط تناوب المهام العائلية: جدول أسابيع عادل قابل للطباعة</a><span style="opacity:.75"> — أدخل أسماء أفراد الأسرة والمهام الأسبوعية وعدد الأسابيع لتحصل على جدول تناوب عادل يوزع الأعمال بالتساوي…</span></li><li style="margin:.5rem 0"><a href="interview-rejection-comfort-letter.html" style="color:var(--gold-bright);font-weight:700">مولد رسالة رد لطيفة على رفض الوظيفة مع طلب تغذية راجعة</a><span style="opacity:.75"> — اكتب رداً لطيفاً ومهنياً على رفض الوظيفة يعبّر عن الامتنان، ويحفظ العلاقة مع فريق التوظيف، ويطلب تغذية راجعة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-28 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var levelEl = document.getElementById('level');
+  var opEl = document.getElementById('operation');
+  var countEl = document.getElementById('count');
+  var showAnswersEl = document.getElementById('showAnswers');
+  var generateBtn = document.getElementById('generateBtn');
+  var printBtn = document.getElementById('printBtn');
+  var out = document.getElementById('out');
+  var errorEl = document.getElementById('error');
+
+  function randInt(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+  function gcd(a, b){ a = Math.abs(a); b = Math.abs(b); while(b){ var t = b; b = a % b; a = t; } return a || 1; }
+
+  function opName(op){
+    if(op === 'add') return 'جمع';
+    if(op === 'sub') return 'طرح';
+    if(op === 'mul') return 'ضرب';
+    if(op === 'div') return 'قسمة';
+    if(op === 'frac') return 'كسور';
+    return '';
+  }
+
+  function makeFractionProblem(level){
+    var denMax = Math.min(12, level + 2);
+    var d1 = randInt(2, denMax);
+    var n1 = randInt(1, Math.max(1, d1 - 1));
+    var d2, n2, qStr, ansN, ansD, op;
+    if(level <= 4){
+      d2 = d1;
+      n2 = randInt(1, Math.max(1, d1 - 1));
+      op = Math.random() < 0.5 ? '+' : '−';
+      if(op === '+'){
+        ansN = n1 + n2; ansD = d1;
+      } else {
+        if(n2 > n1){ var t = n1; n1 = n2; n2 = t; }
+        ansN = n1 - n2; ansD = d1;
+      }
+    } else if(level <= 8){
+      d2 = randInt(2, denMax);
+      n2 = randInt(1, Math.max(1, d2 - 1));
+      op = Math.random() < 0.5 ? '+' : '−';
+      if(op === '+'){
+        ansN = n1 * d2 + n2 * d1; ansD = d1 * d2;
+      } else {
+        ansN = n1 * d2 - n2 * d1; ansD = d1 * d2;
+        if(ansN < 0){
+          ansN = n2 * d1 - n1 * d2;
+          var tn = n1; n1 = n2; n2 = tn;
+          var td = d1; d1 = d2; d2 = td;
+        }
+      }
+    } else {
+      d2 = randInt(2, denMax);
+      n2 = randInt(1, Math.max(1, d2 - 1));
+      if(Math.random() < 0.5){
+        op = '×';
+        ansN = n1 * n2; ansD = d1 * d2;
+      } else {
+        op = '÷';
+        ansN = n1 * d2; ansD = d1 * n2;
+      }
+    }
+    var g = gcd(ansN, ansD);
+    ansN = ansN / g; ansD = ansD / g;
+    qStr = n1 + '/' + d1 + ' ' + op + ' ' + n2 + '/' + d2 + ' = ';
+    var aStr = (ansD === 1) ? String(ansN) : (ansN + '/' + ansD);
+    return { q: qStr, a: aStr };
+  }
+
+  function makeProblem(level, op){
+    var max = Math.max(10, level * 10);
+    var a, b, q, ans;
+    if(op === 'add'){
+      a = randInt(1, max);
+      b = randInt(1, max);
+      q = a + ' + ' + b + ' = ';
+      ans = String(a + b);
+    } else if(op === 'sub'){
+      a = randInt(1, max);
+      b = randInt(1, max);
+      if(b > a){ var t = a; a = b; b = t; }
+      q = a + ' − ' + b + ' = ';
+      ans = String(a - b);
+    } else if(op === 'mul'){
+      var mMax = Math.min(12, level + 3);
+      var nMax = Math.max(6, level * 3);
+      a = randInt(2, nMax);
+      b = randInt(2, mMax);
+      q = a + ' × ' + b + ' = ';
+      ans = String(a * b);
+    } else if(op === 'div'){
+      var dMax = Math.min(12, level + 3);
+      var qMax = Math.max(5, level * 3);
+      b = randInt(2, dMax);
+      var res = randInt(2, qMax);
+      a = b * res;
+      q = a + ' ÷ ' + b + ' = ';
+      ans = String(res);
+    } else if(op === 'frac'){
+      return makeFractionProblem(level);
+    } else {
+      a = randInt(1, max); b = randInt(1, max);
+      q = a + ' + ' + b + ' = '; ans = String(a + b);
+    }
+    return { q: q, a: ans };
+  }
+
+  function renderWorksheet(problems, showAnswers, metaText){
+    out.textContent = '';
+    out.style.direction = 'rtl';
+    var header = document.createElement('div');
+    header.id = 'ws-header';
+    header.style.marginBottom = '16px';
+    var h2 = document.createElement('h2');
+    h2.id = 'ws-title';
+    h2.style.margin = '0 0 6px 0';
+    h2.style.fontSize = '22px';
+    h2.textContent = 'ورقة عمل رياضيات';
+    header.appendChild(h2);
+    var meta = document.createElement('p');
+    meta.id = 'ws-meta';
+    meta.style.margin = '0';
+    meta.style.color = '#444';
+    meta.textContent = metaText;
+    header.appendChild(meta);
+    var nameLine = document.createElement('p');
+    nameLine.id = 'ws-name';
+    nameLine.style.margin = '8px 0 0 0';
+    nameLine.textContent = 'الاسم: ______________________    التاريخ: ______________';
+    header.appendChild(nameLine);
+    out.appendChild(header);
+
+    var grid = document.createElement('div');
+    grid.id = 'ws-grid';
+    grid.style.display = 'flex';
+    grid.style.flexWrap = 'wrap';
+    grid.style.gap = '8px 16px';
+    for(var i = 0; i < problems.length; i++){
+      var item = document.createElement('div');
+      item.style.width = '47%';
+      item.style.padding = '8px 0';
+      item.style.borderBottom = '1px solid #ddd';
+      item.style.fontSize = '16px';
+      item.style.boxSizing = 'border-box';
+      item.id = 'p' + (i + 1);
+      item.textContent = (i + 1) + ') ' + problems[i].q + '______';
+      grid.appendChild(item);
+    }
+    out.appendChild(grid);
+
+    if(showAnswers){
+      var ansSection = document.createElement('div');
+      ansSection.id = 'ws-answers';
+      ansSection.style.marginTop = '24px';
+      ansSection.style.paddingTop = '12px';
+      ansSection.style.borderTop = '2px solid #333';
+      var h3 = document.createElement('h3');
+      h3.id = 'ws-answers-title';
+      h3.style.margin = '0 0 10px 0';
+      h3.textContent = 'مفتاح الإجابات';
+      ansSection.appendChild(h3);
+      var ansGrid = document.createElement('div');
+      ansGrid.id = 'ws-ans-grid';
+      ansGrid.style.display = 'flex';
+      ansGrid.style.flexWrap = 'wrap';
+      ansGrid.style.gap = '6px 12px';
+      for(var j = 0; j < problems.length; j++){
+        var a = document.createElement('div');
+        a.style.width = '23%';
+        a.style.fontSize = '14px';
+        a.id = 'a' + (j + 1);
+        a.textContent = (j + 1) + ') ' + problems[j].a;
+        ansGrid.appendChild(a);
+      }
+      ansSection.appendChild(ansGrid);
+      out.appendChild(ansSection);
+    }
+    out.style.display = 'block';
+  }
+
+  function generate(){
+    errorEl.textContent = '';
+    var level = parseInt(levelEl.value, 10);
+    var op = opEl.value;
+    var count = parseInt(countEl.value, 10);
+    var allowed = { add: true, sub: true, mul: true, div: true, frac: true };
+    if(isNaN(level) || level < 1 || level > 12){
+      out.style.display = 'none';
+      out.textContent = '';
+      errorEl.textContent = 'يرجى اختيار مستوى بين ١ و١٢.';
+      return;
+    }
+    if(!allowed[op]){
+      out.style.display = 'none';
+      out.textContent = '';
+      errorEl.textContent = 'يرجى اختيار نوع عملية صالح.';
+      return;
+    }
+    if(isNaN(count) || count < 20 || count > 50){
+      out.style.display = 'none';
+      out.textContent = '';
+      errorEl.textContent = 'يرجى إدخال عدد مسائل بين ٢٠ و٥٠.';
+      return;
+    }
+    var problems = [];
+    for(var i = 0; i < count; i++){
+      problems.push(makeProblem(level, op));
+    }
+    var metaText = 'المستوى: ' + level + ' | العملية: ' + opName(op) + ' | عدد المسائل: ' + count;
+    renderWorksheet(problems, showAnswersEl.checked, metaText);
+  }
+
+  function printWorksheet(){
+    if(out.style.display === 'none' || !out.hasChildNodes()){
+      errorEl.textContent = 'أنشئ الورقة أولاً ثم اضغط طباعة.';
+      return;
+    }
+    var w = window.open('', '_blank');
+    if(!w){
+      errorEl.textContent = 'تعذر فتح نافذة الطباعة. يرجى السماح بالنوافذ المنبثقة.';
+      return;
+    }
+    var doc = w.document;
+    doc.title = 'ورقة عمل رياضيات';
+    var m = doc.createElement('meta');
+    m.setAttribute('charset', 'UTF-8');
+    doc.head.appendChild(m);
+    var style = doc.createElement('style');
+    style.textContent = 'body{font-family:Arial,Helvetica,sans-serif;padding:24px;color:#111;direction:rtl} h2{margin:0 0 6px 0;font-size:22px} .meta{margin:0 0 16px 0;color:#444;font-size:14px} .grid{display:flex;flex-wrap:wrap;gap:8px 16px} .item{width:47%;padding:8px 0;border-bottom:1px solid #ddd;font-size:16px;box-sizing:border-box} .answers{margin-top:24px;padding-top:12px;border-top:2px solid #333} .answers h3{margin:0 0 10px 0;font-size:18px} .ans-grid{display:flex;flex-wrap:wrap;gap:6px 12px} .ans{width:23%;font-size:14px} @media print{body{padding:8px}.item{padding:6px 0}}';
+    doc.head.appendChild(style);
+    var clone = out.cloneNode(true);
+    clone.style.display = 'block';
+    doc.body.setAttribute('dir', 'rtl');
+    doc.body.style.margin = '0';
+    doc.body.appendChild(clone);
+    doc.close();
+    w.focus();
+    setTimeout(function(){ w.print(); }, 250);
+  }
+
+  generateBtn.addEventListener('click', generate);
+  printBtn.addEventListener('click', printWorksheet);
+})();
+</script>
+</body>
+</html>
