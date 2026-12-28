@@ -1,9 +1,37 @@
-## 1. 2026-12-28 — Website Development and Full-Stack Web Application Development
-- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-development-and-full-stack-web-application-developme-4535887
-- الميزانية: `Fixed Price $500`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 6 hours ago`.
-- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour، مع إرفاق portfolio وخبرة وتقنيات مقترحة (React/Vue + Node/Python/PHP + REST API + MySQL/PostgreSQL) وتكلفة ومدة.
+## 1. 2026-12-28 — Programador web para soporte continuo, maquetación y mantenimiento
+- الرابط: https://www.workana.com/job/programador-web-para-soporte-continuo-maquetacion-y-mantenimiento
+- الميزانية: غير معروضة (نُشر 2026-12-28؛ نطاق متوسط؛ دعم وصيانة مستمرة).
+- طريقة التقديم: زر `Send your proposal now` في صفحة المشروع على Workana مع ذكر التوفر والأمثلة والمدة/السعر لكل مهمة.
+- الحساب/التحقق: يتطلب تسجيل دخول أو حساب Workana مجاني (`Log into your Workana account or Register today`)؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Español): «¡Hola! Puedo encargarme del soporte web continuo: maquetación responsive, corrección de errores, ajustes de diseño, optimización y pequeños cambios en HTML/CSS/JS/PHP o WordPress, con comunicación clara y entregas por tarea. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); en la propuesta indico disponibilidad, ejemplos, precio por tarea/hora y plazos.»
+
+## 2. 2026-12-28 — Copy my website
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/e-commerce-cms-development/copy-my-website-4535882
+- الميزانية: `Fixed Price £498(approx. $636)`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 10 hours ago`.
+- طريقة التقديم: `Send Proposal` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع خطة نقل المحتوى/الصور والمنتجات إلى WordPress+WooCommerce وخطة النطاق/الاستضافة.
 - الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
-- مسودة العرض (English): «Hi! I can build and improve your responsive web app end-to-end: clean React/Vue frontends, Node/Python/PHP APIs, MySQL/PostgreSQL schemas, third-party integrations, bug fixes, testing and documentation. My services start at $49 (https://mdm1.org/services/); I’ll send a fixed quote, milestone plan and delivery timeline with relevant examples in my proposal.»
+- مسودة العرض (English): «Hi! I can rebuild your existing site in WordPress/WooCommerce, migrate the artwork listings/photos, keep your domain setup, and hand over full admin access with independent hosting. I’ll confirm first whether the products can be transferred automatically to stay within budget and avoid data loss. My services start at $49 (https://mdm1.org/services/); I’ll send a clear fixed quote, timeline, and migration checklist in my proposal.»
+
+## 3. 2026-12-26 — Especialista em Wordpress: Seo Tecnico, Portal de Noticias, Api Rest e Ga4
+- الرابط: https://www.workana.com/job/especialista-em-wordpress-seo-tecnico-portal-de-noticias-api-rest-e-ga4
+- الميزانية: غير معروضة (نُشر 2026-12-26؛ نطاق تطوير مخصص).
+- طريقة التقديم: `Send your proposal now` في صفحة المشروع على Workana مع أمثلة أعمال مشابهة وتقدير prazo/valor لكل وحدة وللمشروع الكامل.
+- الحساب/التحقق: يتطلب تسجيل دخول أو حساب Workana مجاني؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso implementar as melhorias técnicas no seu WordPress: auditoria/correções de SEO técnico e schema, otimização de Core Web Vitals, estrutura de portal de notícias responsivo, endpoints REST seguros para publicação/edição com mídias e metadados, e configuração/validação de GA4+GTM com eventos. Entrego tudo testado em homologação/produção com relatório comparativo e documentação básica. Meus serviços começam em US$ 49 (https://mdm1.org/services/); envio orçamento e prazo por módulo e total na proposta.»
+
+## 4. ~2026-12-23 — Fix work/portfolio page
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/fix-work-portfolio-page-4535212
+- الميزانية: `Fixed Price £15(approx. $19)`؛ `Open for Proposals`؛ `Ends in 24 days`؛ التاريخ تقريبي بحسب `Posted: 5 days ago`.
+- طريقة التقديم: `Send Proposal` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع توضيح سبب العطل وخطة الإصلاح.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can inspect your portfolio page, identify the theme/plugin/layout issue causing the display problem, and fix it while keeping the existing design and content intact. I’ll test the page on desktop and mobile before handoff. My services start at $49 (https://mdm1.org/services/), but I can confirm a small fixed quote that fits this quick repair after checking the page.»
+
+## 5. ~2026-12-21 — Website Updates
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/cms-development/website-updates-4535366
+- الميزانية: `Fixed Price £100(approx. $128)`؛ `Open for Proposals`؛ `Ends in 20 days`؛ التاريخ تقريبي بحسب `Posted: 1 week ago`.
+- طريقة التقديم: `Send Proposal` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع تأكيد ما يلزم من صلاحية دخول وتنفيذ التعديلات على الصفحة والقائمة والـ PDF.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can apply your listed catering/menu updates across the Catering page, dropdown options, and downloadable menu so the content and prices stay consistent. I’ll confirm the needed CMS/login access, make the edits carefully, and verify the live page and menu links after publishing. My services start at $49 (https://mdm1.org/services/); I can deliver this within your £100 fixed budget.»
 
 ## 2. 2026-12-28 — Sistema web para cadastro veterinário e emissão de laudos
 - الرابط: https://www.99freelas.com.br/project/sistema-web-para-cadastro-veterinario-e-emissao-de-laudos-807509
