@@ -1,4 +1,32 @@
-## 1. 2026-12-25 — Desarrollo de sitio web y plataforma digital para Frigmaster
+## 1. 2026-12-28 — Fix WordPress Website Issues Fast
+- الرابط: https://www.freelancer.com/projects/website-development/Fix-WordPress-Website-Issues-Fast
+- الميزانية: `€8-30 EUR` (Paid on delivery)
+- طريقة التقديم: زر `Place your bid` في صفحة المشروع على Freelancer مع شرح سبب خطأ 403 بعد تسجيل الدخول وخطة الإصلاح.
+- الحساب/التحقق: يتطلب حسابًا مجانيًا على Freelancer للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can diagnose and fix the 403 Forbidden error that appears after WordPress login (permissions, .htaccess/security rules, plugin or server block) and restore normal dashboard/page editing access with a quick backup first. My services start at $49 (https://mdm1.org/services/); I can start now and confirm the fixed price after a quick check.»
+
+## 2. 2026-12-28 — WordPress Site Repair
+- الرابط: https://www.freelancer.com/projects/wordpress-plugin/wordpress-site-repair
+- الميزانية: `$250-750 AUD` (Paid on delivery)
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع خطة فحص التعارضات/الصلاحيات واستعادة الدخول.
+- الحساب/التحقق: يتطلب حسابًا مجانيًا على Freelancer للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can troubleshoot the 403/admin lockout and page display issues, trace the plugin or server-config conflict, restore WordPress admin access, and verify the site is stable after a full backup. My services start at $49 (https://mdm1.org/services/); I’ll share a clear fix plan and timeline once I have access details.»
+
+## 3. 2026-12-28 — Fix Down WordPress on DigitalOcean
+- الرابط: https://www.freelancer.com/projects/mysql/fix-down-wordpress-digitalocean
+- الميزانية: `$30-250 USD` (Paid on delivery)
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع خطوات تشخيص Nginx/PHP-FPM/MySQL.
+- الحساب/التحقق: يتطلب حسابًا مجانيًا على Freelancer للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can SSH into the Ubuntu/DigitalOcean droplet, trace why WordPress is down (Nginx, PHP-FPM, MySQL, logs, or recent config changes), restore the site, and verify SSL/permalinks with a brief post-fix report. My services start at $49 (https://mdm1.org/services/); I’m ready to start as soon as access is provided.»
+
+## 4. 2026-12-24 — Website Redesign for Increased Enquiries
+- الرابط: https://www.freelancer.com/projects/web-design/website-redesign-for-increased-enquiries
+- الميزانية: `$250-750 CAD` (Paid on delivery)
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع أمثلة أعمال وخطة تحسين الصفحة الرئيسية/الخدمات/CTA.
+- الحساب/التحقق: يتطلب حسابًا مجانيًا على Freelancer للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can redesign your service website to increase enquiries by sharpening the homepage message and CTAs, improving service-page content and contact flow, and adding trust elements like reviews and past-work proof. My services start at $49 (https://mdm1.org/services/); I’ll share a clear before/after plan and timeline in my proposal.»
+
+## 5. 2026-12-25 — Desarrollo de sitio web y plataforma digital para Frigmaster
 - الرابط: https://www.workana.com/job/desarrollo-de-sitio-web-y-plataforma-digital-para-frigmaster
 - الميزانية: غير معروضة
 - طريقة التقديم: `Send your proposal now` في صفحة المشروع، مع أمثلة لمواقع مشابهة واقتراح تقني (WordPress أو تطوير مخصص) وخطة بالمراحل.
