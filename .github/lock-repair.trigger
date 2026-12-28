@@ -1,1 +1,1 @@
-Regenerate atlas/package-lock.json with the trusted repository workflow.
+Generate the lockfile in the read-only repair workflow.
