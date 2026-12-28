@@ -612,17 +612,8 @@ const MCP_ACTIONS = new Set([
   'mcp_servers_list', 'mcp_tools_list', 'mcp_tool_call', 'mcp_write_tool_call'
 ]);
 
-const STACK_FRAME_START = /(?:^|[\r\n])[ \t]*(?:at\b[^\r\n]*:\d+:\d+|[^\s@]*@[^\s@]+:\d+:\d+)|[\r\n][ \t]*at\b/;
-
-function stripStackFrames(value) {
-  if (typeof value !== 'string') return value;
-  const firstFrame = value.search(STACK_FRAME_START);
-  if (firstFrame < 0) return value;
-  return value.slice(0, firstFrame).trim().slice(0, 300);
-}
-
 function sanitizeResponseBody(value, depth = 0) {
-  if (typeof value === 'string') return stripStackFrames(value);
+  if (typeof value === 'string') return value;
   if (!value || typeof value !== 'object') return value;
   if (depth > 8) return null;
   if (Array.isArray(value)) return value.map((item) => sanitizeResponseBody(item, depth + 1));
@@ -636,7 +627,7 @@ function sanitizeResponseBody(value, depth = 0) {
 
 function sanitizeResponseValue(key, value) {
   if (/stack/i.test(key)) return undefined;
-  return typeof value === 'string' ? stripStackFrames(value) : value;
+  return value;
 }
 
 export default {
