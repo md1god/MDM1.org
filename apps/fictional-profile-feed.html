@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنشاء شخصية افتراضية ومشاركة منشورات في مجتمع المعجبين | MDM1</title>
+<meta name="description" content="أنشئ شخصية خيالية بملف شخصي، انضم إلى مجتمعات المعجبين، واكتب منشورات تتفاعل مع اهتماماتك؛ كل ذلك داخل المتصفح دون تسجيل أو اتصال.">
+<link rel="canonical" href="https://mdm1.org/apps/fictional-profile-feed.html">
+<meta property="og:title" content="إنشاء شخصية افتراضية ومشاركة منشورات في مجتمع المعجبين">
+<meta property="og:description" content="أنشئ شخصية خيالية بملف شخصي، انضم إلى مجتمعات المعجبين، واكتب منشورات تتفاعل مع اهتماماتك؛ كل ذلك داخل المتصفح دون تسجيل أو اتصال.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/fictional-profile-feed.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  max-width: 800px;  
+  margin: 0 auto;  
+  direction: rtl;  
+  font-family: sans-serif;  
+}  
+.app .card {  
+  background: var(--dark);  
+  padding: 1rem;  
+  margin-bottom: 1rem;  
+  border-radius: 8px;  
+  box-shadow: 0 2px 4px var(--gold-dim);  
+}  
+.app h2 {  
+  color: var(--gold-bright);  
+  margin-top: 0;  
+}  
+.app .row {  
+  display: flex;  
+  flex-direction: column;  
+  margin-bottom: 0.75rem;  
+}  
+.app .row label {  
+  margin-bottom: 0.25rem;  
+  color: var(--light);  
+}  
+.app .input, .app .textarea, .app .select {  
+  background: var(--dark);  
+  border: 1px solid var(--gold);  
+  color: var(--light);  
+  padding: 0.4rem;  
+  border-radius: 4px;  
+}  
+.app .button {  
+  background: var(--gold);  
+  color: var(--dark);  
+  border: none;  
+  padding: 0.5rem 1rem;  
+  border-radius: 4px;  
+  cursor: pointer;  
+}  
+.app .button.sec {  
+  background: var(--gold-dim);  
+}  
+.app .out .post {  
+  background: var(--dark);  
+  border: 1px solid var(--gold);  
+  padding: 0.6rem;  
+  margin-bottom: 0.5rem;  
+  border-radius: 6px;  
+}  
+.app .out .post .meta {  
+  font-size: 0.85rem;  
+  color: var(--gold-dim);  
+  margin-bottom: 0.4rem;  
+}  
+.app .out .post .actions button {  
+  margin-right: 0.5rem;  
+  font-size: 0.9rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "FicFeed", "url": "https://mdm1.org/apps/fictional-profile-feed.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني حفظ بيانات شخصيتي؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر “تصدير البيانات” لتنزيل ملف JSON يحتوي على ملف التعريف، المجتمعات، ومنشوراتك. يمكنك استيراده لاحقاً عبر اختيار الملف."}}, {"@type": "Question", "name": "هل يمكنني تعديل شخصيتي بعد الإنشاء؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تعديل الاسم أو النبذة أو الاهتمامات عن طريق إنشاء شخصية جديدة؛ سيستبدل ذلك البيانات الحالية."}}, {"@type": "Question", "name": "ما هو الحد الأقصى لعدد المنشورات التي يمكن عرضها في الخلاصة؟", "acceptedAnswer": {"@type": "Answer", "text": "الخلاصة تعرض أحدث 20 منشورًا من المجتمعات التي انضممت إليها، مع تجديد القائمة عند إضافة مشاركات جديدة."}}, {"@type": "Question", "name": "هل يتم إرسال أي بيانات إلى الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم داخل المتصفح ولا يتم إجراء أي طلبات شبكية."}}, {"@type": "Question", "name": "هل يمكنني مشاركة ملف التصدير مع الآخرين؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الملف يحتوي على معلومات عامة ولا يتضمن أي بيانات حساسة، ويمكن للآخرين استيراده في تطبيقهم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">FicFeed</h1>
+  <p class="page-sub">أنشئ شخصية خيالية بملف شخصي، انضم إلى مجتمعات المعجبين، واكتب منشورات تتفاعل مع اهتماماتك؛ كل ذلك داخل المتصفح دون تسجيل أو اتصال.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><p>ابدأ الآن بإنشاء شخصية خيالية مميزة، حيث يمكنك اختيار اسم، صورة رمزية، نبذة قصيرة، وتحديد اهتماماتك لتظهر في خلاصة المحتوى. بعد إنشاء الشخصية، يمكنك الانضمام إلى مجتمعات المعجبين التي تتناسب مع ذوقك، وستظهر لك منشورات من شخصيات افتراضية تتفاعل مع اختياراتك. يمكنك كتابة منشوراتك الخاصة، مشاركتها في الخلاصة، ومتابعة الإعجابات والتعليقات الفورية دون الحاجة إلى حساب أو اتصال بالإنترنت. التطبيق يعمل بالكامل داخل المتصفح ويعتمد على قواعد محلية لتوليد المحتوى وتحديثه بشكل لحظي.</p>
+
+<div class="app">
+  <div class="card">
+    <h2>إنشاء الشخصية</h2>
+    <div class="row">
+      <label for="nameInput">الاسم</label>
+      <input id="nameInput" class="input" type="text" placeholder="أدخل اسمًا">
+    </div>
+    <div class="row">
+      <label for="avatarInput">الصورة الرمزية</label>
+      <input id="avatarInput" class="input" type="file" accept="image/*">
+    </div>
+    <div class="row">
+      <canvas id="avatarCanvas" width="80" height="80" style="border:1px solid var(--gold);border-radius:50%;"></canvas>
+    </div>
+    <div class="row">
+      <label for="bioInput">النبذة</label>
+      <textarea id="bioInput" class="textarea" rows="3" placeholder="اكتب نبذة قصيرة"></textarea>
+    </div>
+    <div class="row">
+      <label for="interestsInput">الاهتمامات (يفصل بفواصل)</label>
+      <input id="interestsInput" class="input" type="text" placeholder="مثال: موسيقى، أفلام، ألعاب">
+    </div>
+    <button id="createBtn" class="button">إنشاء الشخصية</button>
+  </div>
+
+  <div class="card" id="communitySection" style="display:none;">
+    <h2>المجتمعات</h2>
+    <div class="row">
+      <label for="communitySelect">اختر مجتمعًا</label>
+      <select id="communitySelect" class="select">
+        <option value="موسيقى">موسيقى</option>
+        <option value="أفلام">أفلام</option>
+        <option value="ألعاب">ألعاب</option>
+        <option value="كتب">كتب</option>
+        <option value="تقنية">تقنية</option>
+      </select>
+    </div>
+    <button id="joinBtn" class="button">انضم إلى المجتمع</button>
+  </div>
+
+  <div class="card" id="postSection" style="display:none;">
+    <h2>اكتب منشورًا</h2>
+    <div class="row">
+      <textarea id="postInput" class="textarea" rows="4" placeholder="ما الذي تريد مشاركته؟"></textarea>
+    </div>
+    <button id="postBtn" class="button">نشر</button>
+  </div>
+
+  <div class="card" id="feedSection" style="display:none;">
+    <h2>الخلاصة</h2>
+    <div id="feedDiv" class="out"></div>
+  </div>
+
+  <div class="card">
+    <h2>البيانات</h2>
+    <button id="exportBtn" class="button">تصدير البيانات</button>
+    <input id="importInput" class="input" type="file" accept=".json">
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني حفظ بيانات شخصيتي؟</h3><p>استخدم زر “تصدير البيانات” لتنزيل ملف JSON يحتوي على ملف التعريف، المجتمعات، ومنشوراتك. يمكنك استيراده لاحقاً عبر اختيار الملف.</p><h3>هل يمكنني تعديل شخصيتي بعد الإنشاء؟</h3><p>يمكنك تعديل الاسم أو النبذة أو الاهتمامات عن طريق إنشاء شخصية جديدة؛ سيستبدل ذلك البيانات الحالية.</p><h3>ما هو الحد الأقصى لعدد المنشورات التي يمكن عرضها في الخلاصة؟</h3><p>الخلاصة تعرض أحدث 20 منشورًا من المجتمعات التي انضممت إليها، مع تجديد القائمة عند إضافة مشاركات جديدة.</p><h3>هل يتم إرسال أي بيانات إلى الخادم؟</h3><p>لا، جميع العمليات تتم داخل المتصفح ولا يتم إجراء أي طلبات شبكية.</p><h3>هل يمكنني مشاركة ملف التصدير مع الآخرين؟</h3><p>نعم، الملف يحتوي على معلومات عامة ولا يتضمن أي بيانات حساسة، ويمكن للآخرين استيراده في تطبيقهم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="hook-blueprint-kit.html" style="color:var(--gold-bright);font-weight:700">منشئ منشورات لينكدإن محليًا</a><span style="opacity:.75"> — أداة تعمل بالكامل داخل المتصفح لإنشاء منشورات لينكدإن مع قوالب وخطاف ومحتوى ودعوة للإجراء ومحفظة وسوم ومخطط…</span></li><li style="margin:.5rem 0"><a href="invite-page-studio.html" style="color:var(--gold-bright);font-weight:700">إنشاء صفحات فعاليات أنيقة وإدارة الضيوف بسهولة</a><span style="opacity:.75"> — احصل على واجهة مبسطة لإنشاء صفحات فعاليات جذابة، إدارة الضيوف، توليد رسائل دعوة، بطاقات دخول QR وتصدير…</span></li><li style="margin:.5rem 0"><a href="local-anime-library-tracker.html" style="color:var(--gold-bright);font-weight:700">مكتبة أنمي شخصية محلية: استيراد ومشاهدة بدون خادم</a><span style="opacity:.75"> — مكتبة أنمي تعمل بالكامل في المتصفح: استورد فيديوهاتك وصورك، تابع التقدم، نظّم السيناريوهات والمدبلج، أدر…</span></li><li style="margin:.5rem 0"><a href="local-campaign-planner.html" style="color:var(--gold-bright);font-weight:700">أداة منشورات موحدة لعدة منصات</a><span style="opacity:.75"> — أداة شاملة لتأليف منشورات متعددة المنصات مع معاينة وأحصائيات وجدول حملات محليًا في المتصفح دون خوادم أو…</span></li><li style="margin:.5rem 0"><a href="personal-memory-film.html" style="color:var(--gold-bright);font-weight:700">مولّد قصة هدية شخصية مع ملصق وصوت</a><span style="opacity:.75"> — أنشئ قصة هدية مخصصة في بضع نقرات، أضف صورة، احصل على ملصق أنيق وموسيقى خلفية، ثم صدّرها كصورة أو فيديو لتجعل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-29 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const nameInput = document.getElementById('nameInput');  
+  const avatarInput = document.getElementById('avatarInput');  
+  const avatarCanvas = document.getElementById('avatarCanvas');  
+  const bioInput = document.getElementById('bioInput');  
+  const interestsInput = document.getElementById('interestsInput');  
+  const createBtn = document.getElementById('createBtn');  
+  const communitySection = document.getElementById('communitySection');  
+  const communitySelect = document.getElementById('communitySelect');  
+  const joinBtn = document.getElementById('joinBtn');  
+  const postSection = document.getElementById('postSection');  
+  const postInput = document.getElementById('postInput');  
+  const postBtn = document.getElementById('postBtn');  
+  const feedDiv = document.getElementById('feedDiv');  
+  const feedSection = document.getElementById('feedSection');  
+  const exportBtn = document.getElementById('exportBtn');  
+  const importInput = document.getElementById('importInput');  
+
+  let userProfile = null;  
+  const communities = []; // strings of joined communities  
+  const posts = []; // {author, content, likes, comments, community}  
+
+  function drawAvatarFromFile(file) {  
+    const reader = new FileReader();  
+    reader.onload = e => {  
+      const img = new Image();  
+      img.onload = () => {  
+        const ctx = avatarCanvas.getContext('2d');  
+        ctx.clearRect(0, 0, avatarCanvas.width, avatarCanvas.height);  
+        ctx.drawImage(img, 0, 0, avatarCanvas.width, avatarCanvas.height);  
+      };  
+      img.src = e.target.result;  
+    };  
+    reader.readAsDataURL(file);  
+  }  
+
+  avatarInput.addEventListener('change', e => {  
+    const file = e.target.files[0];  
+    if (file) { drawAvatarFromFile(file); }  
+  });  
+
+  createBtn.addEventListener('click', () => {  
+    const name = nameInput.value.trim();  
+    const bio = bioInput.value.trim();  
+    const interests = interestsInput.value.split(',').map(s => s.trim()).filter(s => s);  
+    if (!name) return;  
+    userProfile = {name, bio, interests, avatar: avatarCanvas.toDataURL()};  
+    communitySection.style.display = 'block';  
+  });  
+
+  joinBtn.addEventListener('click', () => {  
+    const comm = communitySelect.value;  
+    if (!communities.includes(comm)) {  
+      communities.push(comm);  
+    }  
+    postSection.style.display = 'block';  
+    feedSection.style.display = 'block';  
+    renderFeed();  
+  });  
+
+  function createVirtualPost(community) {  
+    const sampleAuthors = ['أحمد','سارة','ليلى','ماهر','نورا'];  
+    const sampleTexts = [  
+      'ما رأيكم في أحدث الأغاني؟',  
+      'فيلم رائع شاهدته مؤخراً.',  
+      'لعبة جديدة تستحق التجربة.',  
+      'كتاب ملهم غير نظرتي.',  
+      'تقنية تغير طريقة العمل.'  
+    ];  
+    const author = sampleAuthors[Math.floor(Math.random()*sampleAuthors.length)];  
+    const content = sampleTexts[Math.floor(Math.random()*sampleTexts.length)];  
+    return {author, content, likes:0, comments:0, community};  
+  }  
+
+  postBtn.addEventListener('click', () => {  
+    const text = postInput.value.trim();  
+    if (!text) return;  
+    const post = {author:userProfile.name, content:text, likes:0, comments:0, community:communities[communities.length-1]};  
+    posts.unshift(post); // newest on top  
+    postInput.value = '';  
+    renderFeed();  
+  });  
+
+  function renderFeed() {  
+    // clear  
+    while (feedDiv.firstChild) { feedDiv.removeChild(feedDiv.firstChild); }  
+    // ensure at least one virtual post per community  
+    communities.forEach(comm => {  
+      if (!posts.some(p=>p.community===comm && p.author!==userProfile.name)) {  
+        const vp = createVirtualPost(comm);  
+        posts.push(vp);  
+      }  
+    });  
+    // show posts belonging to joined communities, newest first  
+    posts.filter(p => communities.includes(p.community)).slice(0,20).forEach(p => {  
+      const postEl = document.createElement('div');  
+      postEl.className = 'post';  
+
+      const meta = document.createElement('div');  
+      meta.className = 'meta';  
+      meta.textContent = `${p.author} • ${p.community}`;  
+      postEl.appendChild(meta);  
+
+      const content = document.createElement('p');  
+      content.textContent = p.content;  
+      postEl.appendChild(content);  
+
+      const actions = document.createElement('div');  
+      actions.className = 'actions';  
+
+      const likeBtn = document.createElement('button');  
+      likeBtn.className = 'button sec';  
+      likeBtn.textContent = `إعجاب (${p.likes})`;  
+      likeBtn.addEventListener('click', () => { p.likes++; likeBtn.textContent = `إعجاب (${p.likes})`; });  
+      actions.appendChild(likeBtn);  
+
+      const commentBtn = document.createElement('button');  
+      commentBtn.className = 'button sec';  
+      commentBtn.textContent = `تعليق (${p.comments})`;  
+      commentBtn.addEventListener('click', () => { p.comments++; commentBtn.textContent = `تعليق (${p.comments})`; });  
+      actions.appendChild(commentBtn);  
+
+      postEl.appendChild(actions);  
+      feedDiv.appendChild(postEl);  
+    });  
+  }  
+
+  exportBtn.addEventListener('click', () => {  
+    if (!userProfile) return;  
+    const data = {profile:userProfile, communities, posts};  
+    const json = JSON.stringify(data, null, 2);  
+    const blob = new Blob([json], {type:'application/json'});  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'fictifan-data.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+
+  importInput.addEventListener('change', e => {  
+    const file = e.target.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = ev => {  
+      try {  
+        const data = JSON.parse(ev.target.result);  
+        userProfile = data.profile;  
+        communities.length = 0;  
+        data.communities.forEach(c => communities.push(c));  
+        posts.length = 0;  
+        data.posts.forEach(p => posts.push(p));  
+        communitySection.style.display = 'block';  
+        postSection.style.display = 'block';  
+        feedSection.style.display = 'block';  
+        renderFeed();  
+      } catch (err) {  
+        console.error('فشل استيراد البيانات');  
+      }  
+    };  
+    reader.readAsText(file);  
+  });  
+
+})();
+</script>
+</body>
+</html>
