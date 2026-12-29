@@ -1,3 +1,38 @@
+## 1. 2026-12-29 — Urgent WordPress Menu Bug Fix & Text Across Top
+- الرابط: https://www.freelancer.com/projects/elementor/urgent-wordpress-menu-bug-fix
+- الميزانية: `$10-30 USD` (Fixed price, Paid on delivery)؛ `Open`، نُشر قبل ثوانٍ، ينتهي خلال 6 أيام.
+- طريقة التقديم: زر `Place your bid` / `Bid on the project` في صفحة المشروع على Freelancer مع شرح منهج معزول لإزالة أثر `Asset CleanUp` وإصلاح قائمة الهاتف والنص الزائد أعلى الصفحات خلال 24 ساعة دون لمس سطح المكتب أو إعدادات SEO.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب، ووسيلة دفع العميل موثّقة.
+- مسودة العرض (English): «Hi! I can isolate the leftover theme scripts, inline CSS, or Elementor header template conflict after Asset CleanUp, restore the mobile hamburger menu, and remove the stray text across the top without touching desktop layout, SEO settings, or other plugin configurations. I’ll back up first, patch only the affected lines, test mobile and desktop, and send a short change note within 24 hours. My standard services start at $49 (https://mdm1.org/services/), but I can confirm a fixed quote that fits your $10-30 budget for this surgical repair—I can start right away.»
+
+## 2. 2026-12-29 — Improve Existing Website or App
+- الرابط: https://www.freelancer.com/projects/web-development/improve-existing-website-app
+- الميزانية: `$250-750 USD` (Fixed price, Paid on delivery)؛ `Open`، نُشر قبل دقيقة، `25 proposals`.
+- طريقة التقديم: زر `Place your bid` / `Bid on the project` في صفحة المشروع على Freelancer مع طلب رابط/ملفات الموقع الحالي وأهم 2–3 مشكلات، وخطة فحص وإصلاح واختبار.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ العميل `New Client` وقسم `Client Verification` فارغ ولا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can review your existing website, app, or files, pinpoint what is broken or outdated, and deliver a reliable, tested improvement without disrupting what already works. I’ll start with a short prioritized fix list, then apply the agreed bug, performance, and responsiveness updates and verify the result across desktop and mobile. Could you share the current stack and the top issues you want fixed first? My services start at $49 (https://mdm1.org/services/); I’ll confirm a fixed quote and timeline within your $250-750 range in my bid.»
+
+## 3. 2026-12-29 — Create a wordpress website
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/cms-development/create-a-wordpress-website-4536012
+- الميزانية: `Fixed Price £161(approx. $206)`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 6 hours ago`؛ `Proposals: 94`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع خطة صفحات الموقع الأربع وصفحات المدونة والخدمات وطريقة تسهيل التحديث الذاتي قبل منتصف يناير.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build your four-page WordPress yoga site plus blog and services pages with a clean, mobile-friendly layout that is easy for you to update yourself—just add images and new posts from the dashboard. I’ll set up navigation, basic on-page SEO, and a short handover walkthrough, and aim to complete it by mid-January. My services start at $49 (https://mdm1.org/services/); I’ll confirm the £161 fixed scope and timeline in my proposal.»
+
+## 4. 2026-12-28 — Desarrollo de tienda online con pasarela de pagos y reporte inmediato de pedidos en Whatsapp
+- الرابط: https://www.workana.com/job/desarrollo-de-tienda-online-con-pasarela-de-pagos-y-reporte-inmediato-de-pedidos-en-whatsapp
+- الميزانية: غير معروضة (Workana؛ `Open` / `Evaluating bids`، 108 عروض، نُشر 28 ديسمبر 2026).
+- طريقة التقديم: `Send your proposal now` في صفحة المشروع على Workana مع خطة WooCommerce، تنظيم الكتالوج، ربط بوابة دفع، وزر/checkout يرسل تأكيد الطلب عبر WhatsApp، وسعر ومدة مغلّقين؛ يفضّل العمل بتوقيت متوافق مع Guadalajara.
+- الحساب/التحقق: تسجيل دخول أو حساب Workana مجاني (`Log into your Workana account or Register today`)؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Español): «¡Hola! Puedo configurar una tienda en WordPress/WooCommerce con catálogo organizado, pasarela de pago segura y checkout con envío inmediato del pedido por WhatsApp, responsive y fácil de administrar sin depender de código. Confirmo antes de la propuesta el número de productos y la pasarela preferida para cerrar precio y plazo, con horario compatible con Guadalajara. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); indico alcance, tecnología y cronograma en la propuesta.»
+
+## 5. 2026-12-27 — Accurate Product Data Website - 26/12/2026 22:54 EST
+- الرابط: https://www.freelancer.com/projects/database-management/accurate-product-data-website-est
+- الميزانية: `$250-750 USD` (Fixed price, Paid on delivery)؛ `Open`، نُشر قبل يومين، `Ends in 5 days`، `346 proposals`.
+- طريقة التقديم: زر `Place your bid` / `Bid on the project` في صفحة المشروع على Freelancer مع مقترح تقني (PHP + MySQL أو Node.js) ومخطط SKU/المخزون وتنبيهات `low-stock` والبحث/التصفية وتصدير CSV ودليل تسليم مختصر.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ العميل `New Client` وقسم `Client Verification` فارغ ولا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build a lean, login-protected product and inventory web app (PHP + MySQL) where your team creates, edits and retires SKUs with descriptions and images, adjusts stock counts, sees configurable low-stock and out-of-stock flags, searches/filters quickly, and exports the catalogue to CSV. I’ll keep the schema ready for future sales tracking and include a short hand-off guide for day-to-day updates. My services start at $49 (https://mdm1.org/services/); I’ll confirm a fixed quote and timeline within your $250-750 range after checking your hosting and sample SKU list.»
+
 ## 1. 2026-12-29 — WordPress Site Migration and Enhancement
 - الرابط: https://www.freelancer.com/projects/google-website-optimizer/WordPress-Site-Migration-Enhancement
 - الميزانية: ₹12,500-37,500 INR (Fixed price, Paid on delivery).
