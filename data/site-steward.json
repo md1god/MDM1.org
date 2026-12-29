@@ -1,72 +1,6 @@
 {
- "updated": "2026-12-28T18:07:49+00:00",
+ "updated": "2026-12-29T15:56:21+00:00",
  "items": [
-  {
-   "id": "20261207",
-   "at": "2026-12-07T20:59:13+00:00",
-   "pages_checked": 405,
-   "pages_with_issues": 34,
-   "findings": [
-    {
-     "kind": "failed-workflows-24h",
-     "count": 5,
-     "examples": [
-      "Build MDM1 World Android",
-      "Build MDM1 World Windows",
-      "Explorer UI and regression tests"
-     ]
-    },
-    {
-     "kind": "title-too-long",
-     "count": 18,
-     "examples": [
-      "https://mdm1.org/apps/browser-clip-studio.html",
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/smart-shopping-list.html"
-     ]
-    },
-    {
-     "kind": "h1-count",
-     "count": 14,
-     "examples": [
-      "https://mdm1.org/apps/offline-invoice-crm.html",
-      "https://mdm1.org/apps/private-newsletter-vault.html",
-      "https://mdm1.org/apps/canvas-sign-local.html"
-     ]
-    },
-    {
-     "kind": "img-without-alt",
-     "count": 5,
-     "examples": [
-      "https://mdm1.org/apps/aqar-site-builder.html",
-      "https://mdm1.org/apps/miqass-local-clipper.html",
-      "https://mdm1.org/apps/landing-page-taste-check.html"
-     ]
-    }
-   ],
-   "plan": [
-    {
-     "title": "إصلاح 5 حالات فشل في سير العمل (CI) خلال آخر 24 ساعة",
-     "why": "فشل البناء والاختبارات (Android/Windows وExplorer UI) يعيق النشر الآمن ويخفي الانحدارات التي قد تصل للزوار وتؤثر على استقرار الموقع.",
-     "how": "مراجعة سجلات GitHub Actions للأمثلة المذكورة، إصلاح سبب الفشل، ثم تفعيل شرط نجاح الفحوصات قبل الدمج."
-    },
-    {
-     "title": "تصحيح بنية H1 في 14 صفحة لتكون عنوانًا واحدًا واضحًا",
-     "why": "وجود H1 مفقود أو متعدد يربك محركات البحث وقارئات الشاشة ويضعف فهم الموضوع الرئيسي للصفحة.",
-     "how": "مراجعة الصفحات المتأثرة وضبط القالب ليحتوي على وسم H1 واحد وصفي يعكس محتوى الصفحة."
-    },
-    {
-     "title": "اختصار العناوين الطويلة في 18 صفحة",
-     "why": "العناوين الطويلة تُقتطع في نتائج البحث فتقلل نسبة النقر وتضعف وضوح الإشارة لمحركات البحث.",
-     "how": "إعادة صياغة عناوين الصفحات إلى 50–60 حرفًا تقريبًا مع وضع الكلمة المفتاحية الأساسية في البداية."
-    },
-    {
-     "title": "إضافة نص بديل (alt) للصور المفقودة في 5 صفحات",
-     "why": "غياب alt يضعف إمكانية الوصول لذوي الإعاقة البصرية ويضيّع فرصة فهم الصور وفهرستها في البحث.",
-     "how": "إضافة وصف alt دقيق لكل صورة ذات معنى، وترك alt فارغًا للصور الزخرفية فقط."
-    }
-   ]
-  },
   {
    "id": "20261208",
    "at": "2026-12-08T19:44:21+00:00",
@@ -846,6 +780,52 @@
      "title": "إضافة وصف meta للصفحة https://mdm1.org/apps/habba-path-run.html",
      "why": "غياب الوصف أو قِصره يقلّل ظهور الصفحة في نتائج البحث ويُخفض نسبة النقر من الزوار",
      "how": "أضف وصفاً فريداً وواضحاً في وسم description داخل <head> من صفحة التطبيق ثم أعد فحص الصفحة."
+    }
+   ]
+  },
+  {
+   "id": "20261229",
+   "at": "2026-12-29T15:56:21+00:00",
+   "pages_checked": 504,
+   "pages_with_issues": 1,
+   "findings": [
+    {
+     "kind": "failed-workflows-24h",
+     "count": 3,
+     "examples": [
+      "Full site integrity audit",
+      "🚀 Deploy to GitHub Pages",
+      "🛡️ Auto-fix alerts and failures"
+     ]
+    },
+    {
+     "kind": "description-missing-or-short",
+     "count": 1,
+     "examples": [
+      "https://mdm1.org/apps/habba-path-run.html"
+     ]
+    }
+   ],
+   "plan": [
+    {
+     "title": "إصلاح فشل «🚀 Deploy to GitHub Pages»",
+     "why": "تأخر أو توقف نشر أحدث التحديثات للصفحات الـ504 يعني أن الزوار قد يرون نسخة قديمة أو غير مكتملة.",
+     "how": "افحص سجل تشغيل Workflow في Actions، أصلح خطوة البناء/النشر أو الصلاحيات، ثم أعد التشغيل وتحقق من نشر الموقع."
+    },
+    {
+     "title": "إصلاح فشل «Full site integrity audit»",
+     "why": "بدون تدقيق سليم لا يُتحقق من سلامة الروابط والملفات قبل النشر، ما يرفع احتمال ظهور صفحات معطلة لمحركات البحث والزوار.",
+     "how": "راجع الفحوص الفاشلة في السجل، عالج الملفات أو الروابط المبلّغ عنها، ثم أعد تشغيل التدقيق حتى ينجح."
+    },
+    {
+     "title": "إصلاح فشل «🛡️ Auto-fix alerts and failures»",
+     "why": "تعطّل الإصلاح التلقائي يترك التنبيهات الأمنية وأخطاء الجودة دون معالجة ويُراكم الأعطال في النشر.",
+     "how": "تحقق من سجل المهمة وصلاحيات GITHUB_TOKEN، أصلح سبب الفشل، ثم أعد تفعيل التشغيل الدوري."
+    },
+    {
+     "title": "إضافة وصف مناسب لصفحة https://mdm1.org/apps/habba-path-run.html",
+     "why": "الوصف المفقود أو القصير يحرم الصفحة من مقتطف واضح في نتائج البحث ويضعف ظهورها ونسبة النقر إليها.",
+     "how": "أضف وصف meta فريدًا وموجزًا في <head> الصفحة، ثم أعد فحص الصفحة للتأكد من تجاوز الحد المطلوب."
     }
    ]
   }
