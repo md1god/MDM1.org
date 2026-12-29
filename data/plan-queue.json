@@ -2305,6 +2305,186 @@
    "detail": "no model answer",
    "date": "2026-12-28",
    "title": "QuietWatch — خطة مشروع كاملة"
+  },
+  "908": {
+   "status": "skipped",
+   "detail": "الفكرة الأساسية تعتمد على زحف خوادم وجمع بيانات مستمر وحسابات مستخدمين وتنبيهات بريدية وخيارات دفع، فلا يمكن تنفيذها كصفحة تعمل داخل المتصفح فقط.",
+   "date": "2026-12-29",
+   "title": "HireRoot — خطة مشروع كاملة"
+  },
+  "919": {
+   "status": "skipped",
+   "detail": "جوهر المشروع يحتاج نواة B-rep ومعالجة على خادم خلفي ونموذج لغوي وتصدير STEP/URDF وحسابات هندسية ثقيلة، مع حسابات وخطط دفع؛ لذلك لا يمكن تنفيذ وظيفته الأساسية كتطبيق عميل بسيط دون خادم.",
+   "date": "2026-12-29",
+   "title": "PartBuild — خطة مشروع كاملة"
+  },
+  "189": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "Recurra — خطة مشروع كاملة"
+  },
+  "196": {
+   "status": "skipped",
+   "detail": "the core is a desktop launcher needing file-system access, Java management, game/mod downloads, Minecraft accounts and checksum verification; it cannot run as a client-side page with no network calls ",
+   "date": "2026-12-29",
+   "title": "CubeHarbor — خطة مشروع كاملة"
+  },
+  "193": {
+   "status": "skipped",
+   "detail": "تحتاج الخدمة إلى خادم وحسابات المستخدمين واشتراكات ودفع، وتتكامل مع CI/CD وتستورد قواعد ثغرات خارجية (CISA KEV، ENISA EUVD)، وتقدم إرشادات الامتثال القانوني للبند 14، لذا لا يمكن تنفيذ جوهرها كصفحة عم",
+   "date": "2026-12-29",
+   "title": "VeritasSync — خطة مشروع كاملة"
+  },
+  "443": {
+   "status": "skipped",
+   "detail": "العنصر الأساسي يحتاج خادم محلي (FastAPI) وكاميرات Raspberry Pi ومعالجة صور محلية (FFmpeg) وتخزين ملفات، لذلك لا يمكن تشغيل جوهره كصفحة جانب عميل فقط.",
+   "date": "2026-12-29",
+   "title": "NightEyes — خطة مشروع كاملة"
+  },
+  "515": {
+   "status": "skipped",
+   "detail": "المشروع يحتاج لخادم وأجراء CI وحسابات عملاء وتخزين للمشروعات والعروض والمقارنات البصرية، ولا يمكن تنفيذه كصفحة متصفح فقط، والخطة تعد بأسعار وأرباح وهو ممنوع.",
+   "date": "2026-12-29",
+   "title": "ProofStage — خطة مشروع كاملة"
+  },
+  "554": {
+   "status": "skipped",
+   "detail": "The core requires server-side AI face detection, user accounts, paid subscriptions, storage of personal photos and face data, plus admin and PDF features that cannot run as a client-side page.",
+   "date": "2026-12-29",
+   "title": "HairTryOn — خطة مشروع كاملة"
+  },
+  "142": {
+   "status": "skipped",
+   "detail": "The plan requires server-side cloud processing, user accounts, payments/subscriptions ($6 and $19/month), an API, fingerprinting to block copyrighted content, and it promises prices and returns — none",
+   "date": "2026-12-29",
+   "title": "Maqam Studio — خطة مشروع كاملة"
+  },
+  "149": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم للنشر والدفع، وإلى تجميع كود بلغة Rust إلى WebAssembly على الخادم، وإدارة حسابات وقوالب، لذا لا يمكن تنفيذه كصفحة جهة عميل واحدة بدون استدعاءات شبكة أو مكتبات خارجية.",
+   "date": "2026-12-29",
+   "title": "GameBloom — خطة مشروع كاملة"
+  },
+  "150": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم وقواعد بيانات (PostgreSQL/MySQL) وحسابات وصلاحيات ودفعات وإرسال بريد مجدول ومعالجة بيانات شخصية عن الغير، ولا يمكن تشغيل اللبنة الأساسية كصفحة جانب عميل فقط.",
+   "date": "2026-12-29",
+   "title": "DataDecide — خطة مشروع كاملة"
+  },
+  "154": {
+   "status": "skipped",
+   "detail": "الأساس يحتاج لخادم، حسابات مستخدمين، وتخزين بيانات عملاء شخصية، فلا يمكن تنفيذه كصفحة جهة عميل واحدة دون استدعاءات شبكة.",
+   "date": "2026-12-29",
+   "title": "SupportVoice — خطة مشروع كاملة"
+  },
+  "155": {
+   "status": "skipped",
+   "detail": "the core is a self-hosted server-side automation platform requiring an execution engine, accounts/authentication, Docker Compose, secrets management, REST API/Webhooks, and persistent storage — it can",
+   "date": "2026-12-29",
+   "title": "AgentWeave — خطة مشروع كاملة"
+  },
+  "162": {
+   "status": "skipped",
+   "detail": "النسخة الأولى تحتاج إلى خادم وحسابات مستخدمين ومُنفّذي حاويات (Docker/Kubernetes) وWebhooks وتخزين أسرار وبيانات شخصية عن مستودعات الآخرين، ولا يمكن أن تعمل كصفحة من جانب العميل فقط.",
+   "date": "2026-12-29",
+   "title": "ShipRoute — خطة مشروع كاملة"
+  },
+  "203": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "Bunyan — خطة مشروع كاملة"
+  },
+  "214": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "WajhaUI — خطة مشروع كاملة"
+  },
+  "225": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "BiteScan — خطة مشروع كاملة"
+  },
+  "243": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "BizCove — خطة مشروع كاملة"
+  },
+  "263": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "CiteAccount — خطة مشروع كاملة"
+  },
+  "269": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "TraceZero — خطة مشروع كاملة"
+  },
+  "273": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "Masar CI — خطة مشروع كاملة"
+  },
+  "301": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "HomeArchive — خطة مشروع كاملة"
+  },
+  "304": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "ToolBench — خطة مشروع كاملة"
+  },
+  "305": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "InboxPick — خطة مشروع كاملة"
+  },
+  "311": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "CropGrid — خطة مشروع كاملة"
+  },
+  "325": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "SpecBuilder — خطة مشروع كاملة"
+  },
+  "339": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "PartCAD — خطة مشروع كاملة"
+  },
+  "346": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "MomentLens — خطة مشروع كاملة"
+  },
+  "363": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "Ampora — خطة مشروع كاملة"
+  },
+  "371": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-29",
+   "title": "OrbitForge — خطة مشروع كاملة"
   }
  },
  "failed": {
