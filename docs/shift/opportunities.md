@@ -1,3 +1,38 @@
+## 1. 2026-12-29 — WordPressサイトの重大エラー調査・復旧対応ができる方を募集します
+- الرابط: https://coconala.com/requests/5454562
+- الميزانية: `5千円〜1万円`؛ `掲載日 2026年12月29日`، `募集期限 あと 2 日 と 18時間` (締切 2027年1月1日)، `契約人数 0`، `応募人数 187`.
+- طريقة التقديم: زر `応募する` أو `募集者へ質問する` في صفحة الطلب على Coconala مع تشخيص خطأ `WP_AI_Client_Builder` و`set() on null` وخطة نسخ احتياطي واستعادة العرض ولوحة التحكم قبل `2026年12月31日`.
+- الحساب/التحقق: يتطلب حساب Coconala مجاني للتقديم/السؤال؛ لا تذكر صفحة الطلب تحقق هوية أو اختبارًا مفروضًا على المتقدم (وسم `本人確認` ظاهر في بيانات المعلن فقط)، ولا تظهر رسوم للتقديم.
+- مسودة العرض (日本語): «こんにちは。添付の `WP_AI_Client_Builder` 未定義および `l10n.php` の `set() on null` エラーを切り分け、まずバックアップを取得してから破損したコアファイルやプラグイン競合を整理し、フロント画面と管理画面の両方を復旧します。復旧後は表示・ログイン・主要ページを確認し、変更点を短くご報告します。私のサービスは US$49 からです（https://mdm1.org/services/）。ご予算 5千〜1万円の範囲で見積りと対応手順を `応募する`／`募集者へ質問する` からお送りします。»
+
+## 2. 2026-12-29 — Web design
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/web-design-4535960
+- الميزانية: `Fixed Price $5.0k`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 15 hours ago`؛ `Proposals: 100`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع خطة بوابة تأجير سيارات (عرض المركبات، التوفر، الحجوزات، الأسعار، سجل العملاء، ولوحة إدارة) والمدة والتقنية.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build a responsive car rental portal with vehicle listings, availability and rental details, a booking flow, pricing, customer records, and an admin back end to manage everything—clean, secure, and straightforward on desktop and mobile. I’ll confirm the exact feature list and milestones before quoting within your $5,000 fixed budget. My services start at $49 (https://mdm1.org/services/); please share your preferred stack, hosting, and must-have booking rules so I can send a clear approach and timeline in my proposal.»
+
+## 3. 2026-12-27 — Website Development and Full-Stack Web Application Development
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-development-and-full-stack-web-application-development-4535887
+- الميزانية: `Fixed Price $500`؛ `Open for Proposals`؛ `Ends in 28 days`؛ `Posted: 2 days ago`؛ `Proposals: 91`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع أمثلة، التقنية المفضلة، وخطة مراحل مغلّقة لإصلاح العيوب وبناء واجهات/واجهات برمجة/قاعدة بيانات واختبارها.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can help develop and improve your web-based application: responsive pages, a clean front end, a lean Node.js/PHP/Python back end with REST APIs and MySQL/PostgreSQL, plus bug fixes, performance and security cleanup, testing, and short technical docs. I’ll agree on a tight milestone list within your $500 fixed budget and share relevant examples, preferred stack, and availability. My services start at $49 (https://mdm1.org/services/); I’ll send a clear fixed plan and timeline in my proposal.»
+
+## 4. 2026-12-24 — Python Log Analyzer
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/programming-coding/python-log-analyzer-4535692
+- الميزانية: `Fixed Price $100` (مرحلة واحدة تُدفع بعد التسليم والاختبار والقبول)؛ `Open for Proposals`؛ `Ends in 24 days`؛ `Posted: 5 days ago`؛ `Proposals: 38`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع خطة أداة سطر أوامر Python 3.11+ لمعالجة `.log`/`.txt` وتصدير CSV/JSON والاختبارات وREADME ضمن ميزانية $100.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Freelancer?`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build a standalone Python 3.11+ CLI log analyzer using standard libraries: streaming .log/.txt parsing for large files, resilient encoding and malformed-line handling, INFO/WARNING/ERROR/CRITICAL counts, frequent-error and date/time summaries, level and keyword filters, CSV/JSON exports, sample logs, unit tests, and a README. I’ll deliver one tested milestone within your $100 budget. My services start at $49 (https://mdm1.org/services/); I’ll confirm the CLI options and delivery steps in my proposal.»
+
+## 5. 2026-12-17 — WordPressサイトのElementor Proから無料版への移行作業ができる方を募集します
+- الرابط: https://coconala.com/requests/5437228
+- الميزانية: `見積り希望` (يُطلب عرض سعر)؛ `掲載日 2026年12月17日`، `募集期限 あと 1 日 と 18時間` (締切 2026年12月31日)، `契約人数 0`، `応募人数 283`، `6ページ`.
+- طريقة التقديم: زر `応募する` أو `募集者へ質問する` في صفحة الطلب على Coconala مع خطة نقل 6 صفحات من قالب الشركة إلى `Astra` ومن `Elementor Pro` إلى النسخة المجانية، فحص تعارض الإضافات، إصلاح التخطيط، والتحقق من نموذج التواصل والجوال.
+- الحساب/التحقق: يتطلب حساب Coconala مجاني للتقديم/السؤال؛ لا تذكر صفحة الطلب تحقق هوية أو اختبارًا مفروضًا على المتقدم، ولا تظهر رسوم للتقديم.
+- مسودة العرض (日本語): «こんにちは。制作会社オリジナルテーマから Astra への変更と、Elementor Pro から無料版 Elementor への移行を、現在の見た目に近づけながら 6 ページ分について対応します。バックアップ取得、プラグイン競合チェック、レイアウト崩れの修正、お問い合わせ履歴の扱い確認、PC/スマホでの動作確認まで進め、スケジュールと進捗を都度ご報告します。私のサービスは US$49 からです（https://mdm1.org/services/）。お見積り希望ですので、現行サイトの構成を確認のうえ `応募する`／`募集者へ質問する` からお見積りと手順をお送りします。»
+
 ## 1. 2026-12-29 — Urgent WordPress Menu Bug Fix & Text Across Top
 - الرابط: https://www.freelancer.com/projects/elementor/urgent-wordpress-menu-bug-fix
 - الميزانية: `$10-30 USD` (Fixed price, Paid on delivery)؛ `Open`، نُشر قبل ثوانٍ، ينتهي خلال 6 أيام.
