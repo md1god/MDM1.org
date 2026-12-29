@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة السعرات المحروقة حسب الوزن والنشاط والمدة مع المقارنة | MDM1</title>
+<meta name="description" content="أدخل وزن جسمك ونوع النشاط ومدته لتقدير السعرات المحروقة خلال الجلسة، وقارن عدة أنشطة في جدول واحد بنفس الوزن والمدة لمساعدتك على اختيار ما يناسب خطتك اليومية.">
+<link rel="canonical" href="https://mdm1.org/tools/calorie-burn-calculator.html">
+<meta property="og:title" content="حاسبة السعرات المحروقة حسب الوزن والنشاط والمدة مع المقارنة">
+<meta property="og:description" content="أدخل وزن جسمك ونوع النشاط ومدته لتقدير السعرات المحروقة خلال الجلسة، وقارن عدة أنشطة في جدول واحد بنفس الوزن والمدة لمساعدتك على اختيار ما يناسب خطتك اليومية.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/calorie-burn-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BurnCompare", "url": "https://mdm1.org/tools/calorie-burn-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف تُحسب السعرات المحروقة في هذه الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "يُضرب معامل النشاط في وزن الجسم بالكيلوجرام، ثم في مدة النشاط بالساعات. المعامل يعكس كثافة الحركة، ويُحوّل الوزن إلى كيلوجرام والمدة إلى ساعات قبل عرض التقدير بالسعرات."}}, {"@type": "Question", "name": "هل يمكنني إدخال الوزن بالرطل بدل الكيلوجرام؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، اختر رطلًا من قائمة وحدة الوزن وسيتم التحويل إلى كيلوجرام داخل الحساب تلقائيًا، مع التحقق من أن القيمة تقع في نطاق معقول."}}, {"@type": "Question", "name": "كيف أقارن نشاطين أو أكثر بسهولة؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر نشاطًا ثانيًا من قائمة المقارنة المباشرة لتظهر النتيجة والفارق بين النشاطين، أو اضغط زر مقارنة جميع الأنشطة لعرض تقدير كل نشاط عند الوزن والمدة نفسيهما."}}, {"@type": "Question", "name": "لماذا تختلف النتيجة عن جهاز القياس أو تطبيق آخر؟", "acceptedAnswer": {"@type": "Answer", "text": "لأن المعاملات تعطي تقديرًا عامًا لا يقيس استهلاكك الفردي مباشرة؛ فالعمر والتركيب الجسمي ومستوى اللياقة وطريقة الأداء وظروف البيئة كلها تؤثر في الرقم الفعلي."}}, {"@type": "Question", "name": "هل تُحفظ بيانات الوزن أو تُرسل إلى جهة أخرى؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تعمل الأداة داخل المتصفح فقط ولا تُرسل المدخلات ولا تخزنها. للتدوين فقط، ولا يغني عن المختص."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">BurnCompare</h1>
+  <p class="page-sub">أدخل وزن جسمك ونوع النشاط ومدته لتقدير السعرات المحروقة خلال الجلسة، وقارن عدة أنشطة في جدول واحد بنفس الوزن والمدة لمساعدتك على اختيار ما يناسب خطتك اليومية.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p id="intro">يمكنك تقدير السعرات المحروقة بخطوة واحدة: اضرب معامل النشاط في وزن الجسم بالكيلوجرام، ثم اضرب الناتج في مدة الحركة بالساعات. تستخدم هذه الأداة معاملات النشاط المعروفة باسم MET، وهي قيمة قياسية تصف كثافة الحركة مقارنة بالجلوس الهادئ، لذا تمنحك طريقة متسقة لمقارنة المشي والجري وركوب الدراجة والسباحة وأعمال المنزل. أدخل وزنك، واختر وحدة القياس المناسبة، ثم حدد النشاط وعدد الدقائق واضغط زر الحساب لتظهر النتيجة مع بيان خطواتها. يمكنك أيضًا اختيار نشاط ثانٍ لمعرفة الفرق بينه وبين النشاط المختار عند الوزن والمدة نفسيهما، أو عرض قائمة جميع الأنشطة مرتبة حسب التقدير لترى أين يقع كل نشاط قبل تنظيم جدولك اليومي. يبقى هذا الرقم تقديرًا تقريبيًا يتأثر بعوامل مثل العمر والتركيب الجسمي ومستوى اللياقة وطريقة أداء الحركة، ولا يصلح بديلاً عن القياس المخبري أو استشارة مختص عند وجود حالة صحية خاصة.</p><div id="form"><p id="weightRow"><label id="weightLabel" for="weight">وزن الجسم</label><input id="weight" type="number" min="20" max="660" step="0.1" inputmode="decimal" placeholder="مثال: 70"><select id="unit"><option id="unitKg" value="kg">كيلوجرام</option><option id="unitLb" value="lb">رطل</option></select></p><p id="activityRow"><label id="activityLabel" for="activity">نوع النشاط</label><select id="activity"><option id="a_desk" value="desk">عمل مكتبي جالس</option><option id="a_walk_light" value="walk_light">مشي خفيف</option><option id="a_yoga" value="yoga">يوجا</option><option id="a_housework" value="housework">أعمال المنزل</option><option id="a_walk_brisk" value="walk_brisk">مشي سريع</option><option id="a_dance" value="dance">رقص</option><option id="a_strength" value="strength">تمارين مقاومة</option><option id="a_cycling" value="cycling">ركوب الدراجة</option><option id="a_swimming" value="swimming">سباحة</option><option id="a_jog" value="jog">هرولة</option><option id="a_tennis" value="tennis">تنس</option><option id="a_stairs" value="stairs">صعود الدرج</option><option id="a_run" value="run">جري</option></select></p><p id="durationRow"><label id="durationLabel" for="minutes">مدة النشاط بالدقائق</label><input id="minutes" type="number" min="1" max="600" step="1" inputmode="numeric" placeholder="مثال: 30"></p><p id="altRow"><label id="altLabel" for="altActivity">نشاط آخر للمقارنة المباشرة</label><select id="altActivity"><option id="b_desk" value="desk">عمل مكتبي جالس</option><option id="b_walk_light" value="walk_light">مشي خفيف</option><option id="b_yoga" value="yoga">يوجا</option><option id="b_housework" value="housework">أعمال المنزل</option><option id="b_walk_brisk" value="walk_brisk">مشي سريع</option><option id="b_dance" value="dance">رقص</option><option id="b_strength" value="strength">تمارين مقاومة</option><option id="b_cycling" value="cycling">ركوب الدراجة</option><option id="b_swimming" value="swimming">سباحة</option><option id="b_jog" value="jog">هرولة</option><option id="b_tennis" value="tennis">تنس</option><option id="b_stairs" value="stairs">صعود الدرج</option><option id="b_run" value="run">جري</option></select></p><div id="buttons"><button id="calc" type="button">احسب السعرات</button><button id="compare" type="button">قارن جميع الأنشطة</button></div></div><p id="err"></p><div class="out" id="out" style="display:none"><p id="resultHead"><b id="resultHeadBold">التقدير للنشاط المختار</b></p><p id="burnResult"></p><p id="burnDetail"></p><p id="burnDiff"></p></div><div id="compareBox"></div><p id="note"><small id="noteText">للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل. تُحسب القيم من معاملات النشاط الشائعة وقد تختلف عن الاستهلاك الفعلي بحسب الحالة الفردية وطريقة الأداء.</small></p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف تُحسب السعرات المحروقة في هذه الأداة؟</h3><p>يُضرب معامل النشاط في وزن الجسم بالكيلوجرام، ثم في مدة النشاط بالساعات. المعامل يعكس كثافة الحركة، ويُحوّل الوزن إلى كيلوجرام والمدة إلى ساعات قبل عرض التقدير بالسعرات.</p><h3>هل يمكنني إدخال الوزن بالرطل بدل الكيلوجرام؟</h3><p>نعم، اختر رطلًا من قائمة وحدة الوزن وسيتم التحويل إلى كيلوجرام داخل الحساب تلقائيًا، مع التحقق من أن القيمة تقع في نطاق معقول.</p><h3>كيف أقارن نشاطين أو أكثر بسهولة؟</h3><p>اختر نشاطًا ثانيًا من قائمة المقارنة المباشرة لتظهر النتيجة والفارق بين النشاطين، أو اضغط زر مقارنة جميع الأنشطة لعرض تقدير كل نشاط عند الوزن والمدة نفسيهما.</p><h3>لماذا تختلف النتيجة عن جهاز القياس أو تطبيق آخر؟</h3><p>لأن المعاملات تعطي تقديرًا عامًا لا يقيس استهلاكك الفردي مباشرة؛ فالعمر والتركيب الجسمي ومستوى اللياقة وطريقة الأداء وظروف البيئة كلها تؤثر في الرقم الفعلي.</p><h3>هل تُحفظ بيانات الوزن أو تُرسل إلى جهة أخرى؟</h3><p>لا، تعمل الأداة داخل المتصفح فقط ولا تُرسل المدخلات ولا تخزنها. للتدوين فقط، ولا يغني عن المختص.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="water-intake-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة احتياج الماء اليومي حسب الوزن والنشاط والطقس</a><span style="opacity:.75"> — احسب احتياجك اليومي من الماء خلال ثوانٍ حسب الوزن ومستوى النشاط والطقس، مع النتيجة باللترات وعدد الأكواب…</span></li><li style="margin:.5rem 0"><a href="gold-price-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة قيمة الذهب حسب الوزن والعيار</a><span style="opacity:.75"> — احسب قيمة الذهب حسب الوزن والعيار (24/22/21/18) وسعر جرام ذهب 24 والمصنعية بدقة وبدون أي اتصال بالإنترنت أو…</span></li><li style="margin:.5rem 0"><a href="gold-value-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة قيمة الذهب حسب الوزن والعيار وسعر الجرام والمصنعية</a><span style="opacity:.75"> — احسب قيمة الذهب بسهولة حسب الوزن والعيار 24 أو 22 أو 21 أو 18 مع سعر الجرام والمصنعية والضريبة، واحصل على…</span></li><li style="margin:.5rem 0"><a href="end-of-service-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مكافأة نهاية الخدمة حسب سنوات العمل والراتب الأخير</a><span style="opacity:.75"> — احسب مكافأة نهاية الخدمة تقديرياً حسب راتبك الأخير وعدد سنوات خدمتك ونوع انتهاء العقد، مع تنبيه بنسب…</span></li><li style="margin:.5rem 0"><a href="recipe-scale-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة مقادير الوصفات حسب عدد الحصص مع التقريب العملي</a><span style="opacity:.75"> — احسب مقادير الوصفة لأي عدد من الحصص مع الحفاظ على النسب وتقريب القياسات العملية، ودعم الغرام والكوب والملعقة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-29 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var ACTS = [
+    {key: 'desk', name: 'عمل مكتبي جالس', met: 1.3},
+    {key: 'walk_light', name: 'مشي خفيف', met: 2.5},
+    {key: 'yoga', name: 'يوجا', met: 2.5},
+    {key: 'housework', name: 'أعمال المنزل', met: 3.0},
+    {key: 'walk_brisk', name: 'مشي سريع', met: 4.3},
+    {key: 'dance', name: 'رقص', met: 4.5},
+    {key: 'strength', name: 'تمارين مقاومة', met: 5.0},
+    {key: 'cycling', name: 'ركوب الدراجة', met: 5.5},
+    {key: 'swimming', name: 'سباحة', met: 6.0},
+    {key: 'jog', name: 'هرولة', met: 6.5},
+    {key: 'tennis', name: 'تنس', met: 7.0},
+    {key: 'stairs', name: 'صعود الدرج', met: 8.0},
+    {key: 'run', name: 'جري', met: 8.5}
+  ];
+  var byId = function (id) { return document.getElementById(id); };
+  var weightEl = byId('weight'), unitEl = byId('unit'), actEl = byId('activity'),
+      minEl = byId('minutes'), altEl = byId('altActivity'), errEl = byId('err'),
+      outEl = byId('out'), burnResult = byId('burnResult'), burnDetail = byId('burnDetail'),
+      burnDiff = byId('burnDiff'), compareBox = byId('compareBox');
+
+  function findAct(key) {
+    for (var i = 0; i < ACTS.length; i++) {
+      if (ACTS[i].key === key) return ACTS[i];
+    }
+    return null;
+  }
+  function roundNum(n) { return String(Math.round(n)); }
+  function kcal(met, kg, mins) { return met * kg * (mins / 60); }
+
+  function readInputs() {
+    errEl.textContent = '';
+    var wRaw = weightEl.value.trim(), mRaw = minEl.value.trim();
+    var w = Number(wRaw), m = Number(mRaw);
+    if (wRaw === '' || !isFinite(w) || w <= 0) {
+      errEl.textContent = 'أدخل وزن جسم صحيحًا أكبر من صفر.';
+      return null;
+    }
+    var isLb = unitEl.value === 'lb';
+    var low = isLb ? 44 : 20, high = isLb ? 660 : 300;
+    if (w < low || w > high) {
+      errEl.textContent = 'يجب أن يكون الوزن بين ' + low + ' و' + high + ' ' + (isLb ? 'رطلًا' : 'كيلوجرامًا') + '.';
+      return null;
+    }
+    if (mRaw === '' || !isFinite(m) || m < 1 || m > 600 || Math.floor(m) !== m) {
+      errEl.textContent = 'أدخل مدة صحيحة بالدقائق بين 1 و600.';
+      return null;
+    }
+    var a = findAct(actEl.value), b = findAct(altEl.value);
+    if (!a || !b) {
+      errEl.textContent = 'اختر نشاطًا صالحًا من القوائم.';
+      return null;
+    }
+    return {kg: isLb ? w * 0.45359237 : w, rawWeight: w, unit: isLb ? 'رطلًا' : 'كيلوجرامًا',
+            mins: m, a: a, b: b};
+  }
+
+  function showResult() {
+    var d = readInputs();
+    compareBox.textContent = '';
+    if (!d) { outEl.style.display = 'none'; return; }
+    var main = kcal(d.a.met, d.kg, d.mins);
+    var alt = kcal(d.b.met, d.kg, d.mins);
+    var diff = Math.abs(main - alt);
+    burnResult.textContent = 'السعرات المقدّرة لـ' + d.a.name + ' خلال ' + d.mins + ' دقيقة: ' + roundNum(main) + ' سعرة تقريبًا.';
+    burnDetail.textContent = 'طريقة الحساب: معامل ' + d.a.met + ' × وزن ' + roundNum(d.rawWeight) + ' ' + d.unit +
+      ' × ' + d.mins + ' دقيقة، مع تحويل الوزن إلى كيلوجرام والمدة إلى ساعات.';
+    if (d.a.key === d.b.key) {
+      burnDiff.textContent = 'اختر نشاطًا مختلفًا في قائمة المقارنة لعرض الفرق بين نشاطين.';
+    } else {
+      burnDiff.textContent = 'مقارنة مع ' + d.b.name + ': ' + roundNum(alt) + ' سعرة، بفارق ' + roundNum(diff) +
+        ' سعرة لصالح ' + (main > alt ? d.a.name : d.b.name) + '.';
+    }
+    outEl.style.display = 'block';
+  }
+
+  function showComparison() {
+    var d = readInputs();
+    if (!d) { outEl.style.display = 'none'; compareBox.textContent = ''; return; }
+    showResult();
+    var head = document.createElement('p');
+    var bold = document.createElement('b');
+    bold.textContent = 'مقارنة جميع الأنشطة عند الوزن والمدة نفسيهما (' + d.mins + ' دقيقة):';
+    head.appendChild(bold);
+    compareBox.appendChild(head);
+    var list = ACTS.slice().sort(function (x, y) {
+      return kcal(y.met, d.kg, d.mins) - kcal(x.met, d.kg, d.mins);
+    });
+    for (var i = 0; i < list.length; i++) {
+      var row = document.createElement('p');
+      row.textContent = list[i].name + ' — ' + roundNum(kcal(list[i].met, d.kg, d.mins)) +
+        ' سعرة (معامل النشاط ' + list[i].met + ')';
+      compareBox.appendChild(row);
+    }
+  }
+
+  byId('calc').addEventListener('click', showResult);
+  byId('compare').addEventListener('click', showComparison);
+})();
+</script>
+</body>
+</html>

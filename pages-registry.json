@@ -14771,5 +14771,11 @@
     "title": "PayDiffCheck",
     "date": "2026-12-28T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/calorie-burn-calculator",
+    "title": "BurnCompare",
+    "date": "2026-12-29T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
