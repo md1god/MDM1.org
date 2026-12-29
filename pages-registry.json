@@ -14777,5 +14777,11 @@
     "title": "BurnCompare",
     "date": "2026-12-29T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/ac-size-calculator",
+    "title": "CoolSizer",
+    "date": "2026-12-29T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
