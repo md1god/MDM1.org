@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2026-12-29 | improvement | مسودة تحسين للمراجعة — - حسّنت تطبيق WordPair (`apps/offline-bilingual-word-dictionary.html`) للوضوح والجوال: تسميات عربي/English، تخطيط متجاوب، ورسائل حالة أوض | انظر report.md | انظر report.md |
 | 2026-12-29 | scout | لا تغيير — - بحثت عالميًا عن طلبات مدفوعة حديثة (خلال 14 يومًا) لمطوّر ويب مستقل، وأضفت 5 طلبات مفتوحة جديدة في أعلى `docs/shift/opportunities.md`: طلبان بالياب | انظر report.md | انظر report.md |
 | 2026-12-29 | game | مسودة تطبيق للمراجعة — - بنيت لعبة «مِسار الفانوس» في `docs/shift/app.json`: توجيه شعاع ضوء بتدوير المرايا حول الجدران إلى الفانوس عبر خمسة مسارات أصلية. | انظر report.md | انظر report.md |
 | 2026-12-29 | scout | لا تغيير — - فحصت HN Algolia وGitHub bounty issues وReddit r/forhire (HTTP 403 تمنع القراءة)، واستبعدت نتائج قديمة أو روبوتية أو لا تطلب مطورًا. | انظر report.md | انظر report.md |
 | 2026-12-29 | scout | لا تغيير — - فحصت HN Algolia (نتائج «seeking freelancer» قديمة >14 يومًا)، GitHub bounty issues (معظمها روبوت/غير مناسب)، وReddit r/forhire (HTTP 403 تمنع القرا | انظر report.md | انظر report.md |
 | 2026-12-29 | game | مسودة تطبيق للمراجعة — - بنيت لعبة جديدة أصلية باسم «ساحة ومضة الجمع» في `docs/shift/app.json` (اختيار أرقام لمطابقة هدف مع نقاط وقلوب ومؤقت وفوز/خسارة وإعادة ب | انظر report.md | انظر report.md |
 | 2026-12-28 | scout | لا تغيير — - فحصت HN Algolia (`seeking freelancer`) وGitHub bounty issues وReddit r/forhire (403) ومصادر عامة أخرى (Workana/PeoplePerHour/Freelancer/Web search) | انظر report.md | انظر report.md |
-| 2026-12-28 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «مُرتّب المهام بالاعتمادية» (`dependency-order-planner`) في `docs/shift/app.json`: تحوّل مهام بصيغة الاسم / المدة / المتطلبات | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 

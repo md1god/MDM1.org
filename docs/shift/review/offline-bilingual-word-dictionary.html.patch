@@ -1,0 +1,473 @@
+--- a/apps/offline-bilingual-word-dictionary.html
++++ b/apps/offline-bilingual-word-dictionary.html
+@@ -43,7 +43,21 @@
+ .app .err{color:#ff9b9b}
+ .app textarea.textarea{width:100%;min-height:110px;resize:vertical}
+ .app mark{background:var(--gold-bright);color:var(--dark);border-radius:3px;padding:0 2px}
+-.app .divider{height:1px;background:var(--gold-dim);margin:10px 0;opacity:.5}</style>
++  .app .divider{height:1px;background:var(--gold-dim);margin:10px 0;opacity:.5}
++  .app .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
++  .app .actions .button{margin-top:0;width:auto;flex:1 1 160px}
++  .app .status-ok{color:#9be3a1}
++  .app .status-warn{color:#ffd27a}
++  .app .meta{font-size:.85rem;color:var(--gold-dim);margin-top:6px}
++  .app .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
++  @media (max-width:700px){
++    .app .row{flex-direction:column;align-items:stretch}
++    .app .row>*{flex:1 1 auto;width:100%}
++    .app .actions{flex-direction:column}
++    .app .actions .button{width:100%}
++    .tool.app .card{padding:14px}
++    .app .big{font-size:1.5rem}
++  }</style>
+ <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "WordPair", "url": "https://mdm1.org/apps/offline-bilingual-word-dictionary.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل التطبيق دون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، القاموس وميزاته كلها محلية داخل الصفحة، ولا يحتاج التطبيق إلى أي شبكة للبحث أو الحفظ أو فتح ملفات PDF."}}, {"@type": "Question", "name": "كيف أبحث عن كلمة داخل نص طويل؟", "acceptedAnswer": {"@type": "Answer", "text": "الصق النص في مربع النص، ثم حدد الكلمة بالمؤشر واضغط «ابحث عن الكلمة المحددة»، وستظهر الكلمة ومعناها وفئتها النحوية."}}, {"@type": "Question", "name": "أين تُحفظ كلماتي في دفتر الملاحظات؟", "acceptedAnswer": {"@type": "Answer", "text": "تُحفظ في ذاكرة المتصفح عبر localStorage، فتبقى بعد إغلاق الصفحة، لكنها تخص هذا المتصفح والجهاز ويمكنك حذفها في أي وقت."}}, {"@type": "Question", "name": "هل يمكن فتح أي ملف PDF والبحث فيه؟", "acceptedAnswer": {"@type": "Answer", "text": "يعمل البحث على الملفات التي تحتوي نصًا حقيقيًا قابلًا للاستخراج، أما الملفات المصوّرة الممسوحة ضوئيًا فلا تحتوي نصًا ولذلك لا يمكن استخراج كلماتها."}}, {"@type": "Question", "name": "هل تُرسل بياناتي إلى أي جهة خارجية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، التطبيق لا يجري أي اتصال شبكي ولا يرفع ملفاتك ولا كلماتك إلى أي خادم؛ كل شيء يبقى داخل متصفحك."}}]}]}</script>
+   <meta property="og:image" content="https://mdm1.org/images/apps/apps-offline-bilingual-word-dictionary-card.png">
+   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-offline-bilingual-word-dictionary-card.png">
+@@ -68,49 +82,63 @@
+ <div class="tool app"><div class="card"><p class="app-intro">يعمل هذا التطبيق كقاموس ثنائي اللغة يعمل بالكامل دون اتصال بالإنترنت، إذ يكفي أن تكتب الكلمة أو أن تنسخ أي نص أو إنجليزي وتحدد الكلمة منه لتظهر لك معناها وفئتها النحوية في لحظة. يحتوي التطبيق على قاعدة معجمية محلية مُحمّلة مع الصفحة نفسها، لذلك لا يرسل أي بيانات إلى أي جهة خارجية ولا يتطلب حسابًا ولا تسجيل دخول. يمكنك أيضًا حفظ الكلمات التي تهمك في دفتر ملاحظات خاص يُخزَّن في متصفحك، فتبقى محفوظة حتى بعد إغلاق الصفحة والعودة إليها لاحقًا. ويضيف التطبيق ميزة عملية أخرى هي فتح ملفات PDF المحلية من جهازك واستخراج نصها ثم البحث داخله بالكامل، مع عرض المواضع التي وردت فيها الكلمة. صُمم الواجهة لتناسب اللغات من اليمين إلى اليسار، ويعمل على الهاتف والحاسوب.</p>
+ <div class="app">
+   <section class="card">
+-    <h2>القاموس الفوري</h2>
+-    <p class="app-hint">اكتب كلمة أو إنجليزية ثم اضغط «ابحث الآن».</p>
++    <h2>القاموس الفوري / Quick lookup</h2>
++    <p class="app-hint">اكتب كلمة بالعربية أو English ثم اضغط «ابحث الآن». البحث يعمل محليًا داخل القاموس المضمّن في الصفحة.</p>
+     <div class="row">
+-      <label class="label" for="kSearch">كلمة البحث</label>
+-      <input class="input grow" id="kSearch" type="text" placeholder="مثال: كتاب أو book" autocomplete="off">
++      <label class="label" for="kSearch">كلمة البحث / Search word</label>
++      <input class="input grow" id="kSearch" type="text" placeholder="مثال: كتاب أو book" autocomplete="off" maxlength="80" inputmode="search">
+       <button class="button" id="kSearchBtn" type="button">ابحث الآن</button>
+       <button class="button sec" id="kSearchClear" type="button">تفريغ</button>
+     </div>
+-    <div class="out" id="kResult" role="status" aria-live="polite">لم تبدأ البحث بعد.</div>
++    <div class="out" id="kResult" role="status" aria-live="polite">لم تبدأ البحث بعد. / No search yet.</div>
++    <p class="meta" id="kDictMeta"></p>
+   </section>
+ 
+   <section class="card">
+-    <h2>ابحث عن كلمة داخل نص</h2>
+-    <p class="app-hint">الصق أي نص، ثم حدد كلمة بالمؤشر واضغط الزر.</p>
+-    <textarea class="textarea" id="kText" rows="5" placeholder="الصق النص هنا..."></textarea>
++    <h2>ابحث عن كلمة داخل نص / Search inside text</h2>
++    <p class="app-hint">الصق نصًا، ثم حدّد كلمة أو اترك المؤشر على كلمة واضغط الزر. إن لم يكن هناك تحديد، سيُستخدم أول نص صالح في الحقل.</p>
++    <label class="label sr-only" for="kText">نص للبحث داخله</label>
++    <textarea class="textarea" id="kText" rows="5" placeholder="الصق النص هنا... / Paste text here" maxlength="20000"></textarea>
+     <div class="row">
+       <button class="button" id="kTextBtn" type="button">ابحث عن الكلمة المحددة</button>
+       <button class="button sec" id="kTextClear" type="button">مسح النص</button>
+     </div>
+-    <div class="out" id="kTextResult" role="status" aria-live="polite">لم يتم تحديد كلمة بعد.</div>
++    <div class="out" id="kTextResult" role="status" aria-live="polite">لم يتم تحديد كلمة بعد. / No word selected.</div>
+   </section>
+ 
+   <section class="card">
+-    <h2>دفتر ملاحظاتي</h2>
++    <h2>دفتر ملاحظاتي / Notebook</h2>
++    <p class="app-hint">الكلمات المحفوظة تبقى في هذا المتصفح فقط (localStorage). يمكنك تصديرها ملف JSON للاحتفاظ بنسخة.</p>
+     <div class="row">
+       <span class="badge" id="kNoteCount">0 كلمة محفوظة</span>
++    </div>
++    <div class="actions">
++      <button class="button sec" id="kNoteExport" type="button">تصدير الدفتر (JSON)</button>
++      <button class="button sec" id="kNoteCopy" type="button">نسخ الملخص</button>
+       <button class="button sec" id="kNoteClear" type="button">حذف كل الكلمات</button>
+     </div>
+-    <div class="out" id="kNoteList">لا توجد كلمات محفوظة بعد.</div>
++    <div class="out" id="kNoteList">لا توجد كلمات محفوظة بعد. / No saved words yet.</div>
++    <div class="meta" id="kNoteStatus" role="status" aria-live="polite"></div>
+   </section>
+ 
+   <section class="card">
+-    <h2>فتح ملف PDF والبحث في نصه</h2>
++    <h2>فتح ملف PDF والبحث في نصه / PDF text search</h2>
++    <p class="app-hint">يعمل على ملفات PDF التي تحتوي نصًا قابلاً للاستخراج. الملفات المصوّرة قد لا تعطي نتائج.</p>
+     <div class="row">
+       <label class="label" for="kPdf">ملف PDF من جهازك</label>
+       <input class="input grow" id="kPdf" type="file" accept="application/pdf,.pdf">
++      <button class="button sec" id="kPdfClear" type="button">إزالة الملف / Clear file</button>
+     </div>
+-    <div class="out" id="kPdfStatus">لم يتم اختيار ملف بعد.</div>
++    <div class="out" id="kPdfStatus">لم يتم اختيار ملف بعد. / No file selected.</div>
+     <div class="row">
+       <label class="label" for="kPdfQuery">كلمة للبحث داخل الملف</label>
+-      <input class="input grow" id="kPdfQuery" type="text" placeholder="اكتب كلمة للبحث في نص الملف" autocomplete="off">
++      <input class="input grow" id="kPdfQuery" type="text" placeholder="اكتب كلمة للبحث في نص الملف" autocomplete="off" maxlength="120" inputmode="search">
+       <button class="button" id="kPdfBtn" type="button">ابحث في نص الملف</button>
+     </div>
++    <div class="actions">
++      <button class="button sec" id="kPdfExport" type="button">تصدير نتيجة البحث (JSON)</button>
++      <button class="button sec" id="kPdfCopy" type="button">نسخ الملخص</button>
++    </div>
+     <div class="out" id="kPdfResult">سيظهر هنا عدد مرات ورود الكلمة ومواضعها.</div>
+   </section>
+ </div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل التطبيق دون اتصال بالإنترنت؟</h3><p>نعم، القاموس وميزاته كلها محلية داخل الصفحة، ولا يحتاج التطبيق إلى أي شبكة للبحث أو الحفظ أو فتح ملفات PDF.</p><h3>كيف أبحث عن كلمة داخل نص طويل؟</h3><p>الصق النص في مربع النص، ثم حدد الكلمة بالمؤشر واضغط «ابحث عن الكلمة المحددة»، وستظهر الكلمة ومعناها وفئتها النحوية.</p><h3>أين تُحفظ كلماتي في دفتر الملاحظات؟</h3><p>تُحفظ في ذاكرة المتصفح عبر localStorage، فتبقى بعد إغلاق الصفحة، لكنها تخص هذا المتصفح والجهاز ويمكنك حذفها في أي وقت.</p><h3>هل يمكن فتح أي ملف PDF والبحث فيه؟</h3><p>يعمل البحث على الملفات التي تحتوي نصًا حقيقيًا قابلًا للاستخراج، أما الملفات المصوّرة الممسوحة ضوئيًا فلا تحتوي نصًا ولذلك لا يمكن استخراج كلماتها.</p><h3>هل تُرسل بياناتي إلى أي جهة خارجية؟</h3><p>لا، التطبيق لا يجري أي اتصال شبكي ولا يرفع ملفاتك ولا كلماتك إلى أي خادم؛ كل شيء يبقى داخل متصفحك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+@@ -133,58 +161,124 @@
+     .replace(/[إأآٱا]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+     .replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim();
+ }
++function isProbablyArabic(s){return /[\u0600-\u06FF]/.test(String(s||""));}
++function cleanWord(s,max){
++  var v=String(s==null?"":s).replace(/[\u0000-\u001F\u007F]/g," ").replace(/\s+/g," ").trim();
++  if(max&&v.length>max) v=v.slice(0,max).trim();
++  return v;
++}
++function downloadText(filename, text, mime){
++  var blob=new Blob([text],{type:mime||"application/octet-stream"});
++  var url=URL.createObjectURL(blob);
++  var a=document.createElement("a");
++  a.href=url; a.download=filename; document.body.appendChild(a); a.click();
++  setTimeout(function(){URL.revokeObjectURL(url); if(a.parentNode)a.parentNode.removeChild(a);},0);
++}
++function copyText(text, onOk, onErr){
++  if(navigator.clipboard&&navigator.clipboard.writeText){
++    navigator.clipboard.writeText(text).then(onOk).catch(function(){fallbackCopy(text,onOk,onErr);});
++  }else{fallbackCopy(text,onOk,onErr);}
++}
++function fallbackCopy(text,onOk,onErr){
++  try{
++    var ta=document.createElement("textarea"); ta.value=text; ta.setAttribute("readonly","");
++    ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select();
++    var ok=document.execCommand("copy"); document.body.removeChild(ta);
++    if(ok) onOk(); else onErr();
++  }catch(e){onErr();}
++}
++function setStatus(el,msg,kind){
++  el.textContent=msg||"";
++  el.className="meta"+(kind==="ok"?" status-ok":kind==="warn"?" status-warn":kind==="err"?" err":"");
++}
+ var INDEX=DICT.map(function(e){return {ar:e[0],en:e[1],pos:e[2],na:norm(e[0]),ne:norm(e[1])};});
++var DICT_META=$("kDictMeta");
++if(DICT_META){DICT_META.textContent="عدد المفردات المضمّنة / Built-in entries: "+INDEX.length+" (بدون اتصال).";}
+ function search(q){
+   var n=norm(q); if(!n) return [];
+-  var ex=[],pa=[],i,it;
++  var ex=[],pa=[],i,it,na,ne;
+   for(i=0;i<INDEX.length;i++){
+-    it=INDEX[i];
+-    if(it.na===n||it.ne===n){ex.push(it);}
+-    else if(it.na.indexOf(n)>-1||it.ne.indexOf(n)>-1){pa.push(it);}
++    it=INDEX[i]; na=it.na; ne=it.ne;
++    if(na===n||ne===n){ex.push(it);}
++    else if((na&&na.indexOf(n)>-1)||(ne&&ne.indexOf(n)>-1)){pa.push(it);}
+   }
+-  return ex.concat(pa);
++  return ex.concat(pa).slice(0,60);
+ }
+ var uid=0;
+ function entryHTML(it){
+   uid++;
+-  return '<div class="entry"><div><span class="w">'+esc(it.ar)+'</span><span class="pos">'+esc(it.pos)+'</span></div>'+
+-    '<div class="en">'+esc(it.en)+'</div>'+
+-    '<button type="button" class="button sec mini" id="kSave'+uid+'" data-act="save" data-ar="'+esc(it.ar)+'" data-en="'+esc(it.en)+'" data-pos="'+esc(it.pos)+'">حفظ في الدفتر</button></div>';
+-}
+-function resultsHTML(list,q){
+-  var html='<div class="big">'+list.length+'</div><div class="empty">نتيجة لكلمة «'+esc(q)+'»</div>';
+-  for(var i=0;i<list.length&&i<40;i++){html+=entryHTML(list[i]);}
++  return '<div class="entry"><div><span class="w" dir="auto">'+esc(it.ar)+'</span><span class="pos">'+esc(it.pos)+'</span></div>'+
++    '<div class="en" dir="ltr">'+esc(it.en)+'</div>'+
++    '<button type="button" class="button sec mini" id="kSave'+uid+'" data-act="save" data-ar="'+esc(it.ar)+'" data-en="'+esc(it.en)+'" data-pos="'+esc(it.pos)+'">حفظ في الدفتر / Save</button></div>';
++}
++function resultsHTML(list,q,total){
++  var shown=list.length;
++  var html='<div class="big">'+shown+'</div><div class="empty">نتيجة معروضة لـ «'+esc(q)+'»'+(total>shown?' (من '+total+')':'')+' / matches shown</div>';
++  for(var i=0;i<list.length;i++){html+=entryHTML(list[i]);}
+   return html;
+ }
+ function runSearch(input,out){
+-  var q=input.value.trim();
+-  if(!q){out.innerHTML='<span class="empty">اكتب كلمة أولًا ثم اضغط «ابحث الآن».</span>';return;}
++  var q=cleanWord(input.value,80);
++  input.value=q;
++  if(!q){out.innerHTML='<span class="empty">اكتب كلمة أولًا ثم اضغط «ابحث الآن». / Enter a word first.</span>';return;}
++  if(norm(q).length<1){out.innerHTML='<span class="empty">أدخل كلمة صالحة للبحث. / Enter a valid word.</span>';return;}
+   var res=search(q);
+-  if(!res.length){out.innerHTML='<span class="err">لا توجد نتائج لـ «'+esc(q)+'» في القاموس المحلي.</span>';return;}
+-  out.innerHTML=resultsHTML(res,q);
++  if(!res.length){out.innerHTML='<span class="err">لا توجد نتائج لـ «'+esc(q)+'» في القاموس المحلي. / No local match found.</span>';return;}
++  out.innerHTML=resultsHTML(res,q,res.length);
+ }
++
+ var NOTE_KEY="md_dict_notebook_v1";
++function sanitizeNote(item){
++  if(!item||typeof item!=="object") return null;
++  var ar=cleanWord(item.ar,120);
++  var en=cleanWord(item.en,120);
++  var pos=cleanWord(item.pos,40);
++  if(!ar||!en) return null;
++  if(!/[A-Za-z\u0600-\u06FF]/.test(ar+en)) return null;
++  return {ar:ar,en:en,pos:pos||""};
++}
+ function loadNotes(){
+-  try{var raw=localStorage.getItem(NOTE_KEY);if(!raw)return [];var a=JSON.parse(raw);return Array.isArray(a)?a:[];}catch(e){return [];}
++  try{
++    var raw=localStorage.getItem(NOTE_KEY);
++    if(!raw) return [];
++    var a=JSON.parse(raw);
++    if(!Array.isArray(a)) return [];
++    var out=[],seen={};
++    for(var i=0;i<a.length&&out.length<500;i++){
++      var n=sanitizeNote(a[i]);
++      if(!n) continue;
++      var k=n.ar+"|"+n.en;
++      if(seen[k]) continue;
++      seen[k]=1; out.push(n);
++    }
++    return out;
++  }catch(e){return [];}
++}
++function persistNotes(a){
++  try{localStorage.setItem(NOTE_KEY,JSON.stringify(a)); return true;}
++  catch(e){setStatus($("kNoteStatus"),"تعذّر الحفظ في المتصفح (قد تكون الذاكرة ممتلئة). / Could not save locally.","err"); return false;}
+ }
+-function persistNotes(a){try{localStorage.setItem(NOTE_KEY,JSON.stringify(a));}catch(e){}}
+ var notes=loadNotes();
+ function renderNotes(){
+   var box=$("kNoteList"),cnt=$("kNoteCount");
+-  cnt.textContent=notes.length+" كلمة محفوظة";
+-  if(!notes.length){box.innerHTML='<span class="empty">لا توجد كلمات محفوظة بعد. ابحث عن كلمة ثم اضغط «حفظ في الدفتر».</span>';return;}
++  cnt.textContent=notes.length+" كلمة محفوظة / saved";
++  if(!notes.length){box.innerHTML='<span class="empty">لا توجد كلمات محفوظة بعد. ابحث عن كلمة ثم اضغط «حفظ في الدفتر». / No saved words yet.</span>';return;}
+   var h='<ul class="notelist">';
+   for(var i=0;i<notes.length;i++){
+     var n=notes[i];
+-    h+='<li><span><span class="w">'+esc(n.ar)+'</span> <span class="en">'+esc(n.en)+'</span></span>'+
+-      '<button type="button" class="button sec mini" id="kDel'+i+'" data-act="del" data-i="'+i+'">حذف</button></li>';
++    h+='<li><span><span class="w" dir="auto">'+esc(n.ar)+'</span> <span class="en" dir="ltr">'+esc(n.en)+'</span>'+(n.pos?' <span class="pos">'+esc(n.pos)+'</span>':'')+'</span>'+
++      '<button type="button" class="button sec mini" id="kDel'+i+'" data-act="del" data-i="'+i+'">حذف / Remove</button></li>';
+   }
+   box.innerHTML=h+'</ul>';
+ }
+ function addNote(obj){
+-  for(var i=0;i<notes.length;i++){if(notes[i].ar===obj.ar&&notes[i].en===obj.en){return false;}}
+-  notes.push({ar:obj.ar,en:obj.en,pos:obj.pos||""});
+-  persistNotes(notes);renderNotes();return true;
++  var n=sanitizeNote(obj);
++  if(!n){setStatus($("kNoteStatus"),"تعذّر حفظ هذه الكلمة. / Could not save this word.","err");return false;}
++  for(var i=0;i<notes.length;i++){if(notes[i].ar===n.ar&&notes[i].en===n.en){setStatus($("kNoteStatus"),"هذه الكلمة موجودة بالفعل في الدفتر. / Already in notebook.","warn");return false;}}
++  notes.push(n);
++  if(persistNotes(notes)){renderNotes();setStatus($("kNoteStatus"),"تم حفظ الكلمة في الدفتر. / Saved to notebook.","ok");return true;}
++  notes.pop();
++  return false;
+ }
+ function closestAct(el){
+   while(el&&el!==document){
+@@ -193,43 +287,57 @@
+   }
+   return null;
+ }
++
+ $("kSearchBtn").addEventListener("click",function(){runSearch($("kSearch"),$("kResult"));});
+-$("kSearch").addEventListener("keydown",function(e){if(e.key==="Enter"){runSearch($("kSearch"),$("kResult"));}});
+-$("kSearchClear").addEventListener("click",function(){$("kSearch").value="";$("kResult").innerHTML="لم تبدأ البحث بعد.";$("kSearch").focus();});
++$("kSearch").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runSearch($("kSearch"),$("kResult"));}});
++$("kSearchClear").addEventListener("click",function(){$("kSearch").value="";$("kResult").innerHTML="لم تبدأ البحث بعد. / No search yet.";$("kSearch").focus();});
+ 
+ $("kTextBtn").addEventListener("click",function(){
+-  var ta=$("kText"),out=$("kTextResult"),v=ta.value;
++  var ta=$("kText"),out=$("kTextResult"),v=String(ta.value||"");
++  if(v.length>20000){v=v.slice(0,20000); ta.value=v;}
+   var a=ta.selectionStart,b=ta.selectionEnd;
+-  if(a==null||a===b){
+-    var w=(v.trim().split(/\s+/)[0])||"";
+-    if(!w){out.innerHTML='<span class="empty">الصق نصًا ثم حدد كلمة.</span>';return;}
+-    var r0=search(w);
+-    out.innerHTML=r0.length?('<span class="empty">لم تحدد كلمة؛ بحثنا عن أول كلمة في النص.</span>'+resultsHTML(r0,w)):'<span class="err">لم تحدد كلمة، وأول كلمة في النص ليست في القاموس.</span>';
+-    return;
++  var word="";
++  if(a!=null&&b!=null&&a!==b){
++    word=cleanWord(v.slice(a,b),80);
++  } else {
++    var m=v.match(/[A-Za-z\u0600-\u06FF][A-Za-z\u0600-\u06FF'\-]*/);
++    word=m?cleanWord(m[0],80):"";
+   }
+-  var word=v.slice(a,b).trim();
+-  if(!word){out.innerHTML='<span class="empty">التحديد فارغ.</span>';return;}
++  if(!word){out.innerHTML='<span class="empty">الصق نصًا ثم حدّد كلمة، أو اكتب نصًا يحتوي كلمة. / Paste text and select a word.</span>';return;}
+   var r=search(word);
+-  if(!r.length){out.innerHTML='<span class="err">الكلمة «'+esc(word)+'» غير موجودة في القاموس المحلي.</span>';return;}
+-  out.innerHTML='<span class="empty">الكلمة المحددة: «'+esc(word)+'»</span>'+resultsHTML(r,word);
++  if(!r.length){out.innerHTML='<span class="err">لا توجد نتائج لـ «'+esc(word)+'» في القاموس المحلي. / No local match.</span>';return;}
++  var prefix=(a!=null&&a!==b)?'<span class="empty">الكلمة المحددة / Selected: «'+esc(word)+'»</span>':'<span class="empty">لم يكن هناك تحديد؛ تم استخدام أول كلمة صالحة: «'+esc(word)+'»</span>';
++  out.innerHTML=prefix+resultsHTML(r,word,r.length);
+ });
+-$("kTextClear").addEventListener("click",function(){$("kText").value="";$("kTextResult").innerHTML="لم يتم تحديد كلمة بعد.";});
++$("kTextClear").addEventListener("click",function(){$("kText").value="";$("kTextResult").innerHTML="لم يتم تحديد كلمة بعد. / No word selected.";});
+ 
+ $("kNoteClear").addEventListener("click",function(){
+-  if(!notes.length)return;
+-  var ok=true; try{ok=confirm("هل تريد حذف جميع الكلمات المحفوظة؟");}catch(e){ok=true;}
+-  if(ok){notes=[];persistNotes(notes);renderNotes();}
++  if(!notes.length){setStatus($("kNoteStatus"),"الدفتر فارغ بالفعل. / Notebook is already empty.","warn");return;}
++  var ok=true; try{ok=confirm("هل تريد حذف جميع الكلمات المحفوظة؟ / Delete all saved words?");}catch(e){ok=true;}
++  if(ok){notes=[];persistNotes(notes);renderNotes();setStatus($("kNoteStatus"),"تم حذف كلمات الدفتر من هذا المتصفح. / Notebook cleared.","ok");}
++});
++$("kNoteExport").addEventListener("click",function(){
++  if(!notes.length){setStatus($("kNoteStatus"),"لا توجد كلمات لتصديرها. / Nothing to export.","warn");return;}
++  var payload={app:"WordPair-notebook",version:1,exportedAt:new Date().toISOString(),count:notes.length,items:notes};
++  downloadText("wordpair-notebook.json", JSON.stringify(payload,null,2), "application/json;charset=utf-8");
++  setStatus($("kNoteStatus"),"تم تنزيل ملف الدفتر JSON. / Notebook JSON downloaded.","ok");
++});
++$("kNoteCopy").addEventListener("click",function(){
++  if(!notes.length){setStatus($("kNoteStatus"),"لا توجد كلمات لنسخها. / Nothing to copy.","warn");return;}
++  var lines=["WordPair notebook ("+notes.length+")"];
++  for(var i=0;i<notes.length;i++){lines.push("- "+notes[i].ar+" = "+notes[i].en+(notes[i].pos?" ["+notes[i].pos+"]":""));}
++  copyText(lines.join("\n"), function(){setStatus($("kNoteStatus"),"تم نسخ ملخص الدفتر. / Summary copied.","ok");}, function(){setStatus($("kNoteStatus"),"تعذّر النسخ تلقائيًا. / Copy failed.","err");});
+ });
+ 
+ document.querySelector(".app").addEventListener("click",function(ev){
+   var b=closestAct(ev.target); if(!b)return;
+   var act=b.getAttribute("data-act");
+   if(act==="save"){
+-    addNote({ar:b.getAttribute("data-ar"),en:b.getAttribute("data-en"),pos:b.getAttribute("data-pos")});
+-    b.textContent="تم الحفظ";b.disabled=true;
++    var ok=addNote({ar:b.getAttribute("data-ar"),en:b.getAttribute("data-en"),pos:b.getAttribute("data-pos")});
++    if(ok){b.textContent="تم الحفظ / Saved";b.disabled=true;}
+   }else if(act==="del"){
+     var i=parseInt(b.getAttribute("data-i"),10);
+-    if(i>=0&&i<notes.length){notes.splice(i,1);persistNotes(notes);renderNotes();}
++    if(i>=0&&i<notes.length){notes.splice(i,1);persistNotes(notes);renderNotes();setStatus($("kNoteStatus"),"تم حذف الكلمة. / Removed.","ok");}
+   }
+ });
+ 
+@@ -251,7 +359,7 @@
+           if(nx==="n"){s+="\n";j+=2;continue;}
+           if(nx==="r"){j+=2;continue;}
+           if(nx==="t"){s+=" ";j+=2;continue;}
+-          if(nx==="\n"){j+=2;continue;}
++          if(nx==="\n"||nx==="\r"){j+=2;continue;}
+           if(nx>="0"&&nx<="7"){oc="";k=j+1;while(k<n&&oc.length<3&&c[k]>="0"&&c[k]<="7"){oc+=c[k];k++;}s+=String.fromCharCode(parseInt(oc,8));j=k;continue;}
+           s+=(nx||"");j+=2;continue;
+         }
+@@ -284,14 +392,14 @@
+     try{
+       var ds=new DecompressionStream(fmt);
+       var st=new Blob([bytes]).stream().pipeThrough(ds);
+-      return new Response(st).arrayBuffer().then(function(ab){return new Uint8Array(ab);});
++      return new Response(st).arrayBuffer().then(function(ab){return new Uint8Array(ab);}).catch(function(){return null;});
+     }catch(e){return Promise.resolve(null);}
+   }
+   return attempt("deflate").then(function(r){return r||attempt("deflate-raw");});
+ }
+ function pdfToText(buf){
+   var bytes=new Uint8Array(buf),bin=bin2str(bytes),chunks=[],idx=0,guard=0;
+-  while(guard++<5000){
++  while(guard++<8000){
+     var s=bin.indexOf("stream",idx);
+     if(s<0)break;
+     var ds=s+6;
+@@ -304,19 +412,23 @@
+     chunks.push({data:bytes.subarray(ds,e),flat:/FlateDecode/.test(dict),img:/\/Image/.test(dict)||/\/FontFile/.test(dict)});
+     idx=e+9;
+   }
+-  var parts=[];
++  var parts=[],total=0,MAX_CHARS=300000;
+   function push(data){
++    if(total>=MAX_CHARS) return;
+     var text=decodeContent(bin2str(data));
+     var letters=(text.match(/[A-Za-z\u0600-\u06FF]/g)||[]).length;
+-    if(letters>=3)parts.push(text);
++    if(letters>=3){
++      if(total+text.length>MAX_CHARS) text=text.slice(0,MAX_CHARS-total);
++      parts.push(text); total+=text.length;
++    }
+   }
+   var i=0;
+   function next(){
+-    if(i>=chunks.length)return Promise.resolve(parts.join("\n"));
++    if(i>=chunks.length||total>=MAX_CHARS)return Promise.resolve(parts.join("\n"));
+     var c=chunks[i++];
+-    if(c.img)return next();
++    if(c.img||!c.data||c.data.length===0)return next();
+     if(c.flat){
+-      return inflate(c.data).then(function(inf){if(inf)push(inf);return next();});
++      return inflate(c.data).then(function(inf){if(inf)push(inf);return next();}).catch(function(){return next();});
+     }
+     push(c.data);
+     return Promise.resolve().then(next);
+@@ -335,37 +447,71 @@
+       snips.push((a>0?"…":"")+esc(text.slice(a,p))+"<mark>"+esc(text.slice(p,p+q.length))+"</mark>"+esc(text.slice(p+q.length,b))+(b<text.length?"…":""));
+     }
+     i=p+q.length;
++    if(i===p) i++;
+   }
+   return {count:count,snips:snips};
+ }
++function resetPdfState(){
++  window.__kPdfText=""; window.__kPdfName=""; window.__kPdfLast=null;
++}
++resetPdfState();
++
+ $("kPdf").addEventListener("change",function(){
+   var f=this.files&&this.files[0];
+-  if(!f){$("kPdfStatus").innerHTML='<span class="empty">لم يتم اختيار ملف.</span>';return;}
+-  var name=f.name;
+-  $("kPdfStatus").innerHTML='جارٍ قراءة الملف واستخراج النص...';
++  resetPdfState();
++  if(!f){$("kPdfStatus").innerHTML='<span class="empty">لم يتم اختيار ملف. / No file selected.</span>'; $("kPdfResult").innerHTML=""; return;}
++  var name=String(f.name||"file.pdf");
++  var isPdf=/\.pdf$/i.test(name) || f.type==="application/pdf";
++  if(!isPdf){$("kPdfStatus").innerHTML='<span class="err">الرجاء اختيار ملف PDF صالح. / Please choose a valid PDF file.</span>'; this.value=""; return;}
++  if(f.size>15*1024*1024){$("kPdfStatus").innerHTML='<span class="err">الملف كبير جدًا (الحد 15MB). جرّب ملفًا أصغر. / File is too large (15MB limit).</span>'; this.value=""; return;}
++  $("kPdfStatus").innerHTML='جارٍ قراءة الملف واستخراج النص... / Reading PDF...';
+   $("kPdfResult").innerHTML="";
+   f.arrayBuffer().then(function(buf){return pdfToText(buf);}).then(function(txt){
+-    var chars=txt.replace(/\s+/g," ").trim().length;
++    var safe=String(txt||"");
++    var chars=safe.replace(/\s+/g," ").trim().length;
++    window.__kPdfText=safe;
++    window.__kPdfName=name;
+     if(chars<20){
+-      $("kPdfStatus").innerHTML='<span class="err">تعذّر استخراج نص من «'+esc(name)+'». قد يكون ملفًا مصوّرًا (ممسوحًا ضوئيًا).</span>';
++      $("kPdfStatus").innerHTML='<span class="err">تعذّر استخراج نص كافٍ من «'+esc(name)+'». قد يكون ملفًا مصوّرًا (ممسوحًا ضوئيًا) أو محميًا. / Could not extract enough text.</span>';
+     }else{
+-      $("kPdfStatus").innerHTML='تم فتح: '+esc(name)+' — عدد الأحرف المستخرجة: '+chars;
+-      $("kPdfResult").innerHTML='<span class="empty">اكتب كلمة ثم اضغط «ابحث في نص الملف».</span>';
++      $("kPdfStatus").innerHTML='<span class="status-ok">تم فتح: '+esc(name)+' — الأحرف المستخرجة: '+chars+' / Extracted chars.</span>';
++      $("kPdfResult").innerHTML='<span class="empty">اكتب كلمة ثم اضغط «ابحث في نص الملف». / Enter a word to search.</span>';
+     }
+-    window.__kPdfText=txt||"";
+-  }).catch(function(){$("kPdfStatus").innerHTML='<span class="err">تعذّر قراءة الملف.</span>';});
++  }).catch(function(){$("kPdfStatus").innerHTML='<span class="err">تعذّر قراءة الملف. تأكد أنه PDF غير تالف. / Failed to read file.</span>';});
+ });
++
+ $("kPdfBtn").addEventListener("click",function(){
+   var txt=window.__kPdfText||"";
+-  if(!txt){$("kPdfResult").innerHTML='<span class="err">افتح ملف PDF أولًا.</span>';return;}
+-  var q=$("kPdfQuery").value.trim();
+-  if(!q){$("kPdfResult").innerHTML='<span class="empty">اكتب كلمة للبحث داخل الملف.</span>';return;}
++  if(!txt||txt.replace(/\s+/g,"").length<1){$("kPdfResult").innerHTML='<span class="err">افتح ملف PDF يحتوي نصًا أولًا. / Open a PDF with extractable text first.</span>';return;}
++  var q=cleanWord($("kPdfQuery").value,120);
++  $("kPdfQuery").value=q;
++  if(!q){$("kPdfResult").innerHTML='<span class="empty">اكتب كلمة للبحث داخل الملف. / Enter a search word.</span>';return;}
+   var res=highlight(txt,q);
+-  if(!res.count){$("kPdfResult").innerHTML='<span class="err">لم يتم العثور على «'+esc(q)+'» داخل نص الملف.</span>';return;}
+-  var h='<div class="big">'+res.count+'</div><div class="empty">مرة وردت فيها «'+esc(q)+'»</div>';
+-  for(var i=0;i<res.snips.length;i++){h+='<div class="snippet">'+res.snips[i]+'</div>';}
++  window.__kPdfLast={file:window.__kPdfName||"",query:q,count:res.count,snippets:res.snips.slice(0,30).map(function(s){return s.replace(/<[^>]+>/g,"");}),searchedAt:new Date().toISOString()};
++  if(!res.count){$("kPdfResult").innerHTML='<span class="err">لم يتم العثور على «'+esc(q)+'» داخل نص الملف. / Not found.</span>';return;}
++  var h='<div class="big">'+res.count+'</div><div class="empty">مرة وردت فيها «'+esc(q)+'» / occurrences</div>';
++  for(var i=0;i<res.snips.length;i++){h+='<div class="snippet" dir="auto">'+res.snips[i]+'</div>';}
+   $("kPdfResult").innerHTML=h;
+ });
++
++$("kPdfClear").addEventListener("click",function(){
++  resetPdfState();
++  $("kPdf").value="";
++  $("kPdfQuery").value="";
++  $("kPdfStatus").innerHTML='<span class="empty">لم يتم اختيار ملف بعد. / No file selected.</span>';
++  $("kPdfResult").innerHTML='سيظهر هنا عدد مرات ورود الكلمة ومواضعها.';
++});
++$("kPdfExport").addEventListener("click",function(){
++  if(!window.__kPdfLast){$("kPdfResult").innerHTML='<span class="empty">نفّذ بحثًا داخل ملف PDF أولًا ثم صدّر النتيجة. / Run a PDF search first.</span>';return;}
++  downloadText("wordpair-pdf-search.json", JSON.stringify(window.__kPdfLast,null,2), "application/json;charset=utf-8");
++});
++$("kPdfCopy").addEventListener("click",function(){
++  var r=window.__kPdfLast;
++  if(!r){$("kPdfResult").innerHTML='<span class="empty">لا توجد نتيجة لنسخها. / No result to copy.</span>';return;}
++  var text="WordPair PDF search\nFile: "+(r.file||"-")+"\nQuery: "+r.query+"\nCount: "+r.count+"\nTime: "+r.searchedAt;
++  copyText(text,function(){ $("kPdfStatus").innerHTML='<span class="status-ok">تم نسخ ملخص نتيجة البحث. / Summary copied.</span>'; }, function(){ $("kPdfStatus").innerHTML='<span class="err">تعذّر النسخ. / Copy failed.</span>'; });
++});
++
+ renderNotes();
+ })();
+ </script>

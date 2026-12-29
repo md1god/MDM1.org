@@ -1,7 +1,7 @@
-- بحثت عالميًا عن طلبات مدفوعة حديثة (خلال 14 يومًا) لمطوّر ويب مستقل، وأضفت 5 طلبات مفتوحة جديدة في أعلى `docs/shift/opportunities.md`: طلبان باليابانية على Coconala و3 بالإنجليزية على PeoplePerHour، مع طريقة التقديم والحساب/التحقق ومسودة عرض تبدأ من US$49.
-- تجنّبت التكرار: استبعدت `https://www.99freelas.com.br/project/sistema-web-para-ordens-de-servico-e-estoque-de-assistencia-tecnica-807059` لأنه مدرج أصلًا، واستبعدت `https://github.com/akash-network/website/issues/1498` لأنه مقترح مقدّم من مستقل لا طلب توظيف من المالك.
-- لم أتمكن من قراءة Reddit: `https://www.reddit.com/r/forhire/new.json` و`https://old.reddit.com/r/forhire/new.json?limit=25` أعادا `403`، و`https://r.jina.ai/https://www.reddit.com/r/forhire/new.json` أعاد `403: Forbidden`، و`https://api.pullpush.io/reddit/search/submission/?subreddit=forhire&size=25&sort=desc` انتهى بـ `Request timed out`.
-- لم أتمكن من قراءة `https://freebeen.com/` (`Request timed out`)، ولم تعرض `https://www.workana.com/jobs?category=web-development&sort=recent` قائمة وظائف، كما أعاد `https://www.freelancer.com/projects/website-development/` صفحة غير قابلة للاستخدام.
-- استبعدت `https://www.99freelas.com.br/project/cobranca-automatica-e-aviso-de-manutencao-preventiva-no-whatsapp-807769` لأنه خاص (يتطلب دعوة وتسجيل دخول)، و`https://www.99freelas.com.br/project/implementacao-tecnica-de-integracao-com-r7-em-portal-wordpress-807799` لأنه حصري قبل الساعة 21h18m، وطلب `tunisiefreelance.tn` الفرنسي لأنه يتطلب `15 units` للتقديم.
-- أظهر فحص HN Algolia `38` نتيجة حديثة دون أي عرض توظيف مؤهل، وأظهر بحث GitHub عن `bounty` إما مجمّعات أو مقترحات مستقلين لا طلبات مباشرة قابلة للتقديم دون موافقة المنصة.
-- لم أرسل أي رسالة أو عرض لأحد، ولم أشغّل أوامر صدفة، واكتفيت بتعديل الملفين المحددين فقط.
+- حسّنت تطبيق WordPair (`apps/offline-bilingual-word-dictionary.html`) للوضوح والجوال: تسميات عربي/English، تخطيط متجاوب، ورسائل حالة أوضح.
+- أضفت تحقق إدخال (تنظيف/حدود طول) وتحسينات أمان بسيطة للهروب من النص وعرض النتائج.
+- حافظت على صيغة التخزين كما هي (`md_dict_notebook_v1`، عناصر `{ar,en,pos}`) مع تعقيم عند القراءة فقط.
+- أضفت تصدير نتائج المستخدم: تنزيل دفتر الملاحظات JSON، نسخ ملخص الدفتر، تصدير نتيجة بحث PDF JSON، ونسخ ملخص PDF.
+- حسّنت PDF محليًا: فحص نوع/حجم (15MB)، زر إزالة ملف، حد استخراج، ورسائل للملفات المصورة/غير القابلة للاستخراج.
+- لم أستطع التحقق عمليًا من عمل النسخ/التنزيل/استخراج PDF على متصفحات وأجهزة حقيقية (لم أشغّل أوامر).
+- ينقص: القاموس مضمّن محدود وليس شاملاً، ولا يوجد OCR لملفات PDF المصورة.
