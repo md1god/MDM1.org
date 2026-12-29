@@ -1,15 +1,15 @@
 {
-  "name": "نيون أركيد",
-  "bgDark": "#0b0c14",
-  "bgCard": "#171826",
-  "pink": "#ff2d78",
-  "cyan": "#00d4ff",
-  "yellow": "#ffcc00",
-  "purple": "#8b5cf6",
-  "green": "#2bd67b",
-  "radius": "10px",
-  "font": "'Tajawal', system-ui, sans-serif",
-  "periodIndex": 24,
+  "name": "غروب صحراوي",
+  "bgDark": "#160f0a",
+  "bgCard": "#241a12",
+  "pink": "#ff6b35",
+  "cyan": "#ffb238",
+  "yellow": "#ffe15d",
+  "purple": "#c1440e",
+  "green": "#f7c548",
+  "radius": "18px",
+  "font": "'Cairo', system-ui, sans-serif",
+  "periodIndex": 25,
   "periodDays": 14,
-  "updatedAt": "2026-12-15T22:40:55.887Z"
+  "updatedAt": "2026-12-29T10:28:28.816Z"
 }
