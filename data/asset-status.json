@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T14:46:27Z",
+  "generated_at": "2026-12-29T23:17:09Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 3,
-      "pushed_at": "2026-12-29T13:42:24Z",
+      "pushed_at": "2026-12-29T22:33:53Z",
       "runs": [
         {
           "name": "MDM1 Office — scheduled worker recovery",
           "status": "completed",
           "conclusion": "skipped",
-          "created_at": "2026-12-29T13:42:30Z"
+          "created_at": "2026-12-29T23:16:15Z"
         },
         {
-          "name": "Push on main",
+          "name": "MDM1 Office — Task queue runner (15-minute schedule, fail-closed)",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T13:42:26Z"
+          "created_at": "2026-12-29T23:16:04Z"
         },
         {
-          "name": "🚀 Deploy to GitHub Pages",
+          "name": "MDM1 Office — Task queue runner (15-minute schedule, fail-closed)",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T13:42:26Z"
+          "created_at": "2026-12-29T22:52:19Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-29T11:18:54Z",
+      "pushed_at": "2026-12-29T18:58:30Z",
       "runs": [
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T14:03:28Z"
+          "created_at": "2026-12-29T22:53:45Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T14:02:58Z"
+          "created_at": "2026-12-29T22:53:21Z"
         },
         {
-          "name": "REA Scout (paid-product study, private Telegram report)",
+          "name": "Auto merge ready pull requests",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T13:24:06Z"
+          "created_at": "2026-12-29T22:51:17Z"
         }
       ]
     },
@@ -67,27 +67,47 @@
       "pushed_at": "2026-12-29T10:08:11Z",
       "runs": [
         {
-          "name": "Rotate Games Page Theme",
-          "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-29T10:07:55Z"
-        },
-        {
           "name": "Watchdog",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-28T18:51:35Z"
+          "created_at": "2026-12-29T16:23:38Z"
         },
         {
           "name": "Content Check",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-28T18:49:40Z"
+          "created_at": "2026-12-29T16:21:11Z"
+        },
+        {
+          "name": "Rotate Games Page Theme",
+          "status": "completed",
+          "conclusion": "success",
+          "created_at": "2026-12-29T10:07:55Z"
         }
       ]
     }
   ],
   "worker_runs": [
+    {
+      "id": 52631039110,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule",
+      "created_at": "2026-12-29T22:50:24Z",
+      "updated_at": "2026-12-29T22:50:49Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/52631039110"
+    },
+    {
+      "id": 52576420507,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule",
+      "created_at": "2026-12-29T17:36:00Z",
+      "updated_at": "2026-12-29T17:36:35Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/52576420507"
+    },
     {
       "id": 52496099464,
       "name": "MDM1 Office — AI task worker (15-minute schedule)",
@@ -1067,30 +1087,20 @@
       "created_at": "2026-12-21T19:40:38Z",
       "updated_at": "2026-12-21T19:41:02Z",
       "html_url": "https://github.com/md1god/MDM1.org/actions/runs/50882997250"
-    },
-    {
-      "id": 50880933430,
-      "name": "MDM1 Office — AI task worker (15-minute schedule)",
-      "status": "completed",
-      "conclusion": "success",
-      "event": "workflow_dispatch",
-      "created_at": "2026-12-21T19:29:37Z",
-      "updated_at": "2026-12-21T19:30:38Z",
-      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/50880933430"
-    },
-    {
-      "id": 50878957714,
-      "name": "MDM1 Office — AI task worker (15-minute schedule)",
-      "status": "completed",
-      "conclusion": "success",
-      "event": "push",
-      "created_at": "2026-12-21T19:18:55Z",
-      "updated_at": "2026-12-21T19:19:35Z",
-      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/50878957714"
     }
   ],
   "worker_runs_error": "",
   "doctor_runs": [
+    {
+      "id": 52621050497,
+      "name": "🛡️ Auto-fix alerts and failures",
+      "status": "completed",
+      "conclusion": "failure",
+      "event": "schedule",
+      "created_at": "2026-12-29T21:48:49Z",
+      "updated_at": "2026-12-29T21:55:33Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/52621050497"
+    },
     {
       "id": 52504526540,
       "name": "🛡️ Auto-fix alerts and failures",
@@ -1280,16 +1290,6 @@
       "created_at": "2026-12-25T10:20:37Z",
       "updated_at": "2026-12-25T10:29:36Z",
       "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51769586637"
-    },
-    {
-      "id": 51741600696,
-      "name": "🛡️ Auto-fix alerts and failures",
-      "status": "completed",
-      "conclusion": "success",
-      "event": "workflow_dispatch",
-      "created_at": "2026-12-25T06:43:01Z",
-      "updated_at": "2026-12-25T06:45:27Z",
-      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/51741600696"
     }
   ],
   "doctor_runs_error": "",
