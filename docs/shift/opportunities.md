@@ -1,4 +1,39 @@
-## 1. 2026-12-28 — Programador web para soporte continuo, maquetación y mantenimiento
+## 1. 2026-12-29 — WordPress Site Migration and Enhancement
+- الرابط: https://www.freelancer.com/projects/google-website-optimizer/WordPress-Site-Migration-Enhancement
+- الميزانية: ₹12,500-37,500 INR (Fixed price, Paid on delivery).
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع عرض سعر وخطة ترحيل/تحسين السرعة والأمان.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب (قد تطلب المنصة تحقق حساب عام للسحب لاحقًا).
+- مسودة العرض (English): «Hi! I can enhance your WordPress site for speed, security, and mobile responsiveness, then migrate files, database, domain/DNS, and email accounts to the new host with a tested cutover and backup. My services start at $49 (https://mdm1.org/services/); I’ll confirm a fixed quote and migration checklist in my bid.»
+
+## 2. 2026-12-28 — WordPress ASP.NET Sync and SEO
+- الرابط: https://www.freelancer.com/projects/seo/WordPress-ASP-NET-Sync-SEO
+- الميزانية: $2-8 USD / hour.
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع شرح نهج المزامنة (WordPress plugin + ASP.NET API + WP-Cron) وخطة SEO.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build the small WordPress PHP plugin and C# ASP.NET API sync you need, with duplicate prevention, error logging, WP-Cron scheduling, plus SEO/meta/heading fixes for the five pages and minor performance cleanup. My services start at $49 (https://mdm1.org/services/); I can start after reviewing your current API/data fields.»
+
+## 3. 2026-12-28 — Update WordPress Home Page Copy
+- الرابط: https://www.freelancer.com/projects/content-writing/Update-WordPress-Home-Page-Copy
+- الميزانية: $2-8 USD / hour.
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع تأكيد القدرة على تعديل النص فقط دون تغيير التصميم.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can update your WordPress home page copy accurately while keeping the existing layout, design, and functionality intact, then verify the revised text displays correctly on desktop and mobile. My services start at $49 (https://mdm1.org/services/); send the final text and I can complete this quickly.»
+
+## 4. 2026-12-29 — Automate ProZ Translation Job Outreach
+- الرابط: https://www.freelancer.com/projects/automation/Automate-ProZ-Translation-Job-Outreach
+- الميزانية: $10-30 USD (Fixed price).
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer؛ الطلب يطلب شرح الخطوات/التكاليف وبدء الرسالة بـ `kjm`.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية في صفحة الطلب.
+- مسودة العرض (English): «kjm Hi! I can set up a small automation that monitors matching ProZ job posts, routes email-vs-website outreach safely, and gives you a clear start/stop (pause/resume) control with logging to avoid duplicates. My services start at $49 (https://mdm1.org/services/); I’ll outline the exact steps, any optional hosting/email costs, and deliver a tested script.»
+
+## 5. 2026-12-28 — Otimizacao e Correcao de Erro 503 em Website Wordpress
+- الرابط: https://www.workana.com/job/otimizacao-e-correcao-de-erro-503-em-website-wordpress
+- الميزانية: غير معروضة (Workana؛ نطاق أقل من USD 50 حسب القائمة الظاهرة).
+- طريقة التقديم: `Send your proposal now` في صفحة المشروع على Workana مع تشخيص سبب خطأ 503 وخطة الإصلاح/التحسين.
+- الحساب/التحقق: يتطلب تسجيل دخول أو حساب Workana مجاني؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso diagnosticar e corrigir o Erro 503 no seu WordPress (plugins/tema conflitantes, limites de recursos do servidor, PHP/logs e banco), aplicar otimizações de desempenho e estabilidade e entregar um breve relatório do que foi feito. Meus serviços começam em US$ 49 (https://mdm1.org/services/); envio proposta com prazo e valor fechado após uma verificação rápida.»
+
+## 6. 2026-12-28 — Programador web para soporte continuo, maquetación y mantenimiento
 - الرابط: https://www.workana.com/job/programador-web-para-soporte-continuo-maquetacion-y-mantenimiento
 - الميزانية: غير معروضة (نُشر 2026-12-28؛ نطاق متوسط؛ دعم وصيانة مستمرة).
 - طريقة التقديم: زر `Send your proposal now` في صفحة المشروع على Workana مع ذكر التوفر والأمثلة والمدة/السعر لكل مهمة.
