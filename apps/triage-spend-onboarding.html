@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إدارة طلبات تقنية المعلومات ومراجعة الاشتراكات للفرق الصغيرة | MDM1</title>
+<meta name="description" content="تطبيق ويب يساعد الفرق الصغيرة على تصنيف طلبات الدعم، حساب تكاليف الاشتراكات، وإدارة قائمة التحقق للموظفين الجدد بسهولة من المتصفح.">
+<link rel="canonical" href="https://mdm1.org/apps/triage-spend-onboarding.html">
+<meta property="og:title" content="إدارة طلبات تقنية المعلومات ومراجعة الاشتراكات للفرق الصغيرة">
+<meta property="og:description" content="تطبيق ويب يساعد الفرق الصغيرة على تصنيف طلبات الدعم، حساب تكاليف الاشتراكات، وإدارة قائمة التحقق للموظفين الجدد بسهولة من المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/triage-spend-onboarding.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  max-width: 800px;  
+  margin: 0 auto;  
+  padding: 1rem;  
+  font-family: sans-serif;  
+}  
+.app .card {  
+  background: var(--dark);  
+  border: 1px solid var(--gold-dim);  
+  padding: 1rem;  
+  margin-bottom: 1.5rem;  
+  border-radius: 4px;  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  align-items: center;  
+  margin-bottom: 0.5rem;  
+}  
+.app .row label {  
+  flex: 1 0 120px;  
+  margin-right: 0.5rem;  
+}  
+.app .row .input {  
+  flex: 2 0 200px;  
+}  
+.app .out {  
+  margin-top: 0.5rem;  
+  padding: 0.5rem;  
+  background: var(--light);  
+  color: var(--dark);  
+  border-radius: 3px;  
+  min-height: 2rem;  
+}  
+.app .big {  
+  width: 100%;  
+  height: 1.5rem;  
+}  
+.app ul {  
+  list-style: none;  
+  padding: 0;  
+}  
+.app ul li {  
+  display: flex;  
+  align-items: center;  
+  margin-bottom: 0.25rem;  
+}  
+.app ul li input[type="checkbox"] {  
+  margin-left: 0.5rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CrewOps", "url": "https://mdm1.org/apps/triage-spend-onboarding.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني تصنيف طلب الدعم بسرعة؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر نوع الطلب والأولوية ثم اضغط \"اقتراح خطوات\" للحصول على إرشادات معالجة مبدئية."}}, {"@type": "Question", "name": "ماذا يحدث إذا أدخلت عدد مقاعد أكبر من المستخدمة؟", "acceptedAnswer": {"@type": "Answer", "text": "سيظهر لك عدد المقاعد غير المستغلة لتقييم إمكانية إلغاء الاشتراكات غير الضرورية."}}, {"@type": "Question", "name": "هل يمكنني تعديل بنود قائمة التحقق بعد إضافتها؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك وضع علامة على كل بند لإظهار التقدم؛ لإزالة بند يجب حذف النص من القائمة وإعادة الإضافة."}}, {"@type": "Question", "name": "كيف يمكنني حفظ بيانات الاشتراكات ومشاركتها مع زملائي؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تصدير البيانات\" للحصول على ملف JSON، ويمكن للزملاء استيراده عبر حقل الاستيراد."}}, {"@type": "Question", "name": "هل يدعم التطبيق الطباعة لتوثيق قائمة التحقق؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر \"طباعة القائمة\" يفتح نافذة الطباعة القياسية للمتصفح."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">CrewOps</h1>
+  <p class="page-sub">تطبيق ويب يساعد الفرق الصغيرة على تصنيف طلبات الدعم، حساب تكاليف الاشتراكات، وإدارة قائمة التحقق للموظفين الجدد بسهولة من المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">  
+  <p>الإجابة السريعة: يتيح هذا التطبيق للفرق الصغيرة تنظيم طلبات الدعم، مراقبة نفقات البرمجيات، وتوجيه إجراءات استقبال الموظفين الجدد من داخل المتصفح دون الحاجة إلى أدوات خارجية. يتيح لك تصنيف الطلبات بحسب النوع والأولوية، حساب التكلفة الإجمالية للاشتراكات بناءً على عدد المقاعد وتكلفتها الشهرية، وإعداد قائمة تحقق قابلة للتعديل تتضمن جميع الخطوات اللازمة لتجهيز حسابات وأجهزة الموظف الجديد، مع تتبع التقدم وإمكانية طباعة القائمة. كل ذلك يتم عبر واجهة بسيطة تتماشى مع التصميم الداكن والذهب للموقع.</p>  
+  
+  <div class="card">  
+    <h2>تصنيف طلب الدعم</h2>  
+    <div class="row">  
+      <label for="supportType">نوع الطلب</label>  
+      <select id="supportType" class="input">  
+        <option value="hardware">أجهزة</option>  
+        <option value="software">برمجيات</option>  
+        <option value="network">شبكة</option>  
+        <option value="other">أخرى</option>  
+      </select>  
+    </div>  
+    <div class="row">  
+      <label for="supportPriority">الأولوية</label>  
+      <select id="supportPriority" class="input">  
+        <option value="low">منخفضة</option>  
+        <option value="medium">متوسطة</option>  
+        <option value="high">عالية</option>  
+      </select>  
+    </div>  
+    <div class="row">  
+      <label for="supportDesc">وصف المشكلة</label>  
+      <textarea id="supportDesc" class="input" rows="3"></textarea>  
+    </div>  
+    <button id="supportBtn" class="button">اقتراح خطوات</button>  
+    <div id="supportOut" class="out"></div>  
+  </div>  
+  
+  <div class="card divider">  
+    <h2>مراجعة اشتراكات البرمجيات</h2>  
+    <div class="row">  
+      <label for="subTool">اسم الأداة</label>  
+      <input type="text" id="subTool" class="input">  
+    </div>  
+    <div class="row">  
+      <label for="subSeats">عدد المقاعد</label>  
+      <input type="number" id="subSeats" class="input" min="0">  
+    </div>  
+    <div class="row">  
+      <label for="subUsed">المقاعد المستخدمة</label>  
+      <input type="number" id="subUsed" class="input" min="0">  
+    </div>  
+    <div class="row">  
+      <label for="subCost">التكلفة الشهرية (بالعملة)</label>  
+      <input type="number" id="subCost" class="input" min="0" step="0.01">  
+    </div>  
+    <button id="subCalcBtn" class="button">حساب الإجمالي</button>  
+    <div id="subOut" class="out"></div>  
+    <button id="exportBtn" class="button sec">تصدير البيانات</button>  
+    <input type="file" id="importInput" class="input" accept=".json">  
+  </div>  
+  
+  <div class="card divider">  
+    <h2>قائمة تحقق الموظف الجديد</h2>  
+    <div class="row">  
+      <label for="addItemInput">إضافة بند</label>  
+      <input type="text" id="addItemInput" class="input">  
+      <button id="addItemBtn" class="button sec">إضافة</button>  
+    </div>  
+    <ul id="checklistContainer"></ul>  
+    <div class="row">  
+      <label>التقدم</label>  
+      <progress id="checklistProgress" value="0" max="100" class="big"></progress>  
+    </div>  
+    <button id="printBtn" class="button">طباعة القائمة</button>  
+  </div>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني تصنيف طلب الدعم بسرعة؟</h3><p>اختر نوع الطلب والأولوية ثم اضغط &quot;اقتراح خطوات&quot; للحصول على إرشادات معالجة مبدئية.</p><h3>ماذا يحدث إذا أدخلت عدد مقاعد أكبر من المستخدمة؟</h3><p>سيظهر لك عدد المقاعد غير المستغلة لتقييم إمكانية إلغاء الاشتراكات غير الضرورية.</p><h3>هل يمكنني تعديل بنود قائمة التحقق بعد إضافتها؟</h3><p>يمكنك وضع علامة على كل بند لإظهار التقدم؛ لإزالة بند يجب حذف النص من القائمة وإعادة الإضافة.</p><h3>كيف يمكنني حفظ بيانات الاشتراكات ومشاركتها مع زملائي؟</h3><p>استخدم زر &quot;تصدير البيانات&quot; للحصول على ملف JSON، ويمكن للزملاء استيراده عبر حقل الاستيراد.</p><h3>هل يدعم التطبيق الطباعة لتوثيق قائمة التحقق؟</h3><p>نعم، زر &quot;طباعة القائمة&quot; يفتح نافذة الطباعة القياسية للمتصفح.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="coop-bike-dispatch.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة طلبات توصيل الدراجات للتعاونيات</a><span style="opacity:.75"> — تطبيق محلي لإدارة طلبات توصيل الطعام بالدراجات: أضف الطلبات، أسندها للسائقين تلقائيًا أو يدويًا، حسّن…</span></li><li style="margin:.5rem 0"><a href="offline-clinic-suite.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة العيادات والصيدليات الصغيرة</a><span style="opacity:.75"> — نظام متكامل لإدارة العيادات والصيدليات الصغيرة داخل المتصفح: سجلات المرضى والمواعيد والوصفات الطبية وطلبات…</span></li><li style="margin:.5rem 0"><a href="usage-invoice-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة العدّادات والتسعير مع فواتير محلية</a><span style="opacity:.75"> — تطبيق ويب RTL لحساب واستخدام العدّادات مثل التقارير والعملاء واستدعاءات API، إنشاء خطط أسعار، توليد فواتير…</span></li><li style="margin:.5rem 0"><a href="voice-agent-studio.html" style="color:var(--gold-bright);font-weight:700">أداة بناء وكيل مكالمة صوتي بدون كود للمشاريع الصغيرة</a><span style="opacity:.75"> — اصنع وكيل مكالمة ذكي لمشروعك: ارسم مسار المكالمة، اكتب الردود والأسئلة، احجز المواعيد، وإدارة العملاء محلياً…</span></li><li style="margin:.5rem 0"><a href="api-spend-planner.html" style="color:var(--gold-bright);font-weight:700">أداة إدارة ميزانية واجهة برمجة التطبيقات المدفوعة للطلبات…</a><span style="opacity:.75"> — تحكم في رصيدك الافتراضي وحدود الإنفاق اليومية لكل طلب API. أضف معاملات، اختبر JSON، واحصل على سجل فوري…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-29 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+// Support request handling  
+document.getElementById('supportBtn').addEventListener('click', function () {  
+  const type = document.getElementById('supportType').value;  
+  const priority = document.getElementById('supportPriority').value;  
+  const desc = document.getElementById('supportDesc').value.trim();  
+  const out = document.getElementById('supportOut');  
+  out.textContent = '';  
+  const steps = [];  
+  if (type === 'hardware') { steps.push('تحقق من توصيل الجهاز وفحص الطاقة.'); }  
+  else if (type === 'software') { steps.push('تأكد من تثبيت آخر تحديث للبرنامج.'); }  
+  else if (type === 'network') { steps.push('اختبر الاتصال عبر ping وأعد تشغيل الراوتر.'); }  
+  else { steps.push('راجع التفاصيل مع فريق الدعم.'); }  
+  if (priority === 'high') { steps.push('عالج الطلب بأولوية قصوى داخل 4 ساعات.'); }  
+  else if (priority === 'medium') { steps.push('عالج خلال 1 يوم عمل.'); }  
+  else { steps.push('عالج خلال 3 أيام عمل.'); }  
+  const ul = document.createElement('ul');  
+  steps.forEach(function (s) {  
+    const li = document.createElement('li');  
+    li.textContent = s;  
+    ul.appendChild(li);  
+  });  
+  out.appendChild(ul);  
+});  
+  
+// Subscription audit handling  
+document.getElementById('subCalcBtn').addEventListener('click', function () {  
+  const tool = document.getElementById('subTool').value.trim();  
+  const seats = parseInt(document.getElementById('subSeats').value, 10) || 0;  
+  const used = parseInt(document.getElementById('subUsed').value, 10) || 0;  
+  const cost = parseFloat(document.getElementById('subCost').value) || 0;  
+  const out = document.getElementById('subOut');  
+  out.textContent = '';  
+  const total = seats * cost;  
+  const unused = Math.max(seats - used, 0);  
+  const p1 = document.createElement('p');  
+  p1.textContent = `إجمالي التكلفة الشهرية لـ ${tool || 'الأداة'}: ${total.toFixed(2)}`;  
+  const p2 = document.createElement('p');  
+  p2.textContent = `عدد المقاعد غير المستغلة: ${unused}`;  
+  out.appendChild(p1);  
+  out.appendChild(p2);  
+});  
+  
+// Export subscription data  
+document.getElementById('exportBtn').addEventListener('click', function () {  
+  const data = {  
+    tool: document.getElementById('subTool').value,  
+    seats: document.getElementById('subSeats').value,  
+    used: document.getElementById('subUsed').value,  
+    cost: document.getElementById('subCost').value  
+  };  
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });  
+  const url = URL.createObjectURL(blob);  
+  const a = document.createElement('a');  
+  a.href = url;  
+  a.download = 'subscription.json';  
+  a.click();  
+  URL.revokeObjectURL(url);  
+});  
+  
+// Import subscription data  
+document.getElementById('importInput').addEventListener('change', function (e) {  
+  const file = e.target.files[0];  
+  if (!file) return;  
+  const reader = new FileReader();  
+  reader.onload = function (evt) {  
+    try {  
+      const obj = JSON.parse(evt.target.result);  
+      document.getElementById('subTool').value = obj.tool || '';  
+      document.getElementById('subSeats').value = obj.seats || '';  
+      document.getElementById('subUsed').value = obj.used || '';  
+      document.getElementById('subCost').value = obj.cost || '';  
+    } catch (err) {  
+      console.error('Invalid JSON');  
+    }  
+  };  
+  reader.readAsText(file);  
+});  
+  
+// Checklist handling  
+const checklist = [];  
+  
+function renderChecklist() {  
+  const container = document.getElementById('checklistContainer');  
+  container.textContent = '';  
+  checklist.forEach(function (item, idx) {  
+    const li = document.createElement('li');  
+    const cb = document.createElement('input');  
+    cb.type = 'checkbox';  
+    cb.checked = item.done;  
+    cb.addEventListener('change', function () {  
+      checklist[idx].done = cb.checked;  
+      updateProgress();  
+    });  
+    const span = document.createElement('span');  
+    span.textContent = item.text;  
+    li.appendChild(cb);  
+    li.appendChild(span);  
+    container.appendChild(li);  
+  });  
+}  
+  
+function updateProgress() {  
+  const progress = document.getElementById('checklistProgress');  
+  const total = checklist.length;  
+  const done = checklist.filter(i => i.done).length;  
+  const percent = total ? Math.round((done / total) * 100) : 0;  
+  progress.value = percent;  
+  progress.max = 100;  
+}  
+  
+document.getElementById('addItemBtn').addEventListener('click', function () {  
+  const text = document.getElementById('addItemInput').value.trim();  
+  if (!text) return;  
+  checklist.push({ text: text, done: false });  
+  document.getElementById('addItemInput').value = '';  
+  renderChecklist();  
+  updateProgress();  
+});  
+  
+document.getElementById('printBtn').addEventListener('click', function () {  
+  window.print();  
+});  
+  
+// Initial render  
+renderChecklist();  
+updateProgress();
+</script>
+</body>
+</html>
