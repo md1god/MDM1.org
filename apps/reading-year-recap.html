@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ملخّص سجل القراءة السنوي وبطاقة تحدّي القراءة | MDM1</title>
+<meta name="description" content="حوّل ملف سجل القراءة CSV إلى ملخّص سنوي مرئي مع رسوم قابلة للتخصيص، وحدّد هدف تحدّي القراءة وتابع التقدّم ثم صدّر النتيجة كصورة أو صفحة للطباعة.">
+<link rel="canonical" href="https://mdm1.org/apps/reading-year-recap.html">
+<meta property="og:title" content="ملخّص سجل القراءة السنوي وبطاقة تحدّي القراءة">
+<meta property="og:description" content="حوّل ملف سجل القراءة CSV إلى ملخّص سنوي مرئي مع رسوم قابلة للتخصيص، وحدّد هدف تحدّي القراءة وتابع التقدّم ثم صدّر النتيجة كصورة أو صفحة للطباعة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/reading-year-recap.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{display:flex;flex-direction:column;gap:16px;direction:rtl}
+.app .app-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:10px}
+.app .app-stat{background:rgba(255,255,255,0.03);border:1px solid rgba(214,178,94,0.25);border-radius:10px;padding:12px;min-height:92px}
+.app .app-small{font-size:1.1rem;line-height:1.4;word-break:break-word}
+.app .app-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:14px}
+.app .app-chart-box{background:rgba(255,255,255,0.02);border:1px solid rgba(214,178,94,0.2);border-radius:10px;padding:12px}
+.app .app-chart-box h3{margin:0 0 8px 0;color:var(--gold-bright)}
+.app canvas{width:100%;height:auto;display:block;background:rgba(0,0,0,0.18);border-radius:8px;border:1px solid rgba(255,255,255,0.06)}
+.app .app-muted{color:rgba(255,255,255,0.72);margin:8px 0 0 0}
+.app .app-progress-wrap{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.app progress{width:100%;height:20px;accent-color:var(--gold)}
+.app .app-table-wrap{overflow:auto;margin-top:10px}
+.app .app-table{width:100%;border-collapse:collapse;min-width:560px}
+.app .app-table th,.app .app-table td{padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.1);text-align:right;vertical-align:top}
+.app .app-table th{color:var(--gold-bright);font-weight:600}
+.app #loadStatus,.app #exportStatus,.app #progressText{margin-top:10px}
+@media print{body *{visibility:hidden}.app,.app *{visibility:visible}.app{position:absolute;right:0;left:0;top:0}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReadRecap", "url": "https://mdm1.org/apps/reading-year-recap.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما الأعمدة التي يمكن للملف قراءتها؟", "acceptedAnswer": {"@type": "Answer", "text": "يتعرّف التطبيق على أعمدة شائعة مثل العنوان والمؤلف وعدد الصفحات والتقييم والنوع، كما يحاول مطابقة أسماء أعمدة متقاربة عند وجودها."}}, {"@type": "Question", "name": "ماذا يحدث إذا كان الملف يفتقد بعض البيانات؟", "acceptedAnswer": {"@type": "Answer", "text": "يعرض التطبيق ما يمكن حسابه من البيانات المتاحة، ويضع قيمًا افتراضية واضحة للحقول الناقصة حتى يبقى الملخّص قابلًا للقراءة."}}, {"@type": "Question", "name": "هل يمكن تعديل شكل الرسوم؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك اختيار نوع الرسم واللون وعدد العناصر الظاهرة ثم تحديث الرسوم مباشرة من لوحة التخصيص."}}, {"@type": "Question", "name": "كيف أتابع هدف تحدّي القراءة؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل هدف عدد الكتب وعدد الكتب المنجزة يدويًا، وسيُحدِّث التطبيق شريط التقدّم والنص التوضيحي فورًا داخل الصفحة."}}, {"@type": "Question", "name": "كيف أحفظ نتيجتي أو أنقلها؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تصدير الملخّص أو بطاقة التحدّي كصورة، أو استخدام الطباعة لحفظ صفحة جاهزة، أو تصدير البيانات واستيرادها لاحقًا عبر ملف JSON."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ReadRecap</h1>
+  <p class="page-sub">حوّل ملف سجل القراءة CSV إلى ملخّص سنوي مرئي مع رسوم قابلة للتخصيص، وحدّد هدف تحدّي القراءة وتابع التقدّم ثم صدّر النتيجة كصورة أو صفحة للطباعة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p id="introText">إجابة سريعة: ارفع ملف سجل القراءة بصيغة CSV لتحصل فورًا على ملخّص سنوي واضح يضم عدد الكتب والصفحات ومتوسط التقييم وتوزّع المؤلفين والأنواع في مكان واحد. يساعدك هذا التطبيق على فهم عاداتك القرائية عبر بطاقات موجزة ورسوم مرئية يمكنك تخصيصها حسب ذوقك، كما يتيح لك تحديد هدف لتحدّي القراءة للعام القادم ومتابعة التقدّم يدويًا داخل الصفحة متى شئت. وبعد تجهيز الملخّص يمكنك حفظ بطاقة النتيجة كصورة أو تصدير صفحة جاهزة للطباعة والمشاركة، مع إمكانية تصدير بياناتك واستيرادها لاحقًا عبر ملف JSON دون الحاجة إلى أي إعدادات معقدة.</p>
+
+  <div class="card">
+    <h2>١) إدخال بيانات القراءة</h2>
+    <p>ارفع ملف CSV يحتوي أعمدة مثل العنوان، الكاتب، الصفحات، التقييم، النوع. يمكنك أيضًا تحميل بيانات تجريبية للتجربة السريعة.</p>
+    <div class="row">
+      <div>
+        <label for="csvFile">ملف السجل (CSV)</label>
+        <input id="csvFile" type="file" accept=".csv,text/csv,text/plain">
+      </div>
+      <div>
+        <label for="delimiterSelect">الفاصل</label>
+        <select id="delimiterSelect">
+          <option value="auto" selected>اكتشاف تلقائي</option>
+          <option value=",">فاصلة (,)</option>
+          <option value=";">فاصلة منقوطة (;)</option>
+          <option value="tab">علامة جدولة</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <button id="loadSampleBtn" type="button">تحميل بيانات تجريبية</button>
+      <button id="clearDataBtn" type="button" class="sec">مسح البيانات</button>
+    </div>
+    <div id="loadStatus" class="out" aria-live="polite">لم يتم تحميل أي بيانات بعد.</div>
+  </div>
+
+  <div class="card">
+    <h2>٢) الملخّص السنوي</h2>
+    <div class="app-stats">
+      <div class="app-stat">
+        <span class="badge">الكتب</span>
+        <div id="statBooks" class="big">0</div>
+      </div>
+      <div class="app-stat">
+        <span class="badge">الصفحات</span>
+        <div id="statPages" class="big">0</div>
+      </div>
+      <div class="app-stat">
+        <span class="badge">متوسط التقييم</span>
+        <div id="statRating" class="big">0</div>
+      </div>
+      <div class="app-stat">
+        <span class="badge">عدد المؤلفين</span>
+        <div id="statAuthors" class="big">0</div>
+      </div>
+      <div class="app-stat">
+        <span class="badge">النوع الأكثر ظهورًا</span>
+        <div id="statTopGenre" class="big app-small">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٣) الرسوم والتخصيص</h2>
+    <div class="row">
+      <div>
+        <label for="chartTypeSelect">نوع الرسم</label>
+        <select id="chartTypeSelect">
+          <option value="bar" selected>أعمدة</option>
+          <option value="pie">شرائح</option>
+        </select>
+      </div>
+      <div>
+        <label for="chartColorSelect">لون الرسم</label>
+        <select id="chartColorSelect">
+          <option value="gold" selected>ذهبي</option>
+          <option value="teal">أخضر مزرق</option>
+          <option value="rose">وردي</option>
+          <option value="blue">أزرق</option>
+        </select>
+      </div>
+      <div>
+        <label for="chartLimitInput">عدد العناصر المعروضة</label>
+        <input id="chartLimitInput" type="number" min="3" max="12" value="6">
+      </div>
+    </div>
+    <div class="row">
+      <button id="refreshChartsBtn" type="button">تحديث الرسوم</button>
+    </div>
+    <div class="app-charts">
+      <div class="app-chart-box">
+        <h3>توزّع المؤلفين</h3>
+        <canvas id="authorsCanvas" width="520" height="320" aria-label="رسم توزيع المؤلفين" role="img"></canvas>
+        <p id="authorsEmpty" class="app-muted">لا توجد بيانات لعرضها.</p>
+      </div>
+      <div class="app-chart-box">
+        <h3>توزّع الأنواع</h3>
+        <canvas id="genresCanvas" width="520" height="320" aria-label="رسم توزيع الأنواع" role="img"></canvas>
+        <p id="genresEmpty" class="app-muted">لا توجد بيانات لعرضها.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٤) تحدّي القراءة للعام القادم</h2>
+    <p>حدد هدفك وعدّل عدد الكتب المنجزة يدويًا لمتابعة التقدّم داخل الصفحة.</p>
+    <div class="row">
+      <div>
+        <label for="goalInput">هدف عدد الكتب</label>
+        <input id="goalInput" type="number" min="1" value="24">
+      </div>
+      <div>
+        <label for="progressInput">الكتب المنجزة حتى الآن</label>
+        <input id="progressInput" type="number" min="0" value="0">
+      </div>
+      <div>
+        <label for="challengeNameInput">اسم التحدّي (اختياري)</label>
+        <input id="challengeNameInput" type="text" value="تحدّي القراءة القادم">
+      </div>
+    </div>
+    <div class="row">
+      <button id="updateProgressBtn" type="button">تحديث التقدّم</button>
+      <button id="resetProgressBtn" type="button" class="sec">إعادة ضبط التقدّم</button>
+    </div>
+    <div class="app-progress-wrap">
+      <progress id="goalProgress" max="24" value="0"></progress>
+      <div id="progressText" class="out">التقدّم: 0 من 24 كتابًا.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٥) التصدير والمشاركة</h2>
+    <p>يمكنك حفظ الملخّص أو بطاقة التحدّي كصورة، أو فتح نافذة الطباعة لحفظ صفحة جاهزة. كما يمكنك تصدير بياناتك واستيرادها لاحقًا.</p>
+    <div class="row">
+      <button id="exportSummaryBtn" type="button">تصدير الملخّص كصورة</button>
+      <button id="exportCardBtn" type="button">تصدير بطاقة التحدّي كصورة</button>
+      <button id="printBtn" type="button" class="sec">طباعة / حفظ كصفحة</button>
+    </div>
+    <div class="divider"></div>
+    <div class="row">
+      <button id="exportJsonBtn" type="button" class="sec">تصدير البيانات (JSON)</button>
+      <div>
+        <label for="importJsonFile">استيراد ملف JSON</label>
+        <input id="importJsonFile" type="file" accept=".json,application/json">
+      </div>
+      <button id="importJsonBtn" type="button" class="sec">استيراد JSON</button>
+    </div>
+    <div id="exportStatus" class="out" aria-live="polite">جاهز للتصدير عند الحاجة.</div>
+  </div>
+
+  <div class="card">
+    <h2>٦) معاينة السجل</h2>
+    <details id="previewDetails">
+      <summary id="previewSummary">عرض جدول الكتب المحمّلة</summary>
+      <div class="app-table-wrap">
+        <table class="app-table">
+          <thead>
+            <tr>
+              <th>العنوان</th>
+              <th>المؤلف</th>
+              <th>الصفحات</th>
+              <th>التقييم</th>
+              <th>النوع</th>
+            </tr>
+          </thead>
+          <tbody id="previewBody">
+          </tbody>
+        </table>
+      </div>
+      <p id="previewNote" class="app-muted">لا توجد صفوف للعرض.</p>
+    </details>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما الأعمدة التي يمكن للملف قراءتها؟</h3><p>يتعرّف التطبيق على أعمدة شائعة مثل العنوان والمؤلف وعدد الصفحات والتقييم والنوع، كما يحاول مطابقة أسماء أعمدة متقاربة عند وجودها.</p><h3>ماذا يحدث إذا كان الملف يفتقد بعض البيانات؟</h3><p>يعرض التطبيق ما يمكن حسابه من البيانات المتاحة، ويضع قيمًا افتراضية واضحة للحقول الناقصة حتى يبقى الملخّص قابلًا للقراءة.</p><h3>هل يمكن تعديل شكل الرسوم؟</h3><p>نعم، يمكنك اختيار نوع الرسم واللون وعدد العناصر الظاهرة ثم تحديث الرسوم مباشرة من لوحة التخصيص.</p><h3>كيف أتابع هدف تحدّي القراءة؟</h3><p>أدخل هدف عدد الكتب وعدد الكتب المنجزة يدويًا، وسيُحدِّث التطبيق شريط التقدّم والنص التوضيحي فورًا داخل الصفحة.</p><h3>كيف أحفظ نتيجتي أو أنقلها؟</h3><p>يمكنك تصدير الملخّص أو بطاقة التحدّي كصورة، أو استخدام الطباعة لحفظ صفحة جاهزة، أو تصدير البيانات واستيرادها لاحقًا عبر ملف JSON.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="clinic-record-local.html" style="color:var(--gold-bright);font-weight:700">تطبيق سجل المرضى: طباعة وتقويم وتقارير</a><span style="opacity:.75"> — تطبيق ويب يعمل بالكامل في المتصفح لإدارة سجلات المرضى والمواعيد والتشخيصات والأدوية محلياً في localStorage…</span></li><li style="margin:.5rem 0"><a href="clipboard-history-view.html" style="color:var(--gold-bright);font-weight:700">سجل النسخ المحلي</a><span style="opacity:.75"> — يحفظ هذا التطبيق النصوص المنسوخة تلقائياً محلياً في المتصفح، ويتيح البحث والحذف واستعادتها بنقرة واحدة بدون…</span></li><li style="margin:.5rem 0"><a href="net-pay-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة صافي الأجر للسايقين في اقتصاد العمل الحر مع سجل…</a><span style="opacity:.75"> — أدخل أجر العرض والمسافة للذهاب والعودة ثم احسب صافي الأجر بعد خصم الوقود، الصيانة والضرائب لتعرف الكسب…</span></li><li style="margin:.5rem 0"><a href="reading-progress-tracker.html" style="color:var(--gold-bright);font-weight:700">تتبع تقدم القراءة وإنهاء الكتب</a><span style="opacity:.75"> — احسب نسبة تقدمك في كتابك، وعدد الصفحات المتبقية، والوقت المقدر للانتهاء بالساعات والدقائق، مع أوضاع قراءة…</span></li><li style="margin:.5rem 0"><a href="recipe-meal-planner.html" style="color:var(--gold-bright);font-weight:700">مدير الوصفات وتخطيط الوجبات الأسبوعية وقوائم التسوّق</a><span style="opacity:.75"> — نظّم وصفاتك بالوسوم والبحث، خطّط وجبات الأسبوع في تقويم، وابنِ قوائم تسوّق تلقائية من الوصفات أو الخطة، مع…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-29 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var state = { books: [], goal: 24, progress: 0, challengeName: 'تحدّي القراءة القادم' };
+  var sampleCsv = 'title,author,pages,rating,genre\nالخيميائي,باولو كويلو,208,4,رواية\nعادات ذرية,جيمس كلير,320,5,تنمية ذاتية\nالأب الغني والأب الفقير,روبرت كيوساكي,336,4,مالية\nفن اللامبالاة,مارك مانسون,224,3,تنمية ذاتية\n1984,جورج أورويل,328,5,رواية\nسapiens,يوفال هراري,512,4,تاريخ\nالعقل الهادئ,أحمد سامي,180,4,وعي\nقوة العادة,تشارلز دويج,371,4,تنمية ذاتية\nمزرعة الحيوان,جورج أورويل,152,5,رواية\nرحلة إلى الذات,ليلى مراد,260,3,سيرة';
+
+  function byId(id){ return document.getElementById(id); }
+  function clearEl(el){ while(el.firstChild){ el.removeChild(el.firstChild); } }
+  function setText(id, value){ var el = byId(id); if(el){ el.textContent = value; } }
+  function showStatus(id, msg, isErr){
+    var el = byId(id);
+    el.textContent = msg;
+    el.style.borderColor = isErr ? '#d66' : '';
+  }
+
+  function detectDelimiter(text){
+    var first = text.split('\n')[0] || '';
+    var candidates = [',',';','\t'];
+    var best = ',';
+    var bestCount = -1;
+    for(var i=0;i<candidates.length;i++){
+      var c = candidates[i];
+      var count = first.split(c).length;
+      if(count > bestCount){ bestCount = count; best = c; }
+    }
+    return best;
+  }
+
+  function parseCsv(text, delim){
+    var rows = [];
+    var row = [];
+    var cur = '';
+    var inQuotes = false;
+    for(var i=0;i<text.length;i++){
+      var ch = text.charAt(i);
+      var next = text.charAt(i+1);
+      if(inQuotes){
+        if(ch === '"' && next === '"'){ cur += '"'; i++; }
+        else if(ch === '"'){ inQuotes = false; }
+        else { cur += ch; }
+      } else {
+        if(ch === '"'){ inQuotes = true; }
+        else if(ch === delim){ row.push(cur); cur = ''; }
+        else if(ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+        else if(ch === '\r'){ }
+        else { cur += ch; }
+      }
+    }
+    if(cur.length > 0 || row.length > 0){ row.push(cur); rows.push(row); }
+    return rows.filter(function(r){
+      for(var k=0;k<r.length;k++){ if(String(r[k]).trim() !== '') return true; }
+      return false;
+    });
+  }
+
+  function normalizeHeader(h){
+    return String(h || '').toLowerCase().replace(/\s+/g,' ').trim();
+  }
+
+  function findIndex(headers, names){
+    for(var i=0;i<headers.length;i++){
+      for(var j=0;j<names.length;j++){
+        if(headers[i] === names[j]) return i;
+      }
+    }
+    for(var i2=0;i2<headers.length;i2++){
+      for(var j2=0;j2<names.length;j2++){
+        if(headers[i2].indexOf(names[j2]) !== -1) return i2;
+      }
+    }
+    return -1;
+  }
+
+  function toNumber(val){
+    var n = parseFloat(String(val || '').replace(/[^0-9.\-]/g,''));
+    return isNaN(n) ? 0 : n;
+  }
+
+  function mapRows(rows){
+    if(rows.length === 0) return [];
+    var headers = rows[0].map(normalizeHeader);
+    var titleIdx = findIndex(headers, ['title','book','book title','name','اسم الكتاب','العنوان']);
+    var authorIdx = findIndex(headers, ['author','authors','writer','المؤلف','الكاتب']);
+    var pagesIdx = findIndex(headers, ['pages','num pages','num_pages','number of pages','الصفحات','عدد الصفحات']);
+    var ratingIdx = findIndex(headers, ['rating','my rating','my_rating','average rating','التقييم']);
+    var genreIdx = findIndex(headers, ['genre','genres','category','categories','shelf','shelves','exclusive shelf','النوع','التصنيف']);
+
+    var books = [];
+    for(var i=1;i<rows.length;i++){
+      var r = rows[i];
+      var title = titleIdx >= 0 ? String(r[titleIdx] || '').trim() : '';
+      var author = authorIdx >= 0 ? String(r[authorIdx] || '').trim() : '';
+      var pages = pagesIdx >= 0 ? toNumber(r[pagesIdx]) : 0;
+      var rating = ratingIdx >= 0 ? toNumber(r[ratingIdx]) : 0;
+      var genre = genreIdx >= 0 ? String(r[genreIdx] || '').trim() : '';
+      if(!title && !author && !pages && !rating && !genre) continue;
+      if(!title) title = 'كتاب بدون عنوان';
+      if(!author) author = 'غير محدد';
+      if(!genre) genre = 'غير مصنف';
+      if(rating < 0) rating = 0;
+      if(pages < 0) pages = 0;
+      books.push({ title: title, author: author, pages: pages, rating: rating, genre: genre });
+    }
+    return books;
+  }
+
+  function computeStats(books){
+    var totalBooks = books.length;
+    var totalPages = 0;
+    var ratingSum = 0;
+    var ratingCount = 0;
+    var authors = {};
+    var genres = {};
+    for(var i=0;i<books.length;i++){
+      var b = books[i];
+      totalPages += b.pages;
+      if(b.rating > 0){ ratingSum += b.rating; ratingCount += 1; }
+      authors[b.author] = (authors[b.author] || 0) + 1;
+      genres[b.genre] = (genres[b.genre] || 0) + 1;
+    }
+    var avg = ratingCount > 0 ? (ratingSum / ratingCount) : 0;
+    var topGenre = '—';
+    var topGenreCount = 0;
+    var genreKeys = Object.keys(genres);
+    for(var g=0;g<genreKeys.length;g++){
+      var k = genreKeys[g];
+      if(genres[k] > topGenreCount){ topGenreCount = genres[k]; topGenre = k; }
+    }
+    return {
+      totalBooks: totalBooks,
+      totalPages: Math.round(totalPages),
+      avgRating: avg,
+      authorsCount: Object.keys(authors).length,
+      topGenre: topGenre,
+      authorsMap: authors,
+      genresMap: genres
+    };
+  }
+
+  function formatNumber(n){
+    var s = String(Math.round(n));
+    return s;
+  }
+
+  function formatRating(n){
+    if(!n) return '0';
+    var v = Math.round(n * 10) / 10;
+    return String(v);
+  }
+
+  function updateStats(){
+    var stats = computeStats(state.books);
+    setText('statBooks', formatNumber(stats.totalBooks));
+    setText('statPages', formatNumber(stats.totalPages));
+    setText('statRating', formatRating(stats.avgRating));
+    setText('statAuthors', formatNumber(stats.authorsCount));
+    setText('statTopGenre', stats.topGenre || '—');
+  }
+
+  function sortedEntries(map){
+    var keys = Object.keys(map);
+    var arr = [];
+    for(var i=0;i<keys.length;i++){ arr.push({ label: keys[i], value: map[keys[i]] }); }
+    arr.sort(function(a,b){ return b.value - a.value; });
+    return arr;
+  }
+
+  function palette(name){
+    if(name === 'teal') return { main: '#4db6ac', soft: 'rgba(77,182,172,0.25)', text: '#eaf7f5' };
+    if(name === 'rose') return { main: '#e58aa0', soft: 'rgba(229,138,160,0.25)', text: '#fff1f4' };
+    if(name === 'blue') return { main: '#6fa8ff', soft: 'rgba(111,168,255,0.25)', text: '#eef5ff' };
+    return { main: '#d6b25e', soft: 'rgba(214,178,94,0.25)', text: '#fff8e6' };
+  }
+
+  function drawEmpty(canvas, message){
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(message, w/2, h/2);
+  }
+
+  function drawBarChart(canvas, entries, color){
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0,0,w,h);
+    if(entries.length === 0){ drawEmpty(canvas, 'لا توجد بيانات'); return; }
+    var pad = 36;
+    var baseY = h - 50;
+    var maxVal = 1;
+    for(var i=0;i<entries.length;i++){ if(entries[i].value > maxVal) maxVal = entries[i].value; }
+    var chartW = w - pad * 2;
+    var chartH = baseY - 20;
+    var gap = 10;
+    var barW = (chartW - gap * (entries.length - 1)) / entries.length;
+    if(barW < 10) barW = 10;
+    ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, 20);
+    ctx.lineTo(pad, baseY);
+    ctx.lineTo(w - pad + 5, baseY);
+    ctx.stroke();
+    for(var j=0;j<entries.length;j++){
+      var val = entries[j].value;
+      var bh = (val / maxVal) * chartH;
+      var x = pad + j * (barW + gap);
+      var y = baseY - bh;
+      ctx.fillStyle = color.main;
+      ctx.fillRect(x, y, barW, bh);
+      ctx.fillStyle = color.text;
+      ctx.font = '12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(val), x + barW/2, y - 6);
+      var label = entries[j].label;
+      if(label.length > 8) label = label.slice(0,7) + '…';
+      ctx.save();
+      ctx.translate(x + barW/2, h - 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = '11px sans-serif';
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  function drawPieChart(canvas, entries, color){
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0,0,w,h);
+    if(entries.length === 0){ drawEmpty(canvas, 'لا توجد بيانات'); return; }
+    var total = 0;
+    for(var i=0;i<entries.length;i++){ total += entries[i].value; }
+    if(total <= 0){ drawEmpty(canvas, 'لا توجد بيانات'); return; }
+    var cx = w * 0.34;
+    var cy = h * 0.52;
+    var radius = Math.min(w, h) * 0.28;
+    var start = -Math.PI / 2;
+    var colors = [color.main, color.soft, '#f2d98a', '#8fd3c8', '#f0a9b8', '#9dc1ff', '#c7a86a', '#b6d7a8', '#d7b3e6', '#f4c28a', '#9ad0f5', '#e6b7a8'];
+    for(var j=0;j<entries.length;j++){
+      var slice = (entries[j].value / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, start, start + slice);
+      ctx.closePath();
+      ctx.fillStyle = colors[j % colors.length];
+      ctx.fill();
+      ctx.strokeStyle = '#141414';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      start += slice;
+    }
+    var legendX = w * 0.62;
+    var legendY = 36;
+    ctx.textAlign = 'right';
+    ctx.font = '12px sans-serif';
+    for(var k=0;k<entries.length;k++){
+      var ly = legendY + k * 22;
+      if(ly > h - 16) break;
+      ctx.fillStyle = colors[k % colors.length];
+      ctx.fillRect(legendX - 14, ly - 10, 12, 12);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      var label = entries[k].label;
+      if(label.length > 14) label = label.slice(0,13) + '…';
+      ctx.fillText(label + ' (' + entries[k].value + ')', w - 16, ly);
+    }
+  }
+
+  function updateCharts(){
+    var stats = computeStats(state.books);
+    var limit = Math.max(3, Math.min(12, toNumber(byId('chartLimitInput').value) || 6));
+    byId('chartLimitInput').value = String(limit);
+    var type = byId('chartTypeSelect').value;
+    var color = palette(byId('chartColorSelect').value);
+    var authors = sortedEntries(stats.authorsMap).slice(0, limit);
+    var genres = sortedEntries(stats.genresMap).slice(0, limit);
+    var authorsCanvas = byId('authorsCanvas');
+    var genresCanvas = byId('genresCanvas');
+
+    if(authors.length === 0){ drawEmpty(authorsCanvas, 'لا توجد بيانات'); byId('authorsEmpty').style.display = 'block'; }
+    else { if(type === 'pie') drawPieChart(authorsCanvas, authors, color); else drawBarChart(authorsCanvas, authors, color); byId('authorsEmpty').style.display = 'none'; }
+
+    if(genres.length === 0){ drawEmpty(genresCanvas, 'لا توجد بيانات'); byId('genresEmpty').style.display = 'block'; }
+    else { if(type === 'pie') drawPieChart(genresCanvas, genres, color); else drawBarChart(genresCanvas, genres, color); byId('genresEmpty').style.display = 'none'; }
+  }
+
+  function renderTable(){
+    var body = byId('previewBody');
+    clearEl(body);
+    var maxRows = 50;
+    var rows = state.books.slice(0, maxRows);
+    for(var i=0;i<rows.length;i++){
+      var b = rows[i];
+      var tr = document.createElement('tr');
+      var td1 = document.createElement('td'); td1.textContent = b.title; tr.appendChild(td1);
+      var td2 = document.createElement('td'); td2.textContent = b.author; tr.appendChild(td2);
+      var td3 = document.createElement('td'); td3.textContent = String(Math.round(b.pages)); tr.appendChild(td3);
+      var td4 = document.createElement('td'); td4.textContent = formatRating(b.rating); tr.appendChild(td4);
+      var td5 = document.createElement('td'); td5.textContent = b.genre; tr.appendChild(td5);
+      body.appendChild(tr);
+    }
+    var note = byId('previewNote');
+    if(state.books.length === 0){ note.textContent = 'لا توجد صفوف للعرض.'; note.style.display = 'block'; }
+    else if(state.books.length > maxRows){ note.textContent = 'يتم عرض أول 50 صفًا من السجل.'; note.style.display = 'block'; }
+    else { note.textContent = 'تم عرض جميع الصفوف المحمّلة.'; note.style.display = 'block'; }
+  }
+
+  function refreshAll(){
+    updateStats();
+    updateCharts();
+    renderTable();
+    updateProgressUI();
+  }
+
+  function loadCsvText(text, sourceLabel){
+    var delimValue = byId('delimiterSelect').value;
+    var delim = delimValue;
+    if(delimValue === 'auto') delim = detectDelimiter(text);
+    if(delimValue === 'tab') delim = '\t';
+    var rows = parseCsv(text, delim);
+    if(rows.length < 2){
+      state.books = [];
+      refreshAll();
+      showStatus('loadStatus', 'تعذّر قراءة بيانات صالحة من الملف. تأكد من وجود صف عناوين وصفوف بيانات.', true);
+      return;
+    }
+    var books = mapRows(rows);
+    if(books.length === 0){
+      state.books = [];
+      refreshAll();
+      showStatus('loadStatus', 'تم قراءة الملف لكن لم يتم العثور على صفوف كتب قابلة للاستخدام.', true);
+      return;
+    }
+    state.books = books;
+    refreshAll();
+    showStatus('loadStatus', 'تم تحميل ' + books.length + ' كتابًا من ' + sourceLabel + '.', false);
+  }
+
+  function handleFileLoad(){
+    var input = byId('csvFile');
+    var file = input.files && input.files[0];
+    if(!file){ showStatus('loadStatus', 'يرجى اختيار ملف CSV أولًا.', true); return; }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      var text = String(e.target.result || '');
+      loadCsvText(text, 'الملف المرفوع');
+    };
+    reader.onerror = function(){
+      showStatus('loadStatus', 'حدث خطأ أثناء قراءة الملف.', true);
+    };
+    reader.readAsText(file);
+  }
+
+  function loadSample(){
+    loadCsvText(sampleCsv, 'البيانات التجريبية');
+  }
+
+  function clearData(){
+    state.books = [];
+    byId('csvFile').value = '';
+    refreshAll();
+    showStatus('loadStatus', 'تم مسح البيانات.', false);
+  }
+
+  function updateProgressUI(){
+    var goal = Math.max(1, Math.round(toNumber(byId('goalInput').value) || 1));
+    var prog = Math.max(0, Math.round(toNumber(byId('progressInput').value) || 0));
+    var name = String(byId('challengeNameInput').value || '').trim();
+    if(!name) name = 'تحدّي القراءة القادم';
+    state.goal = goal;
+    state.progress = prog;
+    state.challengeName = name;
+    byId('goalInput').value = String(goal);
+    byId('progressInput').value = String(prog);
+    var bar = byId('goalProgress');
+    bar.max = goal;
+    bar.value = Math.min(prog, goal);
+    var remaining = goal - prog;
+    var msg = 'التقدّم: ' + prog + ' من ' + goal + ' كتابًا.';
+    if(remaining > 0) msg += ' المتبقي: ' + remaining + '.';
+    else msg += ' تم الوصول إلى الهدف أو تجاوزه.';
+    setText('progressText', msg);
+  }
+
+  function resetProgress(){
+    byId('progressInput').value = '0';
+    updateProgressUI();
+    showStatus('exportStatus', 'تمت إعادة ضبط التقدّم.', false);
+  }
+
+  function downloadCanvas(canvas, filename){
+    var link = document.createElement('a');
+    link.download = filename;
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+    var words = String(text).split(' ');
+    var line = '';
+    var yy = y;
+    for(var n=0;n<words.length;n++){
+      var test = line ? (line + ' ' + words[n]) : words[n];
+      var w = ctx.measureText(test).width;
+      if(w > maxWidth && line){
+        ctx.fillText(line, x, yy);
+        line = words[n];
+        yy += lineHeight;
+      } else {
+        line = test;
+      }
+    }
+    if(line){ ctx.fillText(line, x, yy); yy += lineHeight; }
+    return yy;
+  }
+
+  function exportSummaryImage(){
+    var stats = computeStats(state.books);
+    var c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 900;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#d6b25e';
+    ctx.fillRect(0,0,c.width,10);
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('ملخّص سنة القراءة', 1140, 80);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('نظرة سريعة على عاداتك القرائية', 1140, 120);
+
+    var cards = [
+      { label: 'عدد الكتب', value: formatNumber(stats.totalBooks) },
+      { label: 'إجمالي الصفحات', value: formatNumber(stats.totalPages) },
+      { label: 'متوسط التقييم', value: formatRating(stats.avgRating) },
+      { label: 'عدد المؤلفين', value: formatNumber(stats.authorsCount) }
+    ];
+    var startX = 60;
+    var cardW = 250;
+    var cardH = 130;
+    var gap = 20;
+    for(var i=0;i<cards.length;i++){
+      var x = 1140 - (i+1) * cardW - i * gap;
+      ctx.fillStyle = '#242424';
+      ctx.fillRect(x, 170, cardW, cardH);
+      ctx.strokeStyle = 'rgba(214,178,94,0.5)';
+      ctx.strokeRect(x, 170, cardW, cardH);
+      ctx.fillStyle = '#d6b25e';
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(cards[i].label, x + cardW - 18, 210);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 40px sans-serif';
+      ctx.fillText(cards[i].value, x + cardW - 18, 265);
+    }
+
+    ctx.fillStyle = '#242424';
+    ctx.fillRect(60, 340, 1080, 110);
+    ctx.strokeStyle = 'rgba(214,178,94,0.35)';
+    ctx.strokeRect(60, 340, 1080, 110);
+    ctx.fillStyle = '#d6b25e';
+    ctx.font = '22px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('النوع الأكثر ظهورًا', 1120, 380);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText(String(stats.topGenre || '—'), 1120, 425);
+
+    var topAuthors = sortedEntries(stats.authorsMap).slice(0,5);
+    var topGenres = sortedEntries(stats.genresMap).slice(0,5);
+    ctx.fillStyle = '#242424';
+    ctx.fillRect(620, 480, 520, 320);
+    ctx.strokeStyle = 'rgba(214,178,94,0.35)';
+    ctx.strokeRect(620, 480, 520, 320);
+    ctx.fillStyle = '#d6b25e';
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('أبرز المؤلفين', 1120, 520);
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = '20px sans-serif';
+    var ay = 560;
+    if(topAuthors.length === 0){ ctx.fillText('لا توجد بيانات', 1120, ay); }
+    for(var a=0;a<topAuthors.length;a++){
+      ctx.fillText(topAuthors[a].label + ' — ' + topAuthors[a].value, 1120, ay);
+      ay += 38;
+    }
+
+    ctx.fillStyle = '#242424';
+    ctx.fillRect(60, 480, 520, 320);
+    ctx.strokeStyle = 'rgba(214,178,94,0.35)';
+    ctx.strokeRect(60, 480, 520, 320);
+    ctx.fillStyle = '#d6b25e';
+    ctx.font = '24px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('أبرز الأنواع', 560, 520);
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = '20px sans-serif';
+    var gy = 560;
+    if(topGenres.length === 0){ ctx.fillText('لا توجد بيانات', 560, gy); }
+    for(var g=0;g<topGenres.length;g++){
+      ctx.fillText(topGenres[g].label + ' — ' + topGenres[g].value, 560, gy);
+      gy += 38;
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx.font = '18px sans-serif';
+    ctx.textAlign = 'right';
+    var footer = 'تم إنشاء هذا الملخّص من سجل القراءة الخاص بك.';
+    ctx.fillText(footer, 1140, 860);
+
+    downloadCanvas(c, 'reading-summary.png');
+    showStatus('exportStatus', 'تم تجهيز صورة الملخّص للتنزيل.', false);
+  }
+
+  function exportChallengeCard(){
+    updateProgressUI();
+    var c = document.createElement('canvas');
+    c.width = 1200;
+    c.height = 760;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#171717';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.fillStyle = '#d6b25e';
+    ctx.fillRect(0,0,c.width,12);
+    ctx.fillStyle = '#242424';
+    ctx.fillRect(70, 70, 1060, 620);
+    ctx.strokeStyle = 'rgba(214,178,94,0.45)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(70, 70, 1060, 620);
+
+    ctx.fillStyle = '#d6b25e';
+    ctx.font = 'bold 46px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(state.challengeName, 1080, 150);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '28px sans-serif';
+    ctx.fillText('هدف القراءة: ' + state.goal + ' كتابًا', 1080, 220);
+    ctx.fillText('المنجز حتى الآن: ' + state.progress + ' كتابًا', 1080, 270);
+
+    var ratio = state.goal > 0 ? Math.min(state.progress / state.goal, 1) : 0;
+    var barX = 120;
+    var barY = 360;
+    var barW = 960;
+    var barH = 54;
+    ctx.fillStyle = '#3a3a3a';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#d6b25e';
+    ctx.fillRect(barX, barY, Math.round(barW * ratio), barH);
+    ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+    ctx.strokeRect(barX, barY, barW, barH);
+
+    var remaining = state.goal - state.progress;
+    var line1 = remaining > 0 ? ('المتبقي للوصول إلى الهدف: ' + remaining + ' كتابًا.') : 'تم الوصول إلى الهدف. عمل رائع ومستمّر.';
+    ctx.fillStyle = '#f5f1e8';
+    ctx.font = '30px sans-serif';
+    ctx.textAlign = 'right';
+    wrapText(ctx, line1, 1080, 500, 920, 44);
+
+    var stats = computeStats(state.books);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = '22px sans-serif';
+    ctx.fillText('من سجلّك الحالي: ' + stats.totalBooks + ' كتابًا، ' + stats.totalPages + ' صفحة.', 1080, 620);
+
+    downloadCanvas(c, 'reading-challenge-card.png');
+    showStatus('exportStatus', 'تم تجهيز بطاقة التحدّي للتنزيل.', false);
+  }
+
+  function exportJson(){
+    updateProgressUI();
+    var payload = {
+      version: 1,
+      books: state.books,
+      goal: state.goal,
+      progress: state.progress,
+      challengeName: state.challengeName
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'reading-data.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showStatus('exportStatus', 'تم تصدير ملف JSON.', false);
+  }
+
+  function importJson(){
+    var input = byId('importJsonFile');
+    var file = input.files && input.files[0];
+    if(!file){ showStatus('exportStatus', 'اختر ملف JSON للاستيراد أولًا.', true); return; }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try{
+        var data = JSON.parse(String(e.target.result || '{}'));
+        var books = [];
+        if(data && data.books && data.books.length){
+          for(var i=0;i<data.books.length;i++){
+            var b = data.books[i] || {};
+            books.push({
+              title: String(b.title || 'كتاب بدون عنوان'),
+              author: String(b.author || 'غير محدد'),
+              pages: Math.max(0, toNumber(b.pages)),
+              rating: Math.max(0, toNumber(b.rating)),
+              genre: String(b.genre || 'غير مصنف')
+            });
+          }
+        }
+        state.books = books;
+        if(data && data.goal) byId('goalInput').value = String(Math.max(1, Math.round(toNumber(data.goal))));
+        if(data && typeof data.progress !== 'undefined') byId('progressInput').value = String(Math.max(0, Math.round(toNumber(data.progress))));
+        if(data && data.challengeName) byId('challengeNameInput').value = String(data.challengeName);
+        refreshAll();
+        showStatus('exportStatus', 'تم استيراد بيانات JSON بنجاح.', false);
+      } catch(err){
+        showStatus('exportStatus', 'تعذّر قراءة ملف JSON. تأكد من صحة الملف.', true);
+      }
+    };
+    reader.onerror = function(){ showStatus('exportStatus', 'حدث خطأ أثناء قراءة ملف JSON.', true); };
+    reader.readAsText(file);
+  }
+
+  function bind(){
+    byId('csvFile').addEventListener('change', handleFileLoad);
+    byId('delimiterSelect').addEventListener('change', function(){
+      var input = byId('csvFile');
+      if(input.files && input.files[0]) handleFileLoad();
+    });
+    byId('loadSampleBtn').addEventListener('click', loadSample);
+    byId('clearDataBtn').addEventListener('click', clearData);
+    byId('refreshChartsBtn').addEventListener('click', updateCharts);
+    byId('chartTypeSelect').addEventListener('change', updateCharts);
+    byId('chartColorSelect').addEventListener('change', updateCharts);
+    byId('chartLimitInput').addEventListener('change', updateCharts);
+    byId('updateProgressBtn').addEventListener('click', updateProgressUI);
+    byId('resetProgressBtn').addEventListener('click', resetProgress);
+    byId('goalInput').addEventListener('change', updateProgressUI);
+    byId('progressInput').addEventListener('change', updateProgressUI);
+    byId('challengeNameInput').addEventListener('change', updateProgressUI);
+    byId('exportSummaryBtn').addEventListener('click', exportSummaryImage);
+    byId('exportCardBtn').addEventListener('click', exportChallengeCard);
+    byId('printBtn').addEventListener('click', function(){ window.print(); });
+    byId('exportJsonBtn').addEventListener('click', exportJson);
+    byId('importJsonBtn').addEventListener('click', importJson);
+  }
+
+  bind();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
