@@ -1,3 +1,38 @@
+## 1. 2026-12-30 — Website help
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-help-4536042
+- الميزانية: `Fixed Price £200(approx. $256)`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 5 hours ago`؛ `Proposals: 84`؛ `Experience Level: Intermediate`؛ `Remote`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع قائمة موجزة لمشكلات WordPress الحالية وخطة نسخ احتياطي قبل الإصلاح، وخيار منفصل لصفحة/موقع جديد ضمن £200.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Log in`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can review your WordPress site, back it up first, fix the current issues with minimal changes, and test the key pages and admin area on desktop and mobile. If you want a new page or site as well, I’ll separate it into a clear milestone so the £200 fixed budget stays predictable. My services start at $49 (https://mdm1.org/services/); please share the site URL and the issues you want fixed first so I can send a tight plan in my proposal.»
+
+## 2. 2026-12-30 — 【AI不可】ホームページのデザイン・制作をしてくださる方を募集します
+- الرابط: https://coconala.com/requests/5456282
+- الميزانية: `予算 見積り希望`؛ `納品希望日 2027年1月13日`، `募集期限 あと14日と2時間` (締切日 2027年1月13日)، `掲載日 2026年12月30日`، `応募人数 33`، `契約人数 0`، `5ページ`، `初心者OK`.
+- طريقة التقديم: زر `応募する` أو `募集者へ質問する` في صفحة الطلب على Coconala مع خطة موقع داكن ذي طابع فانتازي من 5 صفحات (トップページ، イラストギャラリー، イラスト依頼について، プロフィール، お問い合わせ・各種リンク)، توافق الهاتف، روابط منصات التكليف، وطريقة تحديث الصور/النصوص ذاتيًا دون استخدام AI.
+- الحساب/التحقق: يتطلب حساب Coconala مجاني (`会員登録` / `ログイン`) للتقديم/السؤال؛ لا تذكر صفحة الطلب تحقق هوية أو اختبارًا مفروضًا على المتقدم (وسما `本人確認` و`機密保持契約(NDA)` ظاهران في `募集者情報` للمعلن فقط)، ولا تظهر رسوم للتقديم.
+- مسودة العرض (日本語): «こんにちは。AI生成を使わず、ご用意のイラスト素材と文章を活かして、ダークで幻想的な世界観の5ページ（トップ／ギャラリー／イラスト依頼について／プロフィール／お問い合わせ・各種リンク）をスマホ対応で制作します。SNSやコミッションサイトへのリンクを設定し、完成後もご自身でイラストや文章を更新できる構成にします。私のサービスは US$49 からです（https://mdm1.org/services/）。お見積り希望ですので、色味や更新方法を確認のうえ `応募する`／`募集者へ質問する` からお見積りと手順をお送りします。»
+
+## 3. 2026-12-30 — Configurar Bling e integrar com Wake Commerce até 05/01
+- الرابط: https://www.99freelas.com.br/project/configurar-bling-e-integrar-com-wake-commerce-ate-05-01-807894
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Propostas: 42`؛ `Interessados: 44`؛ `Nível de experiência: Especialista`؛ `hoje às 08:13`؛ `Início imediato` بين `30/12` و`05/01` شامل عطلة نهاية الأسبوع.
+- طريقة التقديم: `Enviar proposta` أو `Faça uma pergunta` في صفحة المشروع على 99Freelas مع الإجابة الصريحة عن الأسئلة الأربعة المطلوبة (خبرة Bling/Wake، منع الطلبات المكررة عند التحويل، التوفر 30/12–05/01، `valor total fechado`) وخطة مراحل `03/01` و`04/01` و`05/01` حتى يمر طلب اختبار من الموقع إلى `NF-e` معتمدة.
+- الحساب/التحقق: حساب مجاني عبر `Cadastre-se` / `Login`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso ajudar na conferência da importação dos ~310 produtos e 689 variações com estoque, na configuração da emissão de NF-e e na integração Bling↔Wake por SKU sem alterar o site, além de pagamento, envio e virada de conta sem pedidos duplicados. Trabalho por etapas com pedido de teste até a nota autorizada, 7 dias de suporte e um passo a passo simples. Meus serviços começam em US$ 49 (https://mdm1.org/services/); envio valor total fechado, disponibilidade e respostas claras às quatro perguntas na proposta.»
+
+## 4. 2026-12-25 — Full-Stack E-commerce Website Development
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/full-stack-e-commerce-website-development-4535828
+- الميزانية: `Fixed Price $2.0k`؛ `Open for Proposals`؛ `Ends in 24 days`؛ `Posted: 5 days ago`؛ `Proposals: 88`؛ `Experience Level: Expert`؛ `Remote`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع أمثلة، مدة تنفيذ، وعرض سعر ثابت يغطي Next.js/React/TypeScript/Tailwind CSS/PostgreSQL/Supabase، البحث والسلة والدفع وتسجيل/دخول العملاء، لوحة إدارة المنتجات/الطلبات/المستخدمين بصلاحيات، رسوم المبيعات اليومية/الشهرية، الكود المصدري وقاعدة البيانات والتوثيق والنشر.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Log in`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build the responsive Next.js/React/TypeScript storefront with Tailwind CSS, PostgreSQL and Supabase, including product search, cart, checkout, secure customer registration/login, and an admin dashboard for products, orders, users, role-based access, and daily/monthly sales charts. I’ll deliver tested source code, database integration, and deployment documentation with a fixed-price milestone plan within your $2,000 budget. My services start at $49 (https://mdm1.org/services/); I’ll share relevant examples, stack choices, and a clear timeline in my proposal.»
+
+## 5. 2026-12-18 — Terminal completion using Open AI
+- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/terminal-completion-using-open-ai-4535269
+- الميزانية: `Per Hour $20/hr`؛ `Open for Proposals`؛ `Ends in 17 days`؛ `Posted: 2 weeks ago` (تاريخ النشر `18 Dec 2026` بحسب أسئلة لوحة التوضيح)؛ `Proposals: 46`؛ `Experience Level: Entry`؛ `Remote`.
+- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع الإجابة عن سؤالي لوحة التوضيح المؤرخين `18 Dec 2026`: رابط الموقع الحالي، وهل واجهة الطرفية موجودة أم تُبنى من الصفر، ثم تقنية الموقع وخطة ربط OpenAI بموقع الملف الشخصي.
+- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Log in`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can integrate an OpenAI-powered terminal into your portfolio site, keeping the existing design intact—or build a small terminal UI from scratch if you don’t have one yet. I’ll first confirm your portfolio URL and current stack, then add safe API handling, error states, and a short test pass within your $20/hr budget. My services start at $49 (https://mdm1.org/services/); I’ll answer the clarification questions and send a small first milestone in my proposal.»
+
 ## 1. 2026-12-29 — WordPressサイトの重大エラー調査・復旧対応ができる方を募集します
 - الرابط: https://coconala.com/requests/5454562
 - الميزانية: `5千円〜1万円`؛ `掲載日 2026年12月29日`، `募集期限 あと 2 日 と 18時間` (締切 2027年1月1日)، `契約人数 0`، `応募人数 187`.
