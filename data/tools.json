@@ -873,6 +873,15 @@
    "date": "2026-12-30",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "text-to-speech-reader",
+   "title": "قارئ النصوص بالصوت: استمع إلى أي نص في متصفحك",
+   "h1": "قارئ النصوص بالصوت",
+   "description": "أداة مجانية لتحويل النص المكتوب إلى كلام مسموع داخل متصفحك: اختر الصوت والسرعة والنبرة، ثم شغّل أو أوقف القراءة. كل شيء يعمل على جهازك دون رفع النص.",
+   "date": "2026-12-30",
+   "source": "Show HN: Kanti TTS – 254KB CPU-Only, Open-Source Neural TTS Model",
+   "source_url": "https://news.ycombinator.com/item?id=51104266"
   }
  ],
  "seen": [
@@ -1017,6 +1026,7 @@
   "hn:51035998",
   "hn:51028540",
   "hn:51059526",
-  "gh:cloudflare/security-audit-skill"
+  "gh:cloudflare/security-audit-skill",
+  "hn:51104266"
  ]
 }
