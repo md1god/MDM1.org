@@ -2485,6 +2485,186 @@
    "detail": "no model answer",
    "date": "2026-12-29",
    "title": "OrbitForge — خطة مشروع كاملة"
+  },
+  "386": {
+   "status": "skipped",
+   "detail": "جوهر الخطة يعتمد على ربط حسابات وخوادم وواجهات برمجة خارجية ومعالجة مدفوعات، ولا يمكن تنفيذه كصفحة تعمل محليًا داخل المتصفح فقط.",
+   "date": "2026-12-30",
+   "title": "MapRise — خطة مشروع كاملة"
+  },
+  "397": {
+   "status": "skipped",
+   "detail": "النواة بوابة خادمية (Proxy) تتطلب حسابات ومفاتيح وصول ومدفوعات وقياسًا لحظيًا للطلبات عبر مزوّدين، ولا تعمل داخل صفحة عميل مستقلة.",
+   "date": "2026-12-30",
+   "title": "LedgerGuard — خطة مشروع كاملة"
+  },
+  "400": {
+   "status": "rejected",
+   "detail": "unsafe html: tag <h1> is not allowed",
+   "date": "2026-12-30",
+   "title": "ContextDock — خطة مشروع كاملة"
+  },
+  "417": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Regulyx — خطة مشروع كاملة"
+  },
+  "423": {
+   "status": "skipped",
+   "detail": "plan requires server/backend (Supabase/Cloudflare), user accounts, Stripe payments, and location-based matching — cannot run as client-side only page",
+   "date": "2026-12-30",
+   "title": "FreebiePing — خطة مشروع كاملة"
+  },
+  "433": {
+   "status": "skipped",
+   "detail": "The core requires user accounts, subscriptions/payments, server-side storage of tenant personal data, legal compliance rules by jurisdiction, and document e-signature—none of which can run as a single",
+   "date": "2026-12-30",
+   "title": "LeaseLift — خطة مشروع كاملة"
+  },
+  "446": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "CallBooker — خطة مشروع كاملة"
+  },
+  "457": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Sijil — خطة مشروع كاملة"
+  },
+  "488": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "NovaPipe — خطة مشروع كاملة"
+  },
+  "492": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "StoryOrigin — خطة مشروع كاملة"
+  },
+  "493": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Rebuttify — خطة مشروع كاملة"
+  },
+  "525": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Dermicue — خطة مشروع كاملة"
+  },
+  "533": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "TimelyAsk — خطة مشروع كاملة"
+  },
+  "551": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Nebiq — خطة مشروع كاملة"
+  },
+  "576": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Nizam — خطة مشروع كاملة"
+  },
+  "584": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "ChannelCredit — خطة مشروع كاملة"
+  },
+  "593": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "ListingGo — خطة مشروع كاملة"
+  },
+  "601": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "MeterMint — خطة مشروع كاملة"
+  },
+  "613": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Molingua — خطة مشروع كاملة"
+  },
+  "622": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "ToolBridge — خطة مشروع كاملة"
+  },
+  "626": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "DemandBeacon — خطة مشروع كاملة"
+  },
+  "629": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "PythonContract — خطة مشروع كاملة"
+  },
+  "631": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "ModelBalance — خطة مشروع كاملة"
+  },
+  "635": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "Ruknly — خطة مشروع كاملة"
+  },
+  "641": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "ShelfSignal — خطة مشروع كاملة"
+  },
+  "642": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "SearchPrism — خطة مشروع كاملة"
+  },
+  "677": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "DataWeft — خطة مشروع كاملة"
+  },
+  "696": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "InvoiceDash — خطة مشروع كاملة"
+  },
+  "704": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "VoyageHub — خطة مشروع كاملة"
+  },
+  "711": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-30",
+   "title": "NatureMix — خطة مشروع كاملة"
   }
  },
  "failed": {
