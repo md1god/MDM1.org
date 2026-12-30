@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل تفاعلي لاكتشاف أدوات البرمجة والإنتاجية | MDM1</title>
+<meta name="description" content="استعرض دليلاً مصنفاً لأدوات البرمجة والذكاء الاصطناعي والإنتاجية مع بحث فوري وتصفية ومقارنة جانبية وقائمة مختصرة قابلة للنسخ والاستيراد.">
+<link rel="canonical" href="https://mdm1.org/apps/software-tool-picker.html">
+<meta property="og:title" content="دليل تفاعلي لاكتشاف أدوات البرمجة والإنتاجية">
+<meta property="og:description" content="استعرض دليلاً مصنفاً لأدوات البرمجة والذكاء الاصطناعي والإنتاجية مع بحث فوري وتصفية ومقارنة جانبية وقائمة مختصرة قابلة للنسخ والاستيراد.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/software-tool-picker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{max-width:1100px;margin:0 auto;padding:8px 0 24px;direction:rtl}
+.app .intro{line-height:1.9;margin:0 0 16px 0;color:var(--light);font-size:1rem}
+.app .controls-card{margin-bottom:14px}
+.app .controls-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.app .field{display:flex;flex-direction:column;gap:6px;min-width:180px;flex:1}
+.app .field-action{min-width:140px;flex:0 0 140px}
+.app .field-grow{flex:1 1 280px}
+.app .input,.app .select,.app .textarea{width:100%;box-sizing:border-box}
+.app .stats-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.app .import-card{margin-top:12px}
+.app .import-summary{cursor:pointer;color:var(--gold-bright);font-weight:700;padding:4px 0}
+.app .hint{margin:10px 0 12px 0;line-height:1.8;color:var(--light);opacity:.9;font-size:.95rem}
+.app .import-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.app .import-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.app .status{color:var(--gold-bright);min-height:1.2em;font-size:.95rem}
+.app .section-head{margin:10px 0 12px 0}
+.app .head-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.app .section-title{margin:0 0 4px 0;color:var(--gold-bright);font-size:1.25rem}
+.app .muted{margin:0;opacity:.9;line-height:1.7}
+.app .tools-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.app .tool-card{display:flex;flex-direction:column;gap:10px;min-height:180px}
+.app .tool-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.app .tool-name{margin:0;color:var(--gold-bright);font-size:1.05rem;line-height:1.5}
+.app .tool-cat{white-space:nowrap}
+.app .tool-desc{margin:0;line-height:1.8;color:var(--light);font-size:.95rem;flex:1}
+.app .tags{display:flex;flex-wrap:wrap;gap:6px}
+.app .tag{display:inline-block;padding:2px 8px;border:1px solid var(--gold-dim);border-radius:999px;font-size:.78rem;color:var(--light);opacity:.95}
+.app .tool-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.app .tool-actions button{flex:1 1 120px}
+.app .empty-state{display:none;margin-top:10px}
+.app .compare-area{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.app .compare-card h3{margin:0 0 8px 0;color:var(--gold-bright)}
+.app .compare-line{margin:6px 0;line-height:1.7;font-size:.94rem}
+.app .compare-label{color:var(--gold);font-weight:700}
+.app .shortlist-card{margin-top:10px}
+.app .shortlist-row{display:flex;flex-wrap:wrap;gap:12px}
+.app .shortlist-preview{margin-top:12px}
+.app .short-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.app .short-item:last-child{border-bottom:none}
+.app .short-name{font-weight:700;color:var(--light)}
+.app .short-meta{font-size:.88rem;opacity:.9}
+.app .inline-actions{display:flex;flex-wrap:wrap;gap:8px}
+@media (max-width:700px){
+  .app .field-action{flex:1 1 100%;min-width:0}
+  .app .tool-actions button{flex:1 1 100%}
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "StackPick", "url": "https://mdm1.org/apps/software-tool-picker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف أداة إلى المقارنة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر \"أضف للمقارنة\" داخل بطاقة الأداة، وستظهر فورًا في قسم المقارنة جنبًا إلى جنب مع الأدوات الأخرى المختارة."}}, {"@type": "Question", "name": "هل يمكنني استيراد قائمة أدوات خاصة بي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. يمكنك لصق بياناتك في مربع الاستيراد أو فتح ملف محلي بصيغة JSON أو CSV أو Markdown، ثم الضغط على زر تحميل القائمة لعرضها داخل الدليل."}}, {"@type": "Question", "name": "كيف أنسخ القائمة المختصرة؟", "acceptedAnswer": {"@type": "Answer", "text": "أضف الأدوات التي تريدها إلى القائمة المختصرة، ثم اضغط على زر تحديد النص للنسخ وسيتم تحديد محتوى القائمة تلقائيًا لتنسخه من لوحة المفاتيح."}}, {"@type": "Question", "name": "ما التنسيق المناسب لملف CSV؟", "acceptedAnswer": {"@type": "Answer", "text": "يفضّل أن يحتوي الملف على الأعمدة التالية بالترتيب: name,category,description,keywords، مع فصل الكلمات المفتاحية بعلامة الفاصلة المنقوطة."}}, {"@type": "Question", "name": "هل تبقى القائمة المختصرة محفوظة بعد إغلاق الصفحة؟", "acceptedAnswer": {"@type": "Answer", "text": "تبقى القائمة متاحة خلال الجلسة الحالية. ويمكنك نسخها أو نسخ نص JSON المصدّر للاحتفاظ بها واستخدامها لاحقًا عبر الاستيراد."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">StackPick</h1>
+  <p class="page-sub">استعرض دليلاً مصنفاً لأدوات البرمجة والذكاء الاصطناعي والإنتاجية مع بحث فوري وتصفية ومقارنة جانبية وقائمة مختصرة قابلة للنسخ والاستيراد.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="intro">إجابة سريعة: إذا كنت تبحث عن أداة مناسبة لعملك البرمجي أو لإدارة مهامك اليومية أو للاستفادة من تقنيات الذكاء الاصطناعي، فهذا الدليل يمنحك نقطة بداية عملية وواضحة. يجمع التطبيق مجموعة منتقاة من الأدوات مع وصف مختصر لكل أداة وتصنيف يساعدك على الوصول السريع إلى ما تحتاجه. يمكنك البحث الفوري بالاسم أو الوصف، وتصفية النتائج حسب الفئة أو الكلمة المفتاحية، ثم تحديد أدوات مهمة لمقارنتها جنبًا إلى جنب قبل اتخاذ القرار. كما يمكنك بناء قائمة مختصرة خلال الجلسة ونسخها بسهولة، أو استيراد قائمتك الخاصة من نص مُلصق أو من ملف محلي بصيغ CSV أو Markdown أو JSON لاستعراضها بنفس طريقة التصفية والمقارنة.</p>
+
+  <div class="card controls-card">
+    <div class="row controls-row">
+      <div class="field">
+        <label class="label" for="search-input">ابحث عن أداة</label>
+        <input class="input" id="search-input" type="text" placeholder="اكتب اسم الأداة أو كلمة من الوصف">
+      </div>
+      <div class="field">
+        <label class="label" for="category-select">الفئة</label>
+        <select class="select" id="category-select">
+          <option value="all">كل الفئات</option>
+        </select>
+      </div>
+      <div class="field">
+        <label class="label" for="tag-select">الكلمة المفتاحية</label>
+        <select class="select" id="tag-select">
+          <option value="all">كل الكلمات</option>
+        </select>
+      </div>
+      <div class="field field-action">
+        <label class="label" for="reset-btn">إجراء</label>
+        <button class="sec" id="reset-btn" type="button">إعادة الضبط</button>
+      </div>
+    </div>
+    <div class="row stats-row">
+      <span class="badge" id="count-badge">0 أداة</span>
+      <span class="badge" id="compare-badge">المقارنة: 0</span>
+      <span class="badge" id="short-badge">القائمة المختصرة: 0</span>
+    </div>
+  </div>
+
+  <div class="card import-card">
+    <details id="import-details">
+      <summary class="import-summary" id="import-summary">استيراد قائمة مخصصة</summary>
+      <p class="hint">يمكنك لصق بيانات بصيغة JSON أو CSV (الأعمدة: name,category,description,keywords) أو Markdown بسطور تبدأ بشرطة. سيتم عرض القائمة المستوردة بنفس أدوات التصفية والمقارنة.</p>
+      <div class="row import-row">
+        <div class="field field-grow">
+          <label class="label" for="import-text">لصق القائمة</label>
+          <textarea class="textarea" id="import-text" rows="5" placeholder="name,category,description,keywords&#10;مثال,البرمجة,وصف قصير,كلمة1;كلمة2"></textarea>
+        </div>
+        <div class="field">
+          <label class="label" for="file-input">أو فتح ملف محلي</label>
+          <input class="input" id="file-input" type="file" accept=".csv,.md,.txt,.json">
+        </div>
+      </div>
+      <div class="row import-actions">
+        <button id="import-btn" type="button">تحميل القائمة</button>
+        <button class="sec" id="restore-btn" type="button">استعادة القائمة الافتراضية</button>
+        <span class="status" id="import-status" aria-live="polite"></span>
+      </div>
+    </details>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="section-head">
+    <h2 class="section-title">الأدوات المتاحة</h2>
+    <p class="muted">اختر أداة لإضافتها إلى المقارنة أو إلى القائمة المختصرة.</p>
+  </div>
+  <div id="tools-list" class="tools-list"></div>
+  <div id="empty-state" class="out empty-state" aria-live="polite">لا توجد نتائج مطابقة. جرّب تغيير كلمة البحث أو الفئة.</div>
+
+  <div class="divider"></div>
+
+  <div class="section-head row head-row">
+    <div>
+      <h2 class="section-title">مقارنة جنبًا إلى جنب</h2>
+      <p class="muted">يمكنك مقارنة حتى 3 أدوات في الوقت نفسه.</p>
+    </div>
+    <button class="sec" id="clear-compare-btn" type="button">مسح المقارنة</button>
+  </div>
+  <div id="compare-area" class="compare-area"></div>
+  <div id="compare-empty" class="out">لم يتم اختيار أي أداة للمقارنة بعد.</div>
+
+  <div class="divider"></div>
+
+  <div class="section-head row head-row">
+    <div>
+      <h2 class="section-title">القائمة المختصرة للجلسة</h2>
+      <p class="muted">احتفظ بأهم الأدوات ثم انسخها أو صدّرها كنص JSON.</p>
+    </div>
+    <div class="row inline-actions">
+      <button id="copy-shortlist-btn" type="button">تحديد النص للنسخ</button>
+      <button class="sec" id="clear-shortlist-btn" type="button">مسح القائمة</button>
+    </div>
+  </div>
+  <div class="card shortlist-card">
+    <div class="row shortlist-row">
+      <div class="field field-grow">
+        <label class="label" for="shortlist-text">نص القائمة المختصرة (للاستخراج والنسخ)</label>
+        <textarea class="textarea" id="shortlist-text" rows="7" readonly></textarea>
+      </div>
+      <div class="field field-grow">
+        <label class="label" for="shortlist-json">تصدير JSON (للاستيراد لاحقًا)</label>
+        <textarea class="textarea" id="shortlist-json" rows="7" readonly></textarea>
+      </div>
+    </div>
+    <p class="status" id="copy-status" aria-live="polite"></p>
+    <div id="shortlist-preview" class="shortlist-preview"></div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف أداة إلى المقارنة؟</h3><p>اضغط على زر &quot;أضف للمقارنة&quot; داخل بطاقة الأداة، وستظهر فورًا في قسم المقارنة جنبًا إلى جنب مع الأدوات الأخرى المختارة.</p><h3>هل يمكنني استيراد قائمة أدوات خاصة بي؟</h3><p>نعم. يمكنك لصق بياناتك في مربع الاستيراد أو فتح ملف محلي بصيغة JSON أو CSV أو Markdown، ثم الضغط على زر تحميل القائمة لعرضها داخل الدليل.</p><h3>كيف أنسخ القائمة المختصرة؟</h3><p>أضف الأدوات التي تريدها إلى القائمة المختصرة، ثم اضغط على زر تحديد النص للنسخ وسيتم تحديد محتوى القائمة تلقائيًا لتنسخه من لوحة المفاتيح.</p><h3>ما التنسيق المناسب لملف CSV؟</h3><p>يفضّل أن يحتوي الملف على الأعمدة التالية بالترتيب: name,category,description,keywords، مع فصل الكلمات المفتاحية بعلامة الفاصلة المنقوطة.</p><h3>هل تبقى القائمة المختصرة محفوظة بعد إغلاق الصفحة؟</h3><p>تبقى القائمة متاحة خلال الجلسة الحالية. ويمكنك نسخها أو نسخ نص JSON المصدّر للاحتفاظ بها واستخدامها لاحقًا عبر الاستيراد.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="systems-simulations-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر ECS تفاعلي: كيانات ومكوّنات وأنظمة</a><span style="opacity:.75"> — مختبر تفاعلي في المتصفح لشرح الكيان-المكوّن-النظام (ECS) والمحاكاة: جسيمات، ذكاء جماعي، شبكة تزامن، قياس…</span></li><li style="margin:.5rem 0"><a href="ai-spend-guard-local.html" style="color:var(--gold-bright);font-weight:700">لوحة تحكم مراقبة مصروفات أدوات الذكاء الاصطناعي</a><span style="opacity:.75"> — أداة مجانية لمراقبة مصروفات أدوات الذكاء الاصطناعي، ومقارنة تكاليف النماذج، وتخزين الاستعلامات المحلية، وضبط…</span></li><li style="margin:.5rem 0"><a href="commit-story-card.html" style="color:var(--gold-bright);font-weight:700">تحويل إحصاءات البرمجة إلى قصة متحركة</a><span style="opacity:.75"> — تُحوّل إحصاءاتك البرمجية إلى قصة متحركة قابلة للتمرير تُظهر إجمالي الالتزامات، أطول سلسلة أيام، اللغات…</span></li><li style="margin:.5rem 0"><a href="date-range-calendar.html" style="color:var(--gold-bright);font-weight:700">تقويم تفاعلي لاختيار تواريخ مع تحويل هجري وحساب الفروق</a><span style="opacity:.75"> — تطبيق ويب يتيح للمستخدم اختيار تاريخ أو نطاق من التواريخ، عرض التاريخ الميلادي والهجري، حساب عدد الأيام…</span></li><li style="margin:.5rem 0"><a href="game-strategy-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر تفاعلي لألعاب الاستراتيجية والذكاء الاصطناعي</a><span style="opacity:.75"> — استمتع بتجربة تيك تاك تو، معضلة السجينين أو متاهة شبكية مع ضبط عدد اللاعبين، طريقة اللعب، وخوارزميات…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var defaultTools = [
+    { id: 't1', name: 'Visual Studio Code', category: 'البرمجة', description: 'محرر شيفرة خفيف وقابل للتوسعة مع دعم واسع للغات وبيئة تصحيح مدمجة.', keywords: ['محرر', 'إضافات', 'تصحيح'] },
+    { id: 't2', name: 'GitHub', category: 'البرمجة', description: 'منصة لإدارة الشيفرة المصدرية والتعاون عبر المستودعات ومراجعة التغييرات.', keywords: ['إدارة إصدارات', 'تعاون', 'مستودعات'] },
+    { id: 't3', name: 'Docker', category: 'البرمجة', description: 'أداة لحزم التطبيقات وتشغيلها في حاويات معزولة لتسهيل النشر والتشغيل.', keywords: ['حاويات', 'نشر', 'بيئات'] },
+    { id: 't4', name: 'Postman', category: 'البرمجة', description: 'بيئة عملية لاختبار واجهات البرمجة وإرسال الطلبات وتنظيم المجموعات.', keywords: ['واجهات برمجة', 'اختبار', 'طلبات'] },
+    { id: 't5', name: 'Jupyter Notebook', category: 'البيانات', description: 'دفاتر تفاعلية لتجربة الشيفرة وتحليل البيانات وعرض النتائج خطوة بخطوة.', keywords: ['تحليل', 'بايثون', 'تجارب'] },
+    { id: 't6', name: 'TensorFlow', category: 'الذكاء الاصطناعي', description: 'مكتبة لبناء نماذج تعلم الآلة وتدريبها ونشرها في بيئات مختلفة.', keywords: ['تعلم الآلة', 'نماذج', 'تدريب'] },
+    { id: 't7', name: 'Hugging Face', category: 'الذكاء الاصطناعي', description: 'منصة ومكتبات للوصول إلى نماذج لغوية وأدوات جاهزة للتجربة والتكامل.', keywords: ['نماذج لغوية', 'مجتمع', 'تكامل'] },
+    { id: 't8', name: 'OpenAI API', category: 'الذكاء الاصطناعي', description: 'واجهة برمجية لدمج قدرات اللغة والتفكير داخل التطبيقات والخدمات.', keywords: ['واجهة برمجة', 'لغة', 'تكامل'] },
+    { id: 't9', name: 'Notion', category: 'الإنتاجية', description: 'مساحة لتنظيم الملاحظات والمشاريع وقواعد المعرفة ضمن صفحات مرنة.', keywords: ['ملاحظات', 'تنظيم', 'مشاريع'] },
+    { id: 't10', name: 'Trello', category: 'الإنتاجية', description: 'لوحات مرئية لإدارة المهام وتتبع العمل بأسلوب بسيط وواضح.', keywords: ['مهام', 'لوحات', 'متابعة'] },
+    { id: 't11', name: 'Figma', category: 'التصميم', description: 'أداة تصميم تعاونية لإنشاء الواجهات والنماذج الأولية ومشاركة الملاحظات.', keywords: ['تصميم', 'نماذج أولية', 'تعاون'] },
+    { id: 't12', name: 'Slack', category: 'الإنتاجية', description: 'منصة تواصل للفرق مع قنوات وتنظيم للمحادثات وملفات العمل.', keywords: ['تواصل', 'فرق', 'قنوات'] },
+    { id: 't13', name: 'Tableau', category: 'البيانات', description: 'أداة لعرض البيانات بصريًا وبناء لوحات تفاعلية تساعد على فهم المؤشرات.', keywords: ['تصور', 'لوحات', 'تقارير'] },
+    { id: 't14', name: 'Raycast', category: 'الإنتاجية', description: 'مشغل أوامر سريع يختصر الوصول إلى الأدوات والمهام اليومية على الحاسوب.', keywords: ['اختصارات', 'أوامر', 'سرعة'] }
+  ];
+
+  var state = {
+    tools: copyTools(defaultTools),
+    query: '',
+    category: 'all',
+    tag: 'all',
+    compareIds: [],
+    shortlistIds: []
+  };
+
+  function copyTools(list) {
+    return list.map(function (t) {
+      return {
+        id: String(t.id || ''),
+        name: String(t.name || ''),
+        category: String(t.category || 'غير مصنف'),
+        description: String(t.description || ''),
+        keywords: normalizeKeywords(t.keywords)
+      };
+    });
+  }
+
+  function normalizeKeywords(value) {
+    var arr = [];
+    if (Array.isArray(value)) {
+      arr = value;
+    } else if (typeof value === 'string') {
+      arr = value.split(/[;،|]/);
+    }
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var k = String(arr[i]).trim();
+      if (k && out.indexOf(k) === -1) {
+        out.push(k);
+      }
+    }
+    return out;
+  }
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function uniqueValues(list, key) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var val = String(list[i][key] || '').trim();
+      if (val && !seen[val]) {
+        seen[val] = true;
+        out.push(val);
+      }
+    }
+    out.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    return out;
+  }
+
+  function allTags(list) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var ks = list[i].keywords || [];
+      for (var j = 0; j < ks.length; j++) {
+        var k = String(ks[j]).trim();
+        if (k && !seen[k]) {
+          seen[k] = true;
+          out.push(k);
+        }
+      }
+    }
+    out.sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    return out;
+  }
+
+  function setStatus(id, msg) {
+    var el = byId(id);
+    el.textContent = msg;
+  }
+
+  function fillSelect(select, values, allLabel, selected) {
+    clearNode(select);
+    var optAll = document.createElement('option');
+    optAll.value = 'all';
+    optAll.textContent = allLabel;
+    select.appendChild(optAll);
+    for (var i = 0; i < values.length; i++) {
+      var opt = document.createElement('option');
+      opt.value = values[i];
+      opt.textContent = values[i];
+      select.appendChild(opt);
+    }
+    var found = false;
+    for (var j = 0; j < values.length; j++) {
+      if (values[j] === selected) { found = true; }
+    }
+    select.value = found ? selected : 'all';
+  }
+
+  function refreshFilters() {
+    var catSelect = byId('category-select');
+    var tagSelect = byId('tag-select');
+    fillSelect(catSelect, uniqueValues(state.tools, 'category'), 'كل الفئات', state.category);
+    fillSelect(tagSelect, allTags(state.tools), 'كل الكلمات', state.tag);
+    if (catSelect.value === 'all') { state.category = 'all'; }
+    if (tagSelect.value === 'all') { state.tag = 'all'; }
+  }
+
+  function matches(tool) {
+    var q = state.query.trim().toLowerCase();
+    if (state.category !== 'all' && tool.category !== state.category) {
+      return false;
+    }
+    if (state.tag !== 'all') {
+      var hasTag = false;
+      for (var i = 0; i < tool.keywords.length; i++) {
+        if (tool.keywords[i] === state.tag) { hasTag = true; }
+      }
+      if (!hasTag) { return false; }
+    }
+    if (!q) { return true; }
+    var hay = (tool.name + ' ' + tool.category + ' ' + tool.description + ' ' + tool.keywords.join(' ')).toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+
+  function filteredTools() {
+    var out = [];
+    for (var i = 0; i < state.tools.length; i++) {
+      if (matches(state.tools[i])) {
+        out.push(state.tools[i]);
+      }
+    }
+    return out;
+  }
+
+  function isInList(list, id) {
+    return list.indexOf(id) !== -1;
+  }
+
+  function toggleCompare(id) {
+    if (isInList(state.compareIds, id)) {
+      var next = [];
+      for (var i = 0; i < state.compareIds.length; i++) {
+        if (state.compareIds[i] !== id) { next.push(state.compareIds[i]); }
+      }
+      state.compareIds = next;
+      setStatus('copy-status', 'تمت إزالة الأداة من المقارنة.');
+    } else {
+      if (state.compareIds.length >= 3) {
+        setStatus('copy-status', 'يمكنك مقارنة 3 أدوات كحد أقصى. أزل أداة أولاً.');
+        return;
+      }
+      state.compareIds.push(id);
+      setStatus('copy-status', 'تمت إضافة الأداة إلى المقارنة.');
+    }
+    renderAll();
+  }
+
+  function toggleShortlist(id) {
+    if (isInList(state.shortlistIds, id)) {
+      var next = [];
+      for (var i = 0; i < state.shortlistIds.length; i++) {
+        if (state.shortlistIds[i] !== id) { next.push(state.shortlistIds[i]); }
+      }
+      state.shortlistIds = next;
+      setStatus('copy-status', 'تمت إزالة الأداة من القائمة المختصرة.');
+    } else {
+      state.shortlistIds.push(id);
+      setStatus('copy-status', 'تمت إضافة الأداة إلى القائمة المختصرة.');
+    }
+    renderAll();
+  }
+
+  function findTool(id) {
+    for (var i = 0; i < state.tools.length; i++) {
+      if (state.tools[i].id === id) { return state.tools[i]; }
+    }
+    return null;
+  }
+
+  function renderTools() {
+    var list = filteredTools();
+    var container = byId('tools-list');
+    var empty = byId('empty-state');
+    clearNode(container);
+    byId('count-badge').textContent = list.length + ' أداة';
+    byId('compare-badge').textContent = 'المقارنة: ' + state.compareIds.length;
+    byId('short-badge').textContent = 'القائمة المختصرة: ' + state.shortlistIds.length;
+    if (list.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    for (var i = 0; i < list.length; i++) {
+      container.appendChild(buildToolCard(list[i]));
+    }
+  }
+
+  function buildToolCard(tool) {
+    var card = document.createElement('div');
+    card.className = 'card tool-card';
+
+    var top = document.createElement('div');
+    top.className = 'tool-top';
+
+    var name = document.createElement('h3');
+    name.className = 'tool-name';
+    name.textContent = tool.name;
+
+    var cat = document.createElement('span');
+    cat.className = 'badge tool-cat';
+    cat.textContent = tool.category;
+
+    top.appendChild(name);
+    top.appendChild(cat);
+
+    var desc = document.createElement('p');
+    desc.className = 'tool-desc';
+    desc.textContent = tool.description;
+
+    var tagsWrap = document.createElement('div');
+    tagsWrap.className = 'tags';
+    for (var i = 0; i < tool.keywords.length; i++) {
+      var tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.textContent = tool.keywords[i];
+      tagsWrap.appendChild(tag);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'tool-actions';
+
+    var cmpBtn = document.createElement('button');
+    cmpBtn.id = 'cmp-' + tool.id;
+    cmpBtn.type = 'button';
+    var inCmp = isInList(state.compareIds, tool.id);
+    cmpBtn.className = inCmp ? '' : 'sec';
+    cmpBtn.textContent = inCmp ? 'إزالة من المقارنة' : 'أضف للمقارنة';
+    cmpBtn.addEventListener('click', (function (id) {
+      return function () { toggleCompare(id); };
+    }(tool.id)));
+
+    var slBtn = document.createElement('button');
+    slBtn.id = 'sl-' + tool.id;
+    slBtn.type = 'button';
+    var inSl = isInList(state.shortlistIds, tool.id);
+    slBtn.className = inSl ? '' : 'sec';
+    slBtn.textContent = inSl ? 'إزالة من المختصرة' : 'أضف للمختصرة';
+    slBtn.addEventListener('click', (function (id) {
+      return function () { toggleShortlist(id); };
+    }(tool.id)));
+
+    actions.appendChild(cmpBtn);
+    actions.appendChild(slBtn);
+
+    card.appendChild(top);
+    card.appendChild(desc);
+    card.appendChild(tagsWrap);
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderCompare() {
+    var area = byId('compare-area');
+    var empty = byId('compare-empty');
+    clearNode(area);
+    var items = [];
+    for (var i = 0; i < state.compareIds.length; i++) {
+      var t = findTool(state.compareIds[i]);
+      if (t) { items.push(t); }
+    }
+    if (items.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    for (var j = 0; j < items.length; j++) {
+      area.appendChild(buildCompareCard(items[j]));
+    }
+  }
+
+  function buildCompareCard(tool) {
+    var card = document.createElement('div');
+    card.className = 'card compare-card';
+
+    var title = document.createElement('h3');
+    title.textContent = tool.name;
+    card.appendChild(title);
+
+    card.appendChild(compareLine('الفئة', tool.category));
+    card.appendChild(compareLine('الوصف', tool.description));
+    card.appendChild(compareLine('الكلمات المفتاحية', tool.keywords.length ? tool.keywords.join('، ') : 'لا توجد'));
+
+    var removeBtn = document.createElement('button');
+    removeBtn.id = 'cmp-remove-' + tool.id;
+    removeBtn.type = 'button';
+    removeBtn.className = 'sec';
+    removeBtn.textContent = 'إزالة';
+    removeBtn.addEventListener('click', (function (id) {
+      return function () { toggleCompare(id); };
+    }(tool.id)));
+    card.appendChild(removeBtn);
+    return card;
+  }
+
+  function compareLine(label, value) {
+    var p = document.createElement('p');
+    p.className = 'compare-line';
+    var l = document.createElement('span');
+    l.className = 'compare-label';
+    l.textContent = label + ': ';
+    var v = document.createElement('span');
+    v.textContent = value;
+    p.appendChild(l);
+    p.appendChild(v);
+    return p;
+  }
+
+  function renderShortlist() {
+    var preview = byId('shortlist-preview');
+    var textArea = byId('shortlist-text');
+    var jsonArea = byId('shortlist-json');
+    clearNode(preview);
+    var items = [];
+    for (var i = 0; i < state.shortlistIds.length; i++) {
+      var t = findTool(state.shortlistIds[i]);
+      if (t) { items.push(t); }
+    }
+    if (items.length === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'لم تتم إضافة أدوات إلى القائمة المختصرة بعد.';
+      preview.appendChild(empty);
+      textArea.value = '';
+      jsonArea.value = '';
+      return;
+    }
+    var lines = [];
+    for (var j = 0; j < items.length; j++) {
+      var tool = items[j];
+      lines.push((j + 1) + '. ' + tool.name + ' — ' + tool.category + ' — ' + tool.description);
+      var row = document.createElement('div');
+      row.className = 'short-item';
+      var left = document.createElement('div');
+      var nm = document.createElement('div');
+      nm.className = 'short-name';
+      nm.textContent = tool.name;
+      var meta = document.createElement('div');
+      meta.className = 'short-meta';
+      meta.textContent = tool.category;
+      left.appendChild(nm);
+      left.appendChild(meta);
+      var removeBtn = document.createElement('button');
+      removeBtn.id = 'sl-remove-' + tool.id;
+      removeBtn.type = 'button';
+      removeBtn.className = 'sec';
+      removeBtn.textContent = 'إزالة';
+      removeBtn.addEventListener('click', (function (id) {
+        return function () { toggleShortlist(id); };
+      }(tool.id)));
+      row.appendChild(left);
+      row.appendChild(removeBtn);
+      preview.appendChild(row);
+    }
+    textArea.value = lines.join('\n');
+    jsonArea.value = JSON.stringify(items, null, 2);
+  }
+
+  function renderAll() {
+    refreshFilters();
+    renderTools();
+    renderCompare();
+    renderShortlist();
+  }
+
+  function parseCSV(text) {
+    var lines = [];
+    var raw = text.replace(/\r/g, '').split('\n');
+    for (var i = 0; i < raw.length; i++) {
+      if (raw[i].trim() !== '') { lines.push(raw[i]); }
+    }
+    if (lines.length === 0) { return []; }
+    var start = 0;
+    var first = lines[0].toLowerCase();
+    if (first.indexOf('name') !== -1 && first.indexOf('category') !== -1) {
+      start = 1;
+    }
+    var out = [];
+    for (var j = start; j < lines.length; j++) {
+      var row = parseCSVLine(lines[j]);
+      if (row.length === 0) { continue; }
+      var name = String(row[0] || '').trim();
+      if (!name) { continue; }
+      var category = String(row[1] || 'غير مصنف').trim() || 'غير مصنف';
+      var description = String(row[2] || '').trim();
+      var keywords = String(row[3] || '').trim();
+      out.push({
+        id: 'imp-' + j + '-' + Math.floor(Math.random() * 100000),
+        name: name,
+        category: category,
+        description: description,
+        keywords: normalizeKeywords(keywords)
+      });
+    }
+    return out;
+  }
+
+  function parseCSVLine(line) {
+    var result = [];
+    var current = '';
+    var inQuotes = false;
+    for (var i = 0; i < line.length; i++) {
+      var ch = line.charAt(i);
+      if (ch === '"') {
+        if (inQuotes && i + 1 < line.length && line.charAt(i + 1) === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === ',' && !inQuotes) {
+        result.push(current);
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current);
+    return result;
+  }
+
+  function parseMarkdown(text) {
+    var lines = text.replace(/\r/g, '').split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) { continue; }
+      if (line.charAt(0) === '|') {
+        if (line.indexOf('---') !== -1) { continue; }
+        var cells = [];
+        var parts = line.split('|');
+        for (var p = 0; p < parts.length; p++) {
+          var cell = parts[p].trim();
+          if (cell !== '') { cells.push(cell); }
+        }
+        if (cells.length === 0) { continue; }
+        var lower = cells.join(' ').toLowerCase();
+        if (lower.indexOf('name') !== -1 && lower.indexOf('category') !== -1) { continue; }
+        out.push({
+          id: 'imp-' + i + '-' + Math.floor(Math.random() * 100000),
+          name: cells[0] || '',
+          category: cells[1] || 'غير مصنف',
+          description: cells[2] || '',
+          keywords: normalizeKeywords(cells[3] || '')
+        });
+        continue;
+      }
+      if (line.charAt(0) === '-' || line.charAt(0) === '*') {
+        line = line.replace(/^[-*]\s*/, '');
+      } else if (line.charAt(0) === '#') {
+        continue;
+      } else {
+        if (line.indexOf(',') === -1 && line.indexOf('|') === -1) { continue; }
+      }
+      var sep = null;
+      if (line.indexOf('|') !== -1) { sep = '|'; }
+      else if (line.indexOf(' - ') !== -1) { sep = ' - '; }
+      else if (line.indexOf(',') !== -1) { sep = ','; }
+      if (!sep) { continue; }
+      var chunks = line.split(sep);
+      var name2 = String(chunks[0] || '').trim();
+      if (!name2) { continue; }
+      out.push({
+        id: 'imp-' + i + '-' + Math.floor(Math.random() * 100000),
+        name: name2,
+        category: String(chunks[1] || 'غير مصنف').trim() || 'غير مصنف',
+        description: String(chunks[2] || '').trim(),
+        keywords: normalizeKeywords(String(chunks[3] || '').trim())
+      });
+    }
+    return out;
+  }
+
+  function parseInput(text) {
+    var trimmed = text.trim();
+    if (!trimmed) { return []; }
+    if (trimmed.charAt(0) === '[' || trimmed.charAt(0) === '{') {
+      try {
+        var parsed = JSON.parse(trimmed);
+        var arr = Array.isArray(parsed) ? parsed : (parsed.tools || parsed.items || []);
+        if (Array.isArray(arr)) {
+          var out = [];
+          for (var i = 0; i < arr.length; i++) {
+            var it = arr[i] || {};
+            var name = String(it.name || it.title || '').trim();
+            if (!name) { continue; }
+            out.push({
+              id: 'imp-' + i + '-' + Math.floor(Math.random() * 100000),
+              name: name,
+              category: String(it.category || 'غير مصنف').trim() || 'غير مصنف',
+              description: String(it.description || it.desc || '').trim(),
+              keywords: normalizeKeywords(it.keywords || it.tags || [])
+            });
+          }
+          if (out.length > 0) { return out; }
+        }
+      } catch (e) {
+      }
+    }
+    var csv = parseCSV(trimmed);
+    var md = parseMarkdown(trimmed);
+    if (md.length > csv.length) { return md; }
+    return csv;
+  }
+
+  function applyImported(tools) {
+    if (!tools || tools.length === 0) {
+      setStatus('import-status', 'تعذر قراءة عناصر صالحة. تأكد من التنسيق ثم حاول مرة أخرى.');
+      return;
+    }
+    state.tools = copyTools(tools);
+    state.category = 'all';
+    state.tag = 'all';
+    state.compareIds = [];
+    state.shortlistIds = [];
+    setStatus('import-status', 'تم تحميل القائمة المخصصة بنجاح.');
+    setStatus('copy-status', '');
+    renderAll();
+  }
+
+  function handleImport() {
+    var text = byId('import-text').value;
+    if (!text.trim()) {
+      setStatus('import-status', 'ألصق القائمة أولاً أو اختر ملفًا محليًا.');
+      return;
+    }
+    applyImported(parseInput(text));
+  }
+
+  function handleFile() {
+    var input = byId('file-input');
+    var file = input.files && input.files[0];
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var text = '';
+      if (ev && ev.target && typeof ev.target.result === 'string') {
+        text = ev.target.result;
+      } else if (typeof reader.result === 'string') {
+        text = reader.result;
+      }
+      byId('import-text').value = text;
+      applyImported(parseInput(text));
+    };
+    reader.onerror = function () {
+      setStatus('import-status', 'تعذر فتح الملف. جرّب ملفًا آخر.');
+    };
+    reader.readAsText(file);
+  }
+
+  function restoreDefaults() {
+    state.tools = copyTools(defaultTools);
+    state.query = '';
+    state.category = 'all';
+    state.tag = 'all';
+    state.compareIds = [];
+    state.shortlistIds = [];
+    byId('search-input').value = '';
+    byId('import-text').value = '';
+    byId('file-input').value = '';
+    setStatus('import-status', 'تمت استعادة القائمة الافتراضية.');
+    setStatus('copy-status', '');
+    renderAll();
+  }
+
+  function copyShortlist() {
+    var ta = byId('shortlist-text');
+    if (!ta.value.trim()) {
+      setStatus('copy-status', 'القائمة المختصرة فارغة حاليًا.');
+      return;
+    }
+    ta.focus();
+    ta.select();
+    try {
+      var start = 0;
+      var end = ta.value.length;
+      ta.setSelectionRange(start, end);
+    } catch (e) {
+    }
+    setStatus('copy-status', 'تم تحديد النص. استخدم النسخ من لوحة المفاتيح لحفظه.');
+  }
+
+  function clearCompare() {
+    state.compareIds = [];
+    setStatus('copy-status', 'تم مسح قائمة المقارنة.');
+    renderAll();
+  }
+
+  function clearShortlist() {
+    state.shortlistIds = [];
+    setStatus('copy-status', 'تم مسح القائمة المختصرة.');
+    renderAll();
+  }
+
+  function wire() {
+    byId('search-input').addEventListener('input', function (e) {
+      state.query = e.target.value || '';
+      renderTools();
+    });
+    byId('category-select').addEventListener('change', function (e) {
+      state.category = e.target.value;
+      renderTools();
+    });
+    byId('tag-select').addEventListener('change', function (e) {
+      state.tag = e.target.value;
+      renderTools();
+    });
+    byId('reset-btn').addEventListener('click', function () {
+      state.query = '';
+      state.category = 'all';
+      state.tag = 'all';
+      byId('search-input').value = '';
+      renderAll();
+    });
+    byId('import-btn').addEventListener('click', handleImport);
+    byId('restore-btn').addEventListener('click', restoreDefaults);
+    byId('file-input').addEventListener('change', handleFile);
+    byId('clear-compare-btn').addEventListener('click', clearCompare);
+    byId('copy-shortlist-btn').addEventListener('click', copyShortlist);
+    byId('clear-shortlist-btn').addEventListener('click', clearShortlist);
+  }
+
+  wire();
+  renderAll();
+}());
+</script>
+</body>
+</html>
