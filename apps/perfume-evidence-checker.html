@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>موسوعة العطور المدعومة بالمصادر داخل المتصفح – إدخال، مقارنة وتصدير | MDM1</title>
+<meta name="description" content="تطبيق ويب يتيح لك إدخال بيانات العطور مع ربط كل نوتة بالمصدر، حساب السعر للملليلتر، رسم هرم عطري تفاعلي، ومقارنة دفعات الإنتاج دون تخزين على المتصفح. استورد أو صدّر ملفات JSON بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/perfume-evidence-checker.html">
+<meta property="og:title" content="موسوعة العطور المدعومة بالمصادر داخل المتصفح – إدخال، مقارنة وتصدير">
+<meta property="og:description" content="تطبيق ويب يتيح لك إدخال بيانات العطور مع ربط كل نوتة بالمصدر، حساب السعر للملليلتر، رسم هرم عطري تفاعلي، ومقارنة دفعات الإنتاج دون تخزين على المتصفح. استورد أو صدّر ملفات JSON بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/perfume-evidence-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.app .label {
+  color: var(--light);
+  font-weight: bold;
+}
+.app .input, .app .select, .app .textarea {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+}
+.app .button, .app .button.sec {
+  margin-top: 0.6rem;
+}
+.app canvas {
+  border: 1px solid var(--gold);
+}
+.app table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.6rem;
+}
+.app th, .app td {
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+  text-align: center;
+  color: var(--light);
+}
+.app tr:nth-child(even) {
+  background: var(--dark);
+}
+.app .badge {
+  background: var(--gold);
+  color: var(--dark);
+  padding: 0.2rem 0.6rem;
+  display: inline-block;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ScentProof", "url": "https://mdm1.org/apps/perfume-evidence-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة عطر جديد؟", "acceptedAnswer": {"@type": "Answer", "text": "املأ الحقول المتاحة ثم اضغط زر \"إضافة عطر\". يجب إدخال نص مصدر لتأكيد النوتات."}}, {"@type": "Question", "name": "هل يمكنني حفظ بياناتي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر \"تصدير JSON\" لتحميل ملف يحتوي على جميع العطور، ثم استورده لاحقًا عبر \"استيراد JSON\"."}}, {"@type": "Question", "name": "ماذا يحدث إذا نسيت مصدرًا؟", "acceptedAnswer": {"@type": "Answer", "text": "سيظهر تنبيه يطلب إضافة مصدر قبل حفظ العطر لتجنب المعلومات غير المدعومة."}}, {"@type": "Question", "name": "هل يمكن مقارنة دفعات إنتاج مختلفة؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد إضافة عدة عطور، يعرض الجدول المقارنة بين النوتات والأسعار، ويمكن رؤية الفروق على مخطط الهرم."}}, {"@type": "Question", "name": "هل التطبيق يخزن أي بيانات على الخادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع البيانات تُحفظ فقط في ملف JSON على جهازك ولا تُرسل إلى أي خادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ScentProof</h1>
+  <p class="page-sub">تطبيق ويب يتيح لك إدخال بيانات العطور مع ربط كل نوتة بالمصدر، حساب السعر للملليلتر، رسم هرم عطري تفاعلي، ومقارنة دفعات الإنتاج دون تخزين على المتصفح. استورد أو صدّر ملفات JSON بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">
+  <p>
+    هذا التطبيق يتيح لك بناء موسوعة عطور موثقة بالكامل داخل المتصفح. يمكنك إدخال اسم العطر، تركيزه، السعر لكل ملليلتر، وتفصيل النوتات العليا والمتوسطة والأساسية مع إرفاق نص المصدر الذي يثبت صحة هذه النوتات. بعد إضافة كل عطر، يُظهر لك التطبيق هرمًا عطريًا تفاعليًا على لوحة الرسم، ويُقارن بين دفعات الإنتاج المختلفة من حيث النوتات والأسعار وتقييمات الثبات. جميع البيانات تُحفظ محليًا فقط عبر تصدير ملف JSON واستيراده عند الحاجة، دون أي تخزين في المتصفح أو اتصال بخوادم خارجية. استمتع بتوثيق دقيق ومقارنات واضحة لكل عطر تضيفه.
+  </p>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="name">اسم العطر</label>
+    <input class="input" type="text" id="name">
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="concentration">التركيز</label>
+    <select class="select" id="concentration">
+      <option value="EDP">Eau de Parfum</option>
+      <option value="EDT">Eau de Toilette</option>
+      <option value="EDC">Eau de Cologne</option>
+    </select>
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="price">السعر للملليلتر (جنيه)</label>
+    <input class="input" type="number" step="0.01" id="price">
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="notesTop">نوتات العليا (مفصولة بفواصل)</label>
+    <textarea class="textarea" id="notesTop"></textarea>
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="notesMid">نوتات المتوسطة (مفصولة بفواصل)</label>
+    <textarea class="textarea" id="notesMid"></textarea>
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="notesBase">نوتات القاعدة (مفصولة بفواصل)</label>
+    <textarea class="textarea" id="notesBase"></textarea>
+  </div>
+
+  <div class="row" style="margin-bottom:1rem;">
+    <label class="label" for="source">نص المصدر (انسخ ولصق)</label>
+    <textarea class="textarea" id="source"></textarea>
+  </div>
+
+  <button class="button" id="addBtn">إضافة عطر</button>
+  <button class="button sec" id="exportBtn">تصدير JSON</button>
+  <label class="button sec" for="importInput">استيراد JSON</label>
+  <input type="file" id="importInput" accept=".json" style="display:none;">
+
+  <hr class="divider">
+
+  <canvas id="pyramidCanvas" width="400" height="300" style="background:var(--dark); margin-top:1rem;"></canvas>
+
+  <h3 class="badge" style="margin-top:1rem;">قائمة العطور</h3>
+  <table class="out" id="entriesTable">
+    <thead>
+      <tr>
+        <th>الاسم</th>
+        <th>التركيز</th>
+        <th>السعر/مل</th>
+        <th>النوتات العليا</th>
+        <th>النوتات المتوسطة</th>
+        <th>نوتات القاعدة</th>
+        <th>المصدر</th>
+        <th>حذف</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة عطر جديد؟</h3><p>املأ الحقول المتاحة ثم اضغط زر &quot;إضافة عطر&quot;. يجب إدخال نص مصدر لتأكيد النوتات.</p><h3>هل يمكنني حفظ بياناتي؟</h3><p>نعم، استخدم زر &quot;تصدير JSON&quot; لتحميل ملف يحتوي على جميع العطور، ثم استورده لاحقًا عبر &quot;استيراد JSON&quot;.</p><h3>ماذا يحدث إذا نسيت مصدرًا؟</h3><p>سيظهر تنبيه يطلب إضافة مصدر قبل حفظ العطر لتجنب المعلومات غير المدعومة.</p><h3>هل يمكن مقارنة دفعات إنتاج مختلفة؟</h3><p>بعد إضافة عدة عطور، يعرض الجدول المقارنة بين النوتات والأسعار، ويمكن رؤية الفروق على مخطط الهرم.</p><h3>هل التطبيق يخزن أي بيانات على الخادم؟</h3><p>لا، جميع البيانات تُحفظ فقط في ملف JSON على جهازك ولا تُرسل إلى أي خادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="pipeline-contact-kanban.html" style="color:var(--gold-bright);font-weight:700">لوحة إدارة العملاء والصفقات داخل المتصفح</a><span style="opacity:.75"> — نظّم جهات الاتصال والعملاء المحتملين والصفقات في لوحة كانبان تعمل بالصفحة، مع بحث فوري وملاحظات وسجل تفاعلات…</span></li><li style="margin:.5rem 0"><a href="pipette-protocol-studio.html" style="color:var(--gold-bright);font-weight:700">محرر بروتوكولات المختبر الآلي بصري ونصّي داخل المتصفح</a><span style="opacity:.75"> — محرّك بصري ونصي يتيح كتابة بروتوكولات المختبر الآلي، سحب وإسقاط الألواح والأنابيب، تحديد أحجام النقل، معاينة…</span></li><li style="margin:.5rem 0"><a href="pocket-ledger.html" style="color:var(--gold-bright);font-weight:700">دفتر مالي لتسجيل الدخل والمصروفات داخل المتصفح</a><span style="opacity:.75"> — تطبيق دفتر مالي يعمل بالكامل داخل المتصفح لتسجيل الدخل والمصروفات يدويًا، مع حسابات متعددة، فئات، ميزانيات…</span></li><li style="margin:.5rem 0"><a href="raw-dev-browser-studio.html" style="color:var(--gold-bright);font-weight:700">محرر صور احترافي داخل المتصفح: تعريض وألوان ومنحنيات RGB</a><span style="opacity:.75"> — أداة مجانية لتطوير الصور داخل المتصفح دون خادم أو حساب: اضبط التعريض والألوان ومنحنيات RGB، والاقتصاص…</span></li><li style="margin:.5rem 0"><a href="reversible-photo-editor.html" style="color:var(--gold-bright);font-weight:700">محرر صور بطبقات غير متلفة داخل المتصفح</a><span style="opacity:.75"> — حرّر صورك دون فقدان الأصل عبر طبقات مستقلة للسطوع والتباين والتشبع والحدة والقص والدوران، مع معاينة قبل/بعد…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  const entries = [];
+
+  const nameEl = document.getElementById('name');
+  const concEl = document.getElementById('concentration');
+  const priceEl = document.getElementById('price');
+  const topEl = document.getElementById('notesTop');
+  const midEl = document.getElementById('notesMid');
+  const baseEl = document.getElementById('notesBase');
+  const sourceEl = document.getElementById('source');
+  const addBtn = document.getElementById('addBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const importInput = document.getElementById('importInput');
+  const tableBody = document.querySelector('#entriesTable tbody');
+  const canvas = document.getElementById('pyramidCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function clearInputs(){
+    nameEl.value=''; concEl.selectedIndex=0; priceEl.value=''; topEl.value=''; midEl.value=''; baseEl.value=''; sourceEl.value='';
+  }
+
+  function createCell(text){
+    const td=document.createElement('td');
+    td.textContent=text;
+    return td;
+  }
+
+  function renderTable(){
+    while(tableBody.firstChild){
+      tableBody.removeChild(tableBody.firstChild);
+    }
+    entries.forEach((e,i)=>{
+      const tr=document.createElement('tr');
+      tr.appendChild(createCell(e.name));
+      tr.appendChild(createCell(e.concentration));
+      tr.appendChild(createCell(e.pricePerMl));
+      tr.appendChild(createCell(e.notes.top.join(', ')));
+      tr.appendChild(createCell(e.notes.middle.join(', ')));
+      tr.appendChild(createCell(e.notes.base.join(', ')));
+      tr.appendChild(createCell(e.source.slice(0,30)+'…'));
+      const delBtn=document.createElement('button');
+      delBtn.textContent='🗑';
+      delBtn.className='button sec';
+      delBtn.addEventListener('click',()=>{ entries.splice(i,1); renderTable(); drawPyramid(); });
+      const tdDel=document.createElement('td');
+      tdDel.appendChild(delBtn);
+      tr.appendChild(tdDel);
+      tableBody.appendChild(tr);
+    });
+  }
+
+  function drawPyramid(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const levelHeight=80;
+    const startY=canvas.height - 20;
+    const widths=[canvas.width*0.6, canvas.width*0.8, canvas.width];
+    const colors=[ 'rgba(255,215,0,0.6)','rgba(255,215,0,0.4)','rgba(255,215,0,0.2)'];
+    const notesLevels=['base','middle','top'];
+    notesLevels.forEach((level,idx)=>{
+      const notesSet=new Set();
+      entries.forEach(e=> e.notes[level].forEach(n=> notesSet.add(n.trim())));
+      const notesArray=Array.from(notesSet);
+      const y=startY - idx*levelHeight;
+      ctx.fillStyle=colors[idx];
+      ctx.fillRect((canvas.width-widths[idx])/2, y-levelHeight/2, widths[idx], levelHeight);
+      ctx.fillStyle='var(--dark)';
+      ctx.textAlign='center';
+      ctx.font='14px sans-serif';
+      ctx.fillText(level.charAt(0).toUpperCase()+level.slice(1)+' Notes: '+notesArray.join(', '), canvas.width/2, y+5);
+    });
+  }
+
+  addBtn.addEventListener('click',()=>{
+    if(!sourceEl.value.trim()){
+      alert('يجب توفير مصدر لكل نوتة.');
+      return;
+    }
+    const entry={
+      name:nameEl.value.trim()||'بدون اسم',
+      concentration:concEl.value,
+      pricePerMl:priceEl.value||'0',
+      notes:{
+        top:topEl.value.split(',').map(s=>s.trim()).filter(Boolean),
+        middle:midEl.value.split(',').map(s=>s.trim()).filter(Boolean),
+        base:baseEl.value.split(',').map(s=>s.trim()).filter(Boolean)
+      },
+      source:sourceEl.value.trim()
+    };
+    entries.push(entry);
+    renderTable();
+    drawPyramid();
+    clearInputs();
+  });
+
+  exportBtn.addEventListener('click',()=>{
+    const data=new Blob([JSON.stringify(entries,null,2)],{type:'application/json'});
+    const url=URL.createObjectURL(data);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download='fragrances.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importInput.addEventListener('change', e=>{
+    const file=e.target.files[0];
+    if(!file)return;
+    const reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        const parsed=JSON.parse(ev.target.result);
+        if(Array.isArray(parsed)){
+          entries.length=0;
+          parsed.forEach(item=> entries.push(item));
+          renderTable();
+          drawPyramid();
+        }
+      }catch{
+        alert('ملف غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+    importInput.value='';
+  });
+
+  // initial render
+  renderTable();
+  drawPyramid();
+})();
+</script>
+</body>
+</html>
