@@ -906,6 +906,7 @@
  "tools/subagent-mission-simulator": "MissionDrill",
  "tools/taqseem-taraka": "EstateSplit",
  "tools/text-diff-checker": "DiffDeck",
+ "tools/text-to-speech-reader": "VoxRead",
  "tools/tiles-paint-calculator": "TileCoat",
  "tools/timezone-meeting-planner": "TimeBridge",
  "tools/tone-frequency-generator": "ToneTuner",
