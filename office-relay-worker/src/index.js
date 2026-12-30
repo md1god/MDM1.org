@@ -612,8 +612,15 @@ const MCP_ACTIONS = new Set([
   'mcp_servers_list', 'mcp_tools_list', 'mcp_tool_call', 'mcp_write_tool_call'
 ]);
 
+function stripStackTrace(value) {
+  return String(value == null ? '' : value)
+    .replace(/\r?\n\s*at\s+[^\r\n]*/g, '')
+    .replace(/^\s*at\s+[^\r\n]*$/gm, '')
+    .replace(/\r?\n[^\r\n]*@\S+:\d+:\d+[^\r\n]*/g, '');
+}
+
 function sanitizeResponseBody(value, depth = 0) {
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return stripStackTrace(value);
   if (!value || typeof value !== 'object') return value;
   if (depth > 8) return null;
   if (Array.isArray(value)) return value.map((item) => sanitizeResponseBody(item, depth + 1));
@@ -627,6 +634,7 @@ function sanitizeResponseBody(value, depth = 0) {
 
 function sanitizeResponseValue(key, value) {
   if (/stack/i.test(key)) return undefined;
+  if (typeof value === 'string') return stripStackTrace(value);
   return value;
 }
 
