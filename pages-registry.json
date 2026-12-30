@@ -14795,5 +14795,11 @@
     "title": "Mortgage",
     "date": "2026-12-30T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/jet-lag-planner",
+    "title": "SleepShift",
+    "date": "2026-12-30T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
