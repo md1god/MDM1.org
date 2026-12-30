@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T23:17:09Z",
+  "generated_at": "2026-12-30T05:39:03Z",
   "note": "قراءة فقط: لا تعديل ولا نشر. يجمعها workflow بصلاحية قراءة ويقرأها المكتب من هذا الملف.",
   "repos": [
     {
@@ -8,25 +8,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 3,
-      "pushed_at": "2026-12-29T22:33:53Z",
+      "pushed_at": "2026-12-30T04:40:45Z",
       "runs": [
         {
           "name": "MDM1 Office — scheduled worker recovery",
           "status": "completed",
           "conclusion": "skipped",
-          "created_at": "2026-12-29T23:16:15Z"
+          "created_at": "2026-12-30T04:40:50Z"
         },
         {
-          "name": "MDM1 Office — Task queue runner (15-minute schedule, fail-closed)",
+          "name": "Office night shift",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T23:16:04Z"
+          "created_at": "2026-12-30T04:15:42Z"
         },
         {
-          "name": "MDM1 Office — Task queue runner (15-minute schedule, fail-closed)",
+          "name": "MDM1 Office — scheduled worker recovery",
           "status": "completed",
-          "conclusion": "success",
-          "created_at": "2026-12-29T22:52:19Z"
+          "conclusion": "skipped",
+          "created_at": "2026-12-30T03:40:24Z"
         }
       ]
     },
@@ -36,25 +36,25 @@
       "archived": false,
       "default_branch": "main",
       "open_issues_count": 0,
-      "pushed_at": "2026-12-29T18:58:30Z",
+      "pushed_at": "2026-12-30T01:06:11Z",
       "runs": [
         {
           "name": "Publish",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T22:53:45Z"
+          "created_at": "2026-12-30T03:52:25Z"
         },
         {
           "name": "Master Pipeline",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T22:53:21Z"
+          "created_at": "2026-12-30T03:52:00Z"
         },
         {
           "name": "Auto merge ready pull requests",
           "status": "completed",
           "conclusion": "success",
-          "created_at": "2026-12-29T22:51:17Z"
+          "created_at": "2026-12-30T03:24:09Z"
         }
       ]
     },
@@ -88,6 +88,16 @@
     }
   ],
   "worker_runs": [
+    {
+      "id": 52668742828,
+      "name": "MDM1 Office — AI task worker (15-minute schedule)",
+      "status": "completed",
+      "conclusion": "success",
+      "event": "schedule",
+      "created_at": "2026-12-30T03:10:25Z",
+      "updated_at": "2026-12-30T03:10:49Z",
+      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/52668742828"
+    },
     {
       "id": 52631039110,
       "name": "MDM1 Office — AI task worker (15-minute schedule)",
@@ -1077,16 +1087,6 @@
       "created_at": "2026-12-21T19:43:38Z",
       "updated_at": "2026-12-21T19:46:43Z",
       "html_url": "https://github.com/md1god/MDM1.org/actions/runs/50883545069"
-    },
-    {
-      "id": 50882997250,
-      "name": "MDM1 Office — AI task worker (15-minute schedule)",
-      "status": "completed",
-      "conclusion": "success",
-      "event": "workflow_dispatch",
-      "created_at": "2026-12-21T19:40:38Z",
-      "updated_at": "2026-12-21T19:41:02Z",
-      "html_url": "https://github.com/md1god/MDM1.org/actions/runs/50882997250"
     }
   ],
   "worker_runs_error": "",
