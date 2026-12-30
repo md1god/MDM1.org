@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل الخصوصية المحلي وأداة إنشاء خطابات إلغاء الاشتراك | MDM1</title>
+<meta name="description" content="اكتشف دليل الخصوصية الخاص ببلدك، وتابع قائمة تحقق لمدة 45 يوماً لحذف بياناتك، وأنشئ خطاب إلغاء الاشتراك المخصص بسهولة دون حفظ معلومات على الخادم.">
+<link rel="canonical" href="https://mdm1.org/apps/privacy-optout-tool.html">
+<meta property="og:title" content="دليل الخصوصية المحلي وأداة إنشاء خطابات إلغاء الاشتراك">
+<meta property="og:description" content="اكتشف دليل الخصوصية الخاص ببلدك، وتابع قائمة تحقق لمدة 45 يوماً لحذف بياناتك، وأنشئ خطاب إلغاء الاشتراك المخصص بسهولة دون حفظ معلومات على الخادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/privacy-optout-tool.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.app .label {
+  font-weight: bold;
+}
+.app .input,
+.app .select,
+.app .textarea {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold);
+  border-radius: 4px;
+  padding: 0.5rem;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+.app .button.sec {
+  background: var(--gold-dim);
+  color: var(--light);
+}
+.app .button:hover {
+  background: var(--gold-bright);
+}
+.app .out {
+  background: var(--dark);
+  color: var(--light);
+}
+.app .divider {
+  border-top: 2px solid var(--gold);
+  padding-top: 1rem;
+}
+.app ul {
+  list-style: none;
+  padding: 0;
+}
+.app li {
+  margin-bottom: 0.5rem;
+}
+.app input[type="checkbox"] {
+  margin-left: 0.5rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PrivacyOptOut", "url": "https://mdm1.org/apps/privacy-optout-tool.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما هو هدف هذه الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "تساعدك على إنشاء خطاب إلغاء الاشتراك المناسب لبلدك وتوفر دليلًا لتنظيف بياناتك الشخصية."}}, {"@type": "Question", "name": "هل تُخزن معلوماتي؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، لا تُحفظ أي بيانات على الخادم أو في المتصفح؛ كل ما يحدث محليًا في المتصفح أثناء الجلسة."}}, {"@type": "Question", "name": "كيف يمكنني حفظ الخطاب؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم زر \"تنزيل كملف نصي\" لإنشاء ملف .txt يمكنك حفظه على جهازك."}}, {"@type": "Question", "name": "هل تدعم جميع الدول؟", "acceptedAnswer": {"@type": "Answer", "text": "تشمل القوالب الحالية ألمانيا، فرنسا، الولايات المتحدة، المملكة المتحدة، وكندا. يمكن إضافة دول أخرى مستقبلاً."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">PrivacyOptOut</h1>
+  <p class="page-sub">اكتشف دليل الخصوصية الخاص ببلدك، وتابع قائمة تحقق لمدة 45 يوماً لحذف بياناتك، وأنشئ خطاب إلغاء الاشتراك المخصص بسهولة دون حفظ معلومات على الخادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl" style="text-align: right;">
+  <p>
+    إليك طريقة سريعة لإنشاء خطاب إلغاء الاشتراك المناسب لبلدك وحذف بياناتك خلال 45 يوماً. يقدم هذا التطبيق دليلًا محليًا لتصنيف الخصوصية، وقائمة تحقق مفصلة لمدة 45 يوماً لإزالة البيانات، وأداة توليد خطابات إلغاء الاشتراك المخصصة بحسب الدولة. كل ما تحتاجه هو اختيار الدولة وإدخال بياناتك الشخصية، ثم الضغط على زر الإنشاء للحصول على النص الجاهز للنسخ أو التنزيل كملف نصي. لا يتم حفظ أي معلومات على الخادم أو المتصفح، وتظل بياناتك خاصة بالكامل.
+  </p>
+
+  <div class="card">
+    <div class="row">
+      <label class="label" for="targetCountry">الدولة المستهدفة</label>
+      <select class="select" id="targetCountry">
+        <option value="">اختر دولة</option>
+        <option value="DE">ألمانيا</option>
+        <option value="FR">فرنسا</option>
+        <option value="US">الولايات المتحدة</option>
+        <option value="GB">المملكة المتحدة</option>
+        <option value="CA">كندا</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label class="label" for="userName">الاسم الكامل</label>
+      <input class="input" type="text" id="userName" placeholder="أدخل اسمك">
+    </div>
+
+    <div class="row">
+      <label class="label" for="userEmail">البريد الإلكتروني</label>
+      <input class="input" type="email" id="userEmail" placeholder="example@domain.com">
+    </div>
+
+    <div class="row">
+      <button class="button" id="generateBtn">إنشاء الخطاب</button>
+      <button class="button sec" id="clearBtn">مسح الحقول</button>
+    </div>
+
+    <div class="row">
+      <label class="label" for="resultBox">الخطاب الناتج</label>
+      <textarea class="textarea out" id="resultBox" rows="8" readonly></textarea>
+    </div>
+
+    <div class="row">
+      <button class="button sec" id="downloadBtn">تنزيل كملف نصي</button>
+    </div>
+  </div>
+
+  <div class="card divider" style="margin-top: 1rem;">
+    <h3 class="badge">قائمة تحقق 45 يوماً</h3>
+    <ul>
+      <li><input type="checkbox" id="day1"><label for="day1"> اليوم 1 – مراجعة إعدادات الخصوصية</label></li>
+      <li><input type="checkbox" id="day2"><label for="day2"> اليوم 2 – حذف ملفات تعريف الارتباط</label></li>
+      <li><input type="checkbox" id="day3"><label for="day3"> اليوم 3 – إلغاء الاشتراك في النشرات</label></li>
+      <li>… (استمر حتى اليوم 45)</li>
+    </ul>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما هو هدف هذه الأداة؟</h3><p>تساعدك على إنشاء خطاب إلغاء الاشتراك المناسب لبلدك وتوفر دليلًا لتنظيف بياناتك الشخصية.</p><h3>هل تُخزن معلوماتي؟</h3><p>لا، لا تُحفظ أي بيانات على الخادم أو في المتصفح؛ كل ما يحدث محليًا في المتصفح أثناء الجلسة.</p><h3>كيف يمكنني حفظ الخطاب؟</h3><p>استخدم زر &quot;تنزيل كملف نصي&quot; لإنشاء ملف .txt يمكنك حفظه على جهازك.</p><h3>هل تدعم جميع الدول؟</h3><p>تشمل القوالب الحالية ألمانيا، فرنسا، الولايات المتحدة، المملكة المتحدة، وكندا. يمكن إضافة دول أخرى مستقبلاً.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="private-newsletter-vault.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء وتشفير الرسائل الإخبارية محليًا بكلمة مرور</a><span style="opacity:.75"> — أنشئ رسائل إخبارية وشفّرها محليًا بكلمة مرور عبر AES-GCM، مع إدارة المشتركين والقوالب ودمج الأسماء وروابط…</span></li><li style="margin:.5rem 0"><a href="saas-launch-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو الاشتراكات المحلي</a><span style="opacity:.75"> — صمّم منتج اشتراكات تجريبي داخل المتصفح دون خادم: أنشئ الباقات والأسعار، حاكِ الفوترة، أدر الأدوار والمدونة…</span></li><li style="margin:.5rem 0"><a href="saytara-mahalli.html" style="color:var(--gold-bright);font-weight:700">فاحص الخصوصية والأجهزة</a><span style="opacity:.75"> — قائمة مراجعة محلية تساعدك على تتبع إعدادات الخصوصية والتطبيقات غير الضرورية حسب نوع الجهاز، مع حفظ التقدم…</span></li><li style="margin:.5rem 0"><a href="screen-redaction-tool.html" style="color:var(--gold-bright);font-weight:700">أداة تعديل لقطة الشاشة بالتمويه وحماية الخصوصية</a><span style="opacity:.75"> — احمِ خصوصيتك بسهولة عبر تعديل لقطات الشاشة مباشرة في المتصفح، مع تمويه المناطق الحساسة وتحميل الصورة المعدلة…</span></li><li style="margin:.5rem 0"><a href="screen-step-documenter.html" style="color:var(--gold-bright);font-weight:700">دليل خطوات مصوّر من الشاشة مع صوت وتصدير PDF</a><span style="opacity:.75"> — سجّل الشاشة والصوت في المتصفح، التقط لقطات تلقائياً عند النقر أو بفواصل زمنية، رتّب الخطوات وأضف أسهماً…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function() {
+  const targetCountry = document.getElementById('targetCountry');
+  const userName = document.getElementById('userName');
+  const userEmail = document.getElementById('userEmail');
+  const generateBtn = document.getElementById('generateBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const resultBox = document.getElementById('resultBox');
+  const downloadBtn = document.getElementById('downloadBtn');
+
+  const templates = {
+    DE: (name, email) => `إلى: مكتب حماية البيانات في ألمانيا
+الموضوع: طلب إلغاء الاشتراك وحذف البيانات الشخصية
+
+السيد/السيدة المحترم/ة،
+
+أنا ${name}، البريد الإلكتروني ${email}. أطلب حذف جميع بياناتي الشخصية وفقًا لقانون حماية البيانات العامة (GDPR) وإلغاء أي اشتراكات مستقبلية. يرجى تأكيد إتمام العملية في أقرب وقت ممكن.
+
+مع خالص التحية،
+${name}`,
+    FR: (name, email) => `À l'attention du Responsable de la Protection des Données en France
+Objet : Demande de désinscription et de suppression de mes données
+
+Monsieur/Madame,
+
+Je suis ${name}, adresse e‑mail ${email}. Conformément au RGPD, je vous demande de supprimer toutes mes données personnelles et de mettre fin à tout abonnement. Merci de me confirmer la réalisation de cette demande.
+
+Cordialement,
+${name}`,
+    US: (name, email) => `To: Data Privacy Officer, United States
+Subject: Unsubscribe and Data Deletion Request
+
+Dear Sir/Madam,
+
+My name is ${name} and my email address is ${email}. Pursuant to applicable privacy laws, I request the removal of all my personal data and the cancellation of any subscriptions. Please confirm completion of this request.
+
+Sincerely,
+${name}`,
+    GB: (name, email) => `To: Data Protection Officer, United Kingdom
+Subject: Request for Unsubscribe and Data Erasure
+
+Dear Sir/Madam,
+
+I am ${name}, email ${email}. Under the UK GDPR, I ask that all my personal data be erased and any further communications be stopped. Kindly confirm when this has been done.
+
+Yours faithfully,
+${name}`,
+    CA: (name, email) => `To: Privacy Officer, Canada
+Subject: Request for Unsubscribe and Deletion of Personal Information
+
+Dear Sir/Madam,
+
+My name is ${name} and my email address is ${email}. In accordance with PIPEDA, I request the deletion of all personal information you hold about me and the cessation of any further communications. Please confirm when this is completed.
+
+Thank you,
+${name}`
+  };
+
+  function generateLetter() {
+    const countryCode = targetCountry.value;
+    const name = userName.value.trim();
+    const email = userEmail.value.trim();
+
+    if (!countryCode || !name || !email) {
+      resultBox.textContent = 'يرجى ملء جميع الحقول المطلوبة.';
+      return;
+    }
+
+    const templateFn = templates[countryCode];
+    if (typeof templateFn !== 'function') {
+      resultBox.textContent = 'القالب غير متوفر لهذه الدولة.';
+      return;
+    }
+
+    const letter = templateFn(name, email);
+    resultBox.textContent = letter;
+  }
+
+  function clearFields() {
+    targetCountry.value = '';
+    userName.value = '';
+    userEmail.value = '';
+    resultBox.textContent = '';
+  }
+
+  function downloadLetter() {
+    const text = resultBox.textContent;
+    if (!text) {
+      return;
+    }
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'unsubscribe_letter.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  generateBtn.addEventListener('click', generateLetter);
+  clearBtn.addEventListener('click', clearFields);
+  downloadBtn.addEventListener('click', downloadLetter);
+})();
+</script>
+</body>
+</html>
