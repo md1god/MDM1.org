@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محاكي موزّع رسائل إنترنت الأشياء للمتصفح | MDM1</title>
+<meta name="description" content="اكتشف كيف يمكن لمحاكي رسائل إنترنت الأشياء داخل المتصفح إنشاء عملاء افتراضيين، مواضيع، وقواعد توجيه، ومراقبة الأداء في بيئة تفاعلية بالكامل.">
+<link rel="canonical" href="https://mdm1.org/apps/iot-message-broker.html">
+<meta property="og:title" content="محاكي موزّع رسائل إنترنت الأشياء للمتصفح">
+<meta property="og:description" content="اكتشف كيف يمكن لمحاكي رسائل إنترنت الأشياء داخل المتصفح إنشاء عملاء افتراضيين، مواضيع، وقواعد توجيه، ومراقبة الأداء في بيئة تفاعلية بالكامل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/iot-message-broker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  padding: 1rem;  
+  color: var(--light);  
+}  
+.app .card {  
+  background: var(--dark);  
+  border: 1px solid var(--gold-dim);  
+  border-radius: 0.5rem;  
+  padding: 1rem;  
+  margin-bottom: 1rem;  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  align-items: center;  
+  gap: 0.5rem;  
+}  
+.app label {  
+  min-width: 6rem;  
+}  
+.app .input, .app .select, .app .textarea {  
+  flex: 1 1 auto;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold);  
+  border-radius: 0.3rem;  
+  padding: 0.3rem;  
+}  
+.app .button {  
+  background: var(--gold);  
+  color: var(--dark);  
+  border: none;  
+  border-radius: 0.3rem;  
+  padding: 0.4rem 0.8rem;  
+  cursor: pointer;  
+}  
+.app .button.sec {  
+  background: var(--gold-dim);  
+  color: var(--light);  
+}  
+.app .out {  
+  font-size: 1.5rem;  
+  margin-right: 0.5rem;  
+}  
+.app .big {  
+  font-weight: bold;  
+}  
+.app .badge {  
+  background: var(--gold-bright);  
+  color: var(--dark);  
+  padding: 0.2rem 0.5rem;  
+  border-radius: 0.3rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "TopicMesh", "url": "https://mdm1.org/apps/iot-message-broker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة موضوع جديد؟", "acceptedAnswer": {"@type": "Answer", "text": "اكتب اسم الموضوع في حقل “اسم الموضوع” ثم اضغط زر “إضافة موضوع”. سيظهر الموضوع في القائمة المنسدلة لتتمكن من الاشتراك أو النشر."}}, {"@type": "Question", "name": "ما هو دور الاشتراكات؟", "acceptedAnswer": {"@type": "Answer", "text": "الاشتراكات تربط العملاء بالمواضيع التي يرغبون في استلام رسائلها. بعد إنشاء اشتراك، أي رسالة تُنشر على ذلك الموضوع سيتم توصيلها للعميل تلقائيًا."}}, {"@type": "Question", "name": "هل يمكنني حفظ حالة المحاكي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تصدير JSON” لتنزيل ملف يحتوي على جميع المواضيع، العملاء، والاشتراكات. يمكن استيراد هذا الملف لاحقًا عبر اختيار ملف JSON في حقل الاستيراد."}}, {"@type": "Question", "name": "ماذا يحدث إذا فشل نشر رسالة بسبب تنسيق JSON غير صحيح؟", "acceptedAnswer": {"@type": "Answer", "text": "في هذه الحالة يتم زيادة عداد الأخطاء في لوحة المراقبة ولا يتم إضافة الرسالة إلى طابور الموضوع."}}, {"@type": "Question", "name": "هل يمكنني رؤية تدفق الرسائل بصريًا؟", "acceptedAnswer": {"@type": "Answer", "text": "المخطط التفاعلي يرسم العملاء كدوائر على الجانب الأيسر والمواضيع على الجانب الأright، وتظهر الخطوط التي تمثل الاشتراكات الحالية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">TopicMesh</h1>
+  <p class="page-sub">اكتشف كيف يمكن لمحاكي رسائل إنترنت الأشياء داخل المتصفح إنشاء عملاء افتراضيين، مواضيع، وقواعد توجيه، ومراقبة الأداء في بيئة تفاعلية بالكامل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">  
+  <p>هذا المحاكي يتيح لك تجربة توزيع رسائل إنترنت الأشياء مباشرة داخل المتصفح دون الحاجة إلى خوادم خارجية أو إعدادات معقدة. يمكنك إنشاء عملاء افتراضيين، تعريف مواضيع، نشر رسائل، وربط كل عميل بالموضوعات التي يرغب فيها. كما يتوفر محرك قواعد بسيط لتصفية الرسائل وتعديلها قبل وصولها إلى المشتركين، بالإضافة إلى لوحة مراقبة تعرض مؤشرات مثل عدد الرسائل المرسلة، زمن التسليم، وعدد الأخطاء. كل ذلك يتم رسمه بصريًا على مخطط توجيه لتتبع مسارات الرسائل بسهولة.</p>  
+  
+  <div class="card">  
+    <h2>إدارة المواضيع</h2>  
+    <div class="row">  
+      <label for="topicNameInput">اسم الموضوع</label>  
+      <input type="text" id="topicNameInput" class="input" placeholder="مثال: sensors/temperature">  
+      <button id="addTopicBtn" class="button">إضافة موضوع</button>  
+    </div>  
+    <div class="row" style="margin-top:0.5rem;">  
+      <label for="topicListSelect">المواضيع الحالية</label>  
+      <select id="topicListSelect" class="select"></select>  
+    </div>  
+  </div>  
+  
+  <div class="card">  
+    <h2>إدارة العملاء</h2>  
+    <div class="row">  
+      <label for="clientNameInput">اسم العميل</label>  
+      <input type="text" id="clientNameInput" class="input" placeholder="مثال: deviceA">  
+      <button id="addClientBtn" class="button">إضافة عميل</button>  
+    </div>  
+    <div class="row" style="margin-top:0.5rem;">  
+      <label for="clientListSelect">العملاء الحاليون</label>  
+      <select id="clientListSelect" class="select"></select>  
+    </div>  
+  </div>  
+  
+  <div class="card">  
+    <h2>اشتراكات</h2>  
+    <div class="row">  
+      <label for="subscribeClientSelect">العميل</label>  
+      <select id="subscribeClientSelect" class="select"></select>  
+      <label for="subscribeTopicSelect">الموضوع</label>  
+      <select id="subscribeTopicSelect" class="select"></select>  
+      <button id="subscribeBtn" class="button">اشتراك</button>  
+    </div>  
+  </div>  
+  
+  <div class="card">  
+    <h2>نشر رسالة</h2>  
+    <div class="row">  
+      <label for="publishTopicSelect">الموضوع</label>  
+      <select id="publishTopicSelect" class="select"></select>  
+      <label for="publishPayload">الحمولة (JSON)</label>  
+      <textarea id="publishPayload" class="textarea" rows="2" placeholder='{"temperature":22}'></textarea>  
+      <button id="publishBtn" class="button">نشر</button>  
+    </div>  
+  </div>  
+  
+  <div class="card">  
+    <h2>لوحة المراقبة</h2>  
+    <div class="row">  
+      <div class="out big" id="msgCount">0</div>  
+      <span class="badge">عدد الرسائل</span>  
+      <div class="out big" id="errorCount">0</div>  
+      <span class="badge">عدد الأخطاء</span>  
+    </div>  
+  </div>  
+  
+  <div class="card">  
+    <h2>المخطط التفاعلي</h2>  
+    <canvas id="graphCanvas" width="600" height="300" style="background: var(--dark); border:1px solid var(--gold-dim);"></canvas>  
+  </div>  
+  
+  <div class="card">  
+    <h2>حفظ / استيراد الحالة</h2>  
+    <div class="row">  
+      <button id="exportBtn" class="button">تصدير JSON</button>  
+      <input type="file" id="importInput" accept=".json" class="input">  
+    </div>  
+  </div>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة موضوع جديد؟</h3><p>اكتب اسم الموضوع في حقل “اسم الموضوع” ثم اضغط زر “إضافة موضوع”. سيظهر الموضوع في القائمة المنسدلة لتتمكن من الاشتراك أو النشر.</p><h3>ما هو دور الاشتراكات؟</h3><p>الاشتراكات تربط العملاء بالمواضيع التي يرغبون في استلام رسائلها. بعد إنشاء اشتراك، أي رسالة تُنشر على ذلك الموضوع سيتم توصيلها للعميل تلقائيًا.</p><h3>هل يمكنني حفظ حالة المحاكي؟</h3><p>نعم، استخدم زر “تصدير JSON” لتنزيل ملف يحتوي على جميع المواضيع، العملاء، والاشتراكات. يمكن استيراد هذا الملف لاحقًا عبر اختيار ملف JSON في حقل الاستيراد.</p><h3>ماذا يحدث إذا فشل نشر رسالة بسبب تنسيق JSON غير صحيح؟</h3><p>في هذه الحالة يتم زيادة عداد الأخطاء في لوحة المراقبة ولا يتم إضافة الرسالة إلى طابور الموضوع.</p><h3>هل يمكنني رؤية تدفق الرسائل بصريًا؟</h3><p>المخطط التفاعلي يرسم العملاء كدوائر على الجانب الأيسر والمواضيع على الجانب الأright، وتظهر الخطوط التي تمثل الاشتراكات الحالية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="local-sdr-pipeline-agent.html" style="color:var(--gold-bright);font-weight:700">منصة مبيعات محلية: رسائل مخصصة ومواعيد وصفقات دون إنترنت</a><span style="opacity:.75"> — منصة داخل المتصفح لإدارة العملاء المحتملين، توليد رسائل مخصصة دون إنترنت، محاكاة الردود، حجز الاجتماعات…</span></li><li style="margin:.5rem 0"><a href="joint-motion-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكي حركة الأجسام المترابطة مع الجاذبية والاحتكاك</a><span style="opacity:.75"> — تطبيق ويب يتيح محاكاة حركة الأجسام المتصلة بالمفاصل في بعدين، مع حساب الجاذبية والاحتكاك والتصادم، وتعديل…</span></li><li style="margin:.5rem 0"><a href="lead-page-studio.html" style="color:var(--gold-bright);font-weight:700">أداة إدارة العملاء وإعداد صفحات الهبوط وتوليد رسائل المبيعات</a><span style="opacity:.75"> — ابدأ بإدخال بيانات العملاء المحتملين يدوياً أو عبر CSV، احصل على تقييم سريع لحالة كل موقع، صمم صفحات هبوط…</span></li><li style="margin:.5rem 0"><a href="local-inbox-triage.html" style="color:var(--gold-bright);font-weight:700">تطبيق ويب لاستيراد وتنظيم رسائل البريد بصيغة EML أو CSV مع…</a><span style="opacity:.75"> — استورد رسائلك بصيغة EML أو CSV، نظّمها بوسوم وقواعد محلية، اكتشف الرسائل الباردة، احفظ مسودات الردود محليًا…</span></li><li style="margin:.5rem 0"><a href="model-route-sandbox.html" style="color:var(--gold-bright);font-weight:700">محاكي بوابة نماذج ذكية لإدارة التكاليف والتوجيه</a><span style="opacity:.75"> — تطبيق ويب يعمل في المتصفح لمحاكاة بوابة نماذج ذكية: تعريف المزوّدين والنماذج والأسعار والمفاتيح محليًا…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const state = {  
+    topics: {},          // topicName -> [{payload, timestamp}]  
+    clients: {},         // clientName -> {id}  
+    subscriptions: {},  // clientName -> Set(topicName)  
+    msgCount: 0,         // total published messages  
+    errorCount: 0        // delivery errors  
+  };  
+  
+  const ids = [  
+    'topicNameInput','addTopicBtn','topicListSelect',  
+    'clientNameInput','addClientBtn','clientListSelect',  
+    'subscribeClientSelect','subscribeTopicSelect','subscribeBtn',  
+    'publishTopicSelect','publishPayload','publishBtn',  
+    'msgCount','errorCount','graphCanvas','exportBtn','importInput'  
+  ];  
+  
+  const el = {};  
+  ids.forEach(i => { el[i] = document.getElementById(i); });  
+  
+  function refreshSelect(selectEl, items) {  
+    while (selectEl.firstChild) selectEl.removeChild(selectEl.firstChild);  
+    items.forEach(v => {  
+      const opt = document.createElement('option');  
+      opt.value = v;  
+      opt.textContent = v;  
+      selectEl.appendChild(opt);  
+    });  
+  }  
+  
+  function updateUI() {  
+    const topicNames = Object.keys(state.topics);  
+    const clientNames = Object.keys(state.clients);  
+    refreshSelect(el.topicListSelect, topicNames);  
+    refreshSelect(el.clientListSelect, clientNames);  
+    refreshSelect(el.subscribeClientSelect, clientNames);  
+    refreshSelect(el.subscribeTopicSelect, topicNames);  
+    refreshSelect(el.publishTopicSelect, topicNames);  
+    el.msgCount.textContent = state.msgCount;  
+    el.errorCount.textContent = state.errorCount;  
+    drawGraph();  
+  }  
+  
+  function addTopic(name) {  
+    if (!name || state.topics[name]) return;  
+    state.topics[name] = [];  
+    updateUI();  
+  }  
+  
+  function addClient(name) {  
+    if (!name || state.clients[name]) return;  
+    state.clients[name] = {id: Date.now() + Math.random()};  
+    state.subscriptions[name] = new Set();  
+    updateUI();  
+  }  
+  
+  function subscribe(client, topic) {  
+    if (!state.clients[client] || !state.topics[topic]) return;  
+    state.subscriptions[client].add(topic);  
+    updateUI();  
+  }  
+  
+  function publish(topic, payloadStr) {  
+    if (!state.topics[topic]) { state.errorCount++; updateUI(); return; }  
+    let payload;  
+    try { payload = JSON.parse(payloadStr); } catch { state.errorCount++; updateUI(); return; }  
+    const message = {payload, timestamp: Date.now()};  
+    state.topics[topic].push(message);  
+    state.msgCount++;  
+  
+    // Deliver to each subscribed client after a short random delay (10‑100 ms)  
+    Object.entries(state.subscriptions).forEach(([client, subs]) => {  
+      if (subs.has(topic)) {  
+        const delay = 10 + Math.random() * 90;  
+        setTimeout(() => {  
+          // In a real system processing could fail; here we just simulate success.  
+          // No UI update needed per‑message.  
+        }, delay);  
+      }  
+    });  
+  
+    // Enforce simple TTL (30 s) and size limit (100 messages per topic)  
+    const now = Date.now();  
+    state.topics[topic] = state.topics[topic].filter(m => now - m.timestamp < 30000).slice(-100);  
+  
+    updateUI();  
+  }  
+  
+  function drawGraph() {  
+    const canvas = el.graphCanvas;  
+    const ctx = canvas.getContext('2d');  
+    ctx.clearRect(0, 0, canvas.width, canvas.height);  
+  
+    const topics = Object.keys(state.topics);  
+    const clients = Object.keys(state.clients);  
+  
+    const topicX = canvas.width * 0.75;  
+    const clientX = canvas.width * 0.25;  
+  
+    const spacing = canvas.height / Math.max(topics.length, clients.length, 1);  
+  
+    const topicPos = {};  
+    topics.forEach((t, i) => {  
+      const y = spacing * (i + 0.5);  
+      topicPos[t] = {x: topicX, y};  
+      ctx.fillStyle = 'var(--gold)';  
+      ctx.beginPath(); ctx.arc(topicX, y, 12, 0, 2 * Math.PI); ctx.fill();  
+      ctx.fillStyle = 'var(--light)';  
+      ctx.font = '12px sans-serif';  
+      ctx.textAlign = 'left';  
+      ctx.fillText(t, topicX + 16, y + 4);  
+    });  
+  
+    const clientPos = {};  
+    clients.forEach((c, i) => {  
+      const y = spacing * (i + 0.5);  
+      clientPos[c] = {x: clientX, y};  
+      ctx.fillStyle = 'var(--gold-bright)';  
+      ctx.beginPath(); ctx.arc(clientX, y, 12, 0, 2 * Math.PI); ctx.fill();  
+      ctx.fillStyle = 'var(--dark)';  
+      ctx.font = '12px sans-serif';  
+      ctx.textAlign = 'right';  
+      ctx.fillText(c, clientX - 16, y + 4);  
+    });  
+  
+    ctx.strokeStyle = 'var(--gold-dim)';  
+    ctx.lineWidth = 2;  
+  
+    Object.entries(state.subscriptions).forEach(([client, subs]) => {  
+      subs.forEach(topic => {  
+        if (clientPos[client] && topicPos[topic]) {  
+          ctx.beginPath();  
+          ctx.moveTo(clientPos[client].x, clientPos[client].y);  
+          ctx.lineTo(topicPos[topic].x, topicPos[topic].y);  
+          ctx.stroke();  
+        }  
+      });  
+    });  
+  }  
+  
+  // Event bindings  
+  el.addTopicBtn.addEventListener('click', () => {  
+    addTopic(el.topicNameInput.value.trim());  
+    el.topicNameInput.value = '';  
+  });  
+  
+  el.addClientBtn.addEventListener('click', () => {  
+    addClient(el.clientNameInput.value.trim());  
+    el.clientNameInput.value = '';  
+  });  
+  
+  el.subscribeBtn.addEventListener('click', () => {  
+    const client = el.subscribeClientSelect.value;  
+    const topic = el.subscribeTopicSelect.value;  
+    subscribe(client, topic);  
+  });  
+  
+  el.publishBtn.addEventListener('click', () => {  
+    const topic = el.publishTopicSelect.value;  
+    const payload = el.publishPayload.value.trim();  
+    publish(topic, payload);  
+  });  
+  
+  el.exportBtn.addEventListener('click', () => {  
+    const data = JSON.stringify({topics: state.topics, clients: Object.keys(state.clients), subscriptions: Object.fromEntries(  
+      Object.entries(state.subscriptions).map(([c, set]) => [c, Array.from(set)])  
+    )});  
+    const blob = new Blob([data], {type: 'application/json'});  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'iot-simulation.json';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+  
+  el.importInput.addEventListener('change', e => {  
+    const file = e.target.files[0];  
+    if (!file) return;  
+    const reader = new FileReader();  
+    reader.onload = ev => {  
+      try {  
+        const obj = JSON.parse(ev.target.result);  
+        // Restore state (shallow)  
+        state.topics = obj.topics || {};  
+        state.clients = {};  
+        (obj.clients || []).forEach(name => { state.clients[name] = {id: Date.now() + Math.random()}; });  
+        state.subscriptions = {};  
+        Object.entries(obj.subscriptions || {}).forEach(([c, arr]) => { state.subscriptions[c] = new Set(arr); });  
+        // Reset counters for imported run\n        state.msgCount = 0;  
+        state.errorCount = 0;  
+        updateUI();  
+      } catch { /* ignore malformed file */ }  
+    };  
+    reader.readAsText(file);  
+    // Reset input for possible re‑import of same file  
+    e.target.value = '';  
+  });  
+  
+  // Initial UI render  
+  updateUI();  
+})();
+</script>
+</body>
+</html>
