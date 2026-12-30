@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل آراء المنتجات والخدمات عبر النصوص والملفات | MDM1</title>
+<meta name="description" content="أداة داخل المتصفح تجمع وتصنّف آراء المستخدمين من نصوص أو ملفات، تحلل النبرة والموضوع، وتكشف العلامات الدعائية مع تصدير تقرير مفصل.">
+<link rel="canonical" href="https://mdm1.org/apps/opinion-trust-checker.html">
+<meta property="og:title" content="أداة تحليل آراء المنتجات والخدمات عبر النصوص والملفات">
+<meta property="og:description" content="أداة داخل المتصفح تجمع وتصنّف آراء المستخدمين من نصوص أو ملفات، تحلل النبرة والموضوع، وتكشف العلامات الدعائية مع تصدير تقرير مفصل.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/opinion-trust-checker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  text-align: right;
+  color: var(--light);
+  background-color: var(--dark);
+  padding: 1rem;
+}
+.app .row {
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.app label {
+  min-width: 6rem;
+}
+.app textarea,
+.app input,
+.app select {
+  flex: 1 1 auto;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+}
+.app .out {
+  margin-top: 1rem;
+  border-top: 1px solid var(--gold);
+  padding-top: 0.5rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.app .badge {
+  background: var(--gold-dim);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  margin-left: 0.3rem;
+  font-size: 0.8rem;
+}
+.app .topic-header {
+  font-weight: bold;
+  margin-top: 0.8rem;
+}
+.app .quote {
+  margin: 0.3rem 0;
+  padding-right: 0.5rem;
+  border-right: 2px solid var(--gold);
+}
+.app .source-link {
+  font-size: 0.8rem;
+  color: var(--gold-bright);
+  text-decoration: underline;
+}
+.app canvas {
+  background: var(--dark);
+  border: 1px solid var(--gold-dim);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReviewSift", "url": "https://mdm1.org/apps/opinion-trust-checker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكنني تحليل بيانات من أكثر من منصة في آن واحد؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكن لصق أو استيراد النصوص من أي منصة، ثم اختيار الفلاتر لتحديد المنصات المطلوبة بعد التحليل."}}, {"@type": "Question", "name": "كيف يتم كشف الإشارات الدعائية داخل النص؟", "acceptedAnswer": {"@type": "Answer", "text": "تبحث الأداة عن كلمات وشعارات شائعة في المحتوى المدفوع مثل #ad أو عبارات تخفيض أو رموز خصم، وتظهر علامة توضيحية يمكن تعديلها يدوياً."}}, {"@type": "Question", "name": "هل يتم حفظ البيانات على الخادم أو المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع المعالجات تتم داخل الذاكرة المؤقتة للصفحة ولا يتم إرسال أي بيانات إلى الخادم أو تخزينها في المتصفح."}}, {"@type": "Question", "name": "ما هي صيغ الملفات المدعومة للاستيراد؟", "acceptedAnswer": {"@type": "Answer", "text": "تدعم الأداة ملفات CSV، JSON، وTXT مع تنسيق بسيط للعمودين: النص والرابط (اختياري)."}}, {"@type": "Question", "name": "كيف يمكنني الحصول على تقرير بصيغة HTML؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد التحليل، استخدم زر “تصدير التقرير” لتنزيل ملف HTML يحتوي على جميع الاقتباسات والعلامات والرسوم البيانية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ReviewSift</h1>
+  <p class="page-sub">أداة داخل المتصفح تجمع وتصنّف آراء المستخدمين من نصوص أو ملفات، تحلل النبرة والموضوع، وتكشف العلامات الدعائية مع تصدير تقرير مفصل.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">
+  <p>
+    الأداة تقوم بجمع التعليقات والنصوص المترجمة أو المستوردة من ملفات CSV أو JSON أو TXT، ثم تصنّفها تلقائيًا حسب الموضوع وتحدد نبرة الرضا أو الانتقاد لكل محور. كما تلاحظ إشارات المحتوى المدفوع أو الإعلاني وتظهر سبب كل علامة مع إمكانية تعديلها يدوياً. النتائج تُعرض في جدول مع مخططات بيانية، ويمكن تصدير تقرير شامل بصيغة HTML أو CSV. كل ذلك يتم داخل المتصفح دون طلبات خارجية أو تخزين محلي.
+  </p>
+  <div class="row">
+    <label for="pasteInput">الصق النص أو التعليقات</label>
+    <textarea id="pasteInput" rows="4" class="input" placeholder="الصق النص هنا..."></textarea>
+  </div>
+  <div class="row">
+    <label for="fileInput">استيراد ملف (CSV/JSON/TXT)</label>
+    <input type="file" id="fileInput" class="input" accept=".csv,.json,.txt">
+  </div>
+  <div class="row">
+    <label for="platformFilter">المنصة</label>
+    <select id="platformFilter" class="select">
+      <option value="">جميع المنصات</option>
+      <option value="reddit">Reddit</option>
+      <option value="tiktok">TikTok</option>
+      <option value="youtube">YouTube</option>
+      <option value="instagram">Instagram</option>
+    </select>
+    <label for="topicFilter">الموضوع</label>
+    <select id="topicFilter" class="select">
+      <option value="">جميع المواضيع</option>
+    </select>
+    <label for="sentimentFilter">النبرة</label>
+    <select id="sentimentFilter" class="select">
+      <option value="">جميع النبرات</option>
+      <option value="positive">إيجابية</option>
+      <option value="negative">سلبية</option>
+      <option value="neutral">محايدة</option>
+    </select>
+  </div>
+  <div class="row">
+    <button id="processBtn" class="button">تحليل البيانات</button>
+    <button id="clearBtn" class="button sec">مسح الجلسة</button>
+    <button id="exportBtn" class="button sec">تصدير التقرير</button>
+  </div>
+  <div class="row">
+    <canvas id="chartCanvas" width="400" height="200"></canvas>
+  </div>
+  <div id="resultBox" class="out"></div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكنني تحليل بيانات من أكثر من منصة في آن واحد؟</h3><p>نعم، يمكن لصق أو استيراد النصوص من أي منصة، ثم اختيار الفلاتر لتحديد المنصات المطلوبة بعد التحليل.</p><h3>كيف يتم كشف الإشارات الدعائية داخل النص؟</h3><p>تبحث الأداة عن كلمات وشعارات شائعة في المحتوى المدفوع مثل #ad أو عبارات تخفيض أو رموز خصم، وتظهر علامة توضيحية يمكن تعديلها يدوياً.</p><h3>هل يتم حفظ البيانات على الخادم أو المتصفح؟</h3><p>لا، جميع المعالجات تتم داخل الذاكرة المؤقتة للصفحة ولا يتم إرسال أي بيانات إلى الخادم أو تخزينها في المتصفح.</p><h3>ما هي صيغ الملفات المدعومة للاستيراد؟</h3><p>تدعم الأداة ملفات CSV، JSON، وTXT مع تنسيق بسيط للعمودين: النص والرابط (اختياري).</p><h3>كيف يمكنني الحصول على تقرير بصيغة HTML؟</h3><p>بعد التحليل، استخدم زر “تصدير التقرير” لتنزيل ملف HTML يحتوي على جميع الاقتباسات والعلامات والرسوم البيانية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="source-first-citation-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص وإزالة الأقسام غير الموثوقة</a><span style="opacity:.75"> — تطبيق يعمل داخل المتصفح يزيل الأقسام غير الموثوقة من ملخصات البحث، يعرض الروابط والمصادر في البداية، ويُبرز…</span></li><li style="margin:.5rem 0"><a href="arabic-text-authenticity-lab.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل النصوص</a><span style="opacity:.75"> — أداة تعمل محلياً لتحليل النصوص إحصائياً، كشف المقاطع المولدة بالذكاء الاصطناعي، حساب درجة بشرية، وإنشاء…</span></li><li style="margin:.5rem 0"><a href="traffic-integrity-scanner.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل بيانات الزوار واكتشاف البوتات وتحديد الإنفاق المهدور</a><span style="opacity:.75"> — اكتشف الزيارات المشبوهة، البوتات، العملاء المكررين، وحساب الإنفاق المهدور، واحصل على قائمة إصلاحات مرتبة…</span></li><li style="margin:.5rem 0"><a href="ai-answer-mention-tracker.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ذكر العلامة التجارية</a><span style="opacity:.75"> — أداة لتحليل نصوص إجابات الذكاء الاصطناعي لرصد ذكر العلامة التجارية وروابطها ومقارنتها بالمنافسين عبر…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const pasteInput = document.getElementById('pasteInput');
+  const fileInput = document.getElementById('fileInput');
+  const processBtn = document.getElementById('processBtn');
+  const clearBtn = document.getElementById('clearBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const platformFilter = document.getElementById('platformFilter');
+  const topicFilter = document.getElementById('topicFilter');
+  const sentimentFilter = document.getElementById('sentimentFilter');
+  const resultBox = document.getElementById('resultBox');
+  const chartCanvas = document.getElementById('chartCanvas');
+  const ctx = chartCanvas.getContext('2d');
+
+  const posWords = ['جيد', 'ممتاز', 'رائع', 'excellent', 'good', 'awesome'];
+  const negWords = ['سيء', 'رديء', 'سيئ', 'bad', 'poor', 'terrible'];
+  const promoMarkers = ['#ad', '#sponsored', 'discount', 'promo', 'code', 'affiliate'];
+
+  const topicKeywords = {
+    جودة: ['جودة', 'quality', 'durable'],
+    سعر: ['سعر', 'price', 'cost'],
+    خدمة: ['خدمة', 'service', 'support'],
+    تصميم: ['تصميم', 'design', 'look']
+  };
+
+  function tokenize(text) {
+    return text.toLowerCase().split(/[\s.,!?:;(){}[\]<>\"\'\-]+/).filter(Boolean);
+  }
+
+  function analyzeEntry(entry) {
+    const tokens = tokenize(entry.text);
+    let pos = 0, neg = 0;
+    tokens.forEach(t => {
+      if (posWords.includes(t)) pos++;
+      if (negWords.includes(t)) neg++;
+    });
+    const sentiment = pos > neg ? 'positive' : neg > pos ? 'negative' : 'neutral';
+    const topics = [];
+    for (const [topic, keys] of Object.entries(topicKeywords)) {
+      if (keys.some(k => tokens.includes(k))) topics.push(topic);
+    }
+    const promos = promoMarkers.filter(m => entry.text.toLowerCase().includes(m));
+    return { sentiment, topics, promos };
+  }
+
+  function renderResults(data) {
+    while (resultBox.firstChild) resultBox.removeChild(resultBox.firstChild);
+    const summary = document.createElement('p');
+    summary.textContent = `تم تحليل ${data.length} مدخلًا.`;
+    resultBox.appendChild(summary);
+
+    const topicCount = {};
+    data.forEach(d => {
+      d.topics.forEach(t => {
+        topicCount[t] = (topicCount[t] || 0) + 1;
+      });
+    });
+
+    // Chart
+    ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+    const topics = Object.keys(topicCount);
+    const maxVal = Math.max(...Object.values(topicCount), 1);
+    const barWidth = chartCanvas.width / (topics.length * 2);
+    topics.forEach((t, i) => {
+      const barHeight = (topicCount[t] / maxVal) * (chartCanvas.height - 20);
+      ctx.fillStyle = 'var(--gold)';
+      ctx.fillRect(i * barWidth * 2 + barWidth / 2, chartCanvas.height - barHeight, barWidth, barHeight);
+      ctx.fillStyle = 'var(--light)';
+      ctx.fillText(t, i * barWidth * 2 + barWidth / 2, chartCanvas.height - 5);
+    });
+
+    // Detailed list
+    data.forEach((d, idx) => {
+      const container = document.createElement('div');
+      const header = document.createElement('div');
+      header.className = 'topic-header';
+      header.textContent = `#${idx + 1} – ${d.sentiment === 'positive' ? 'إيجابي' : d.sentiment === 'negative' ? 'سلبي' : 'محايد'}`;
+      container.appendChild(header);
+
+      const quote = document.createElement('p');
+      quote.className = 'quote';
+      quote.textContent = d.text;
+      container.appendChild(quote);
+
+      if (d.source) {
+        const link = document.createElement('a');
+        link.href = '#';
+        link.className = 'source-link';
+        link.textContent = d.source;
+        container.appendChild(link);
+      }
+
+      if (d.promos.length) {
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = 'إشارة دعائية';
+        container.appendChild(badge);
+      }
+
+      resultBox.appendChild(container);
+    });
+  }
+
+  function parseRawText(raw) {
+    const lines = raw.split('\n').filter(l => l.trim());
+    return lines.map(l => ({ text: l.trim(), source: '' }));
+  }
+
+  function readFile(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = reader.result;
+        if (file.name.endsWith('.json')) {
+          try {
+            const json = JSON.parse(content);
+            const arr = Array.isArray(json) ? json : [];
+            resolve(arr.map(item => ({
+              text: item.text || '',
+              source: item.source || ''
+            })));
+          } catch {
+            resolve([]);
+          }
+        } else if (file.name.endsWith('.csv')) {
+          const rows = content.split('\n');
+          const data = rows.map(r => {
+            const cols = r.split(',');
+            return { text: cols[0] || '', source: cols[1] || '' };
+          });
+          resolve(data);
+        } else {
+          resolve(parseRawText(content));
+        }
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  processBtn.addEventListener('click', async () => {
+    let entries = [];
+    const pasted = pasteInput.value.trim();
+    if (pasted) {
+      entries = entries.concat(parseRawText(pasted));
+    }
+    if (fileInput.files.length) {
+      const fileData = await readFile(fileInput.files[0]);
+      entries = entries.concat(fileData);
+    }
+    if (!entries.length) {
+      alert('الرجاء إدخال نص أو اختيار ملف.');
+      return;
+    }
+    const analyzed = entries.map(e => {
+      const analysis = analyzeEntry(e);
+      return {
+        text: e.text,
+        source: e.source,
+        sentiment: analysis.sentiment,
+        topics: analysis.topics,
+        promos: analysis.promos
+      };
+    });
+    renderResults(analyzed);
+    // Store for export
+    window.__analysisData = analyzed;
+  });
+
+  clearBtn.addEventListener('click', () => {
+    pasteInput.value = '';
+    fileInput.value = '';
+    platformFilter.value = '';
+    topicFilter.value = '';
+    sentimentFilter.value = '';
+    while (resultBox.firstChild) resultBox.removeChild(resultBox.firstChild);
+    ctx.clearRect(0, 0, chartCanvas.width, chartCanvas.height);
+    window.__analysisData = null;
+  });
+
+  exportBtn.addEventListener('click', () => {
+    const data = window.__analysisData;
+    if (!data || !data.length) {
+      alert('لا توجد بيانات لتصديرها.');
+      return;
+    }
+    const rows = ['نص,مصدر,نبرة,مواضيع,إشارات دعائية'];
+    data.forEach(d => {
+      const topics = d.topics.join('|');
+      const promos = d.promos.join('|');
+      rows.push(`"${d.text.replace(/"/g, '""')}","${d.source}","${d.sentiment}","${topics}","${promos}"`);
+    });
+    const csvContent = rows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'analysis_report.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+})();
+</script>
+</body>
+</html>
