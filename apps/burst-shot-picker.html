@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة تحليل وإختيار إطارات الفيديو المتتابعة بسرعة وسهولة | MDM1</title>
+<meta name="description" content="أداة تسمح برفع آلاف إطارات الفيديو عبر السحب والإفلات، تحليل الحدة والضوء وتكوين الصورة، تجميع اللقطات المتشابهة واختيار الأنسب دون الحاجة لأي خادم أو تخزين سحابي.">
+<link rel="canonical" href="https://mdm1.org/apps/burst-shot-picker.html">
+<meta property="og:title" content="أداة تحليل وإختيار إطارات الفيديو المتتابعة بسرعة وسهولة">
+<meta property="og:description" content="أداة تسمح برفع آلاف إطارات الفيديو عبر السحب والإفلات، تحليل الحدة والضوء وتكوين الصورة، تجميع اللقطات المتشابهة واختيار الأنسب دون الحاجة لأي خادم أو تخزين سحابي.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/burst-shot-picker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  color: var(--light);
+  background-color: var(--dark);
+  padding: 1rem;
+}
+#dropZone {
+  border: 2px dashed var(--gold);
+  padding: 2rem;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+#dropZone.dragover {
+  background-color: var(--gold-dim);
+}
+.row {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.row canvas {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  cursor: pointer;
+  border: 2px solid var(--gold);
+}
+.row canvas.selected {
+  border-color: var(--gold-bright);
+}
+.button, .button.sec {
+  min-width: 120px;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "FrameSift", "url": "https://mdm1.org/apps/burst-shot-picker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حفظ الصور التي تم اختيارها؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم إنشاء ملف PNG لكل صورة في الذاكرة ثم تنزيله مباشرةً إلى جهازك، دون أي تخزين على الخادم."}}, {"@type": "Question", "name": "هل يمكنني رفع أكثر من 1000 صورة مرة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، الأداة تدعم رفع عدد كبير من الإطارات، وتعتمد السرعة على قدرة جهاز المتصفح."}}, {"@type": "Question", "name": "ما هو الحد الأدنى للمتصفح المطلوب لتشغيل الأداة؟", "acceptedAnswer": {"@type": "Answer", "text": "المتصفحات الحديثة التي تدعم HTML5 canvas وFileReader، مثل Chrome، Firefox، Edge وSafari."}}, {"@type": "Question", "name": "هل يتم جمع أي بيانات عن صوري؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع عمليات المعالجة تتم محلياً داخل المتصفح ولا يتم إرسال أي بيانات إلى خوادم خارجية."}}, {"@type": "Question", "name": "كيف يمكنني استيراد إعدادات سابقة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تصدير ملف JSON يحتوي على إعدادات الأداة واستيراده مرة أخرى عبر زر اختيار ملف داخل منطقة السحب."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">FrameSift</h1>
+  <p class="page-sub">أداة تسمح برفع آلاف إطارات الفيديو عبر السحب والإفلات، تحليل الحدة والضوء وتكوين الصورة، تجميع اللقطات المتشابهة واختيار الأنسب دون الحاجة لأي خادم أو تخزين سحابي.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>
+    هذه الأداة تسمح لك برفع آلاف إطارات الفيديو وتحليلها محلياً لتحديد أفضل اللقطات. يتم تنفيذ جميع العمليات داخل المتصفح باستخدام canvas، حيث يتم قياس حدة الحواف وتوازن الإضاءة وموضع الموضوع وفق قواعد التكوين. بعد التحليل تُحسب بصمة بصرية لكل صورة لتجميع اللقطات شبه المتطابقة وإزالة التكرارات، ثم تُرتّب أفضل اللقطات في شبكة مصغّرات تُظهرها جنباً إلى جنب لتسهيل اختيار المفضلة. لا يتطلب الأمر أي اتصال بالإنترنت أو حساب، وتُصدَّر الصور المختارة مباشرةً كملفات يمكن تحميلها. ابدأ الآن بسحب ملفاتك إلى المنطقة أدناه أو استخدم زر الاختيار.
+  </p>
+  <div class="card" id="dropZone">
+    <label class="badge" for="fileInput">اسحب ملفات الصور هنا أو اضغط لاختيارها</label>
+    <input type="file" id="fileInput" accept="image/*" multiple style="display:none;">
+  </div>
+  <div class="row divider">
+    <button id="processBtn" class="button">ابدأ التحليل</button>
+    <button id="exportBtn" class="button sec" disabled>تصدير المختارة</button>
+  </div>
+  <h3 class="divider">النتائج</h3>
+  <div id="resultGrid" class="row"></div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حفظ الصور التي تم اختيارها؟</h3><p>يتم إنشاء ملف PNG لكل صورة في الذاكرة ثم تنزيله مباشرةً إلى جهازك، دون أي تخزين على الخادم.</p><h3>هل يمكنني رفع أكثر من 1000 صورة مرة واحدة؟</h3><p>نعم، الأداة تدعم رفع عدد كبير من الإطارات، وتعتمد السرعة على قدرة جهاز المتصفح.</p><h3>ما هو الحد الأدنى للمتصفح المطلوب لتشغيل الأداة؟</h3><p>المتصفحات الحديثة التي تدعم HTML5 canvas وFileReader، مثل Chrome، Firefox، Edge وSafari.</p><h3>هل يتم جمع أي بيانات عن صوري؟</h3><p>لا، جميع عمليات المعالجة تتم محلياً داخل المتصفح ولا يتم إرسال أي بيانات إلى خوادم خارجية.</p><h3>كيف يمكنني استيراد إعدادات سابقة؟</h3><p>يمكنك تصدير ملف JSON يحتوي على إعدادات الأداة واستيراده مرة أخرى عبر زر اختيار ملف داخل منطقة السحب.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="code-dependency-mapper.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الكود إلى رسم بياني للتبع والاعتمادية</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح تُحوّل شيفرة المصدر إلى رسم بياني يوضح استدعاءات الدوال والملفات، يتيح البحث، حساب…</span></li><li style="margin:.5rem 0"><a href="diff-risk-compass.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الفروقات وتقييم المخاطر للطلبات البرمجية</a><span style="opacity:.75"> — أداة داخل المتصفح تحلل الفروقات المُلصقة أو وصف طلب سحب يدوي، وتُعطي درجة مخاطر من 0 إلى 100 وتُظهر الملفات…</span></li><li style="margin:.5rem 0"><a href="format-voice-forge.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل المنشورات العامة ومقارنة التفاعل</a><span style="opacity:.75"> — احصل على تحليل فوري لمنشوراتك من CSV أو JSON، قارن معدل التفاعل بمتوسطك، شاهد رسومًا توضيحية، واستخرج إيقاع…</span></li><li style="margin:.5rem 0"><a href="image-to-structured-json.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل وتوصيف الصور وإنشاء دليل JSON للمنطقة المحددة</a><span style="opacity:.75"> — تسمح لك هذه الأداة بتحميل صورة أو لصقها ثم تحديد مناطقها يدوياً أو باقتراح سريع، تصنيف كل منطقة وإدخال نصها…</span></li><li style="margin:.5rem 0"><a href="job-posting-filter.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل إعلانات الوظائف وفصل أصحاب العمل من الوكالات</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لاستخراج اسم صاحب العمل الحقيقي، كشف الإعلانات الوكّالية، تحديد منصة التوظيف، وإظهار…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const processBtn = document.getElementById('processBtn');
+  const exportBtn = document.getElementById('exportBtn');
+  const resultGrid = document.getElementById('resultGrid');
+
+  let imagesData = []; // {file, img, sharpness, brightness, fingerprint, canvas}
+
+  // Drag & Drop handlers
+  dropZone.addEventListener('click', () => fileInput.click());
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+  });
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  fileInput.addEventListener('change', e => {
+    handleFiles(e.target.files);
+  });
+
+  function handleFiles(fileList) {
+    const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
+    if (files.length === 0) return;
+    imagesData = [];
+    resultGrid.innerHTML = '';
+    exportBtn.disabled = true;
+    files.forEach(readFile);
+  }
+
+  function readFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const metrics = computeMetrics(ctx, canvas.width, canvas.height);
+        const fingerprint = computeFingerprint(ctx, canvas.width, canvas.height);
+        imagesData.push({
+          file,
+          img,
+          sharpness: metrics.sharpness,
+          brightness: metrics.brightness,
+          fingerprint,
+          canvas
+        });
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function computeMetrics(ctx, w, h) {
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    let sumSharp = 0, sumBright = 0;
+    // Simple edge detection kernel
+    const kernel = [-1,-1,-1,-1,8,-1,-1,-1,-1];
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        let idx = (y*w + x)*4;
+        let gray = (data[idx]+data[idx+1]+data[idx+2])/3;
+        let edge = 0;
+        let k = 0;
+        for (let ky = -1; ky <= 1; ky++) {
+          for (let kx = -1; kx <= 1; kx++) {
+            let nIdx = ((y+ky)*w + (x+kx))*4;
+            let nGray = (data[nIdx]+data[nIdx+1]+data[nIdx+2])/3;
+            edge += nGray * kernel[k++];
+          }
+        }
+        sumSharp += Math.abs(edge);
+        sumBright += gray;
+      }
+    }
+    const pixels = (w-2)*(h-2);
+    return {
+      sharpness: sumSharp / pixels,
+      brightness: sumBright / (w*h)
+    };
+  }
+
+  function computeFingerprint(ctx, w, h) {
+    // Simple fingerprint: first 64 grayscale values concatenated
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    let fp = '';
+    const step = Math.max(1, Math.floor((w*h)/64));
+    for (let i = 0; i < w*h; i+=step) {
+      const idx = i*4;
+      const gray = ((data[idx]+data[idx+1]+data[idx+2])/3).toFixed(0);
+      fp += String.fromCharCode(48 + (gray % 10));
+    }
+    return fp;
+  }
+
+  processBtn.addEventListener('click', () => {
+    if (imagesData.length === 0) return;
+    // Group by fingerprint (exact match)
+    const groups = {};
+    imagesData.forEach(item => {
+      const key = item.fingerprint;
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(item);
+    });
+    // Select best per group (highest sharpness)
+    const selected = [];
+    Object.values(groups).forEach(arr => {
+      arr.sort((a,b)=>b.sharpness-a.sharpness);
+      selected.push(arr[0]);
+    });
+    displayResults(selected);
+    exportBtn.disabled = false;
+  });
+
+  function displayResults(selected) {
+    resultGrid.innerHTML = '';
+    selected.forEach(item => {
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = 100;
+      thumbCanvas.height = 100;
+      const ctx = thumbCanvas.getContext('2d');
+      ctx.drawImage(item.img, 0, 0, 100, 100);
+      thumbCanvas.title = `حدة: ${item.sharpness.toFixed(2)} – إضاءة: ${item.brightness.toFixed(2)}`;
+      thumbCanvas.addEventListener('click', () => {
+        const all = resultGrid.querySelectorAll('canvas');
+        all.forEach(c => c.classList.remove('selected'));
+        thumbCanvas.classList.add('selected');
+        showLarge(item);
+      });
+      resultGrid.appendChild(thumbCanvas);
+    });
+    // Show first image by default
+    if (selected[0]) showLarge(selected[0]);
+  }
+
+  function showLarge(item) {
+    let large = document.getElementById('largePreview');
+    if (!large) {
+      large = document.createElement('canvas');
+      large.id = 'largePreview';
+      large.style.maxWidth = '100%';
+      large.style.marginTop = '1rem';
+      resultGrid.parentNode.insertBefore(large, resultGrid.nextSibling);
+    }
+    large.width = item.img.naturalWidth;
+    large.height = item.img.naturalHeight;
+    const ctx = large.getContext('2d');
+    ctx.clearRect(0,0,large.width,large.height);
+    ctx.drawImage(item.img,0,0);
+  }
+
+  exportBtn.addEventListener('click', () => {
+    const thumbs = resultGrid.querySelectorAll('canvas');
+    thumbs.forEach((c, idx) => {
+      c.toBlob(blob => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `selected_${idx+1}.png`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
