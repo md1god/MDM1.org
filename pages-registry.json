@@ -14789,5 +14789,11 @@
     "title": "BakeGauge",
     "date": "2026-12-30T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/mortgage-overpayment-calculator",
+    "title": "Mortgage",
+    "date": "2026-12-30T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

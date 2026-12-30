@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة السداد المبكر للقرض: وفر الفائدة واختصر المدة | MDM1</title>
+<meta name="description" content="احسب أثر الدفعة الإضافية على قرضك واعرف المدة الجديدة والفائدة الموفرة مع مقارنة واضحة بين الخطة الأصلية وخطة السداد المبكر.">
+<link rel="canonical" href="https://mdm1.org/tools/mortgage-overpayment-calculator.html">
+<meta property="og:title" content="حاسبة السداد المبكر للقرض: وفر الفائدة واختصر المدة">
+<meta property="og:description" content="احسب أثر الدفعة الإضافية على قرضك واعرف المدة الجديدة والفائدة الموفرة مع مقارنة واضحة بين الخطة الأصلية وخطة السداد المبكر.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/mortgage-overpayment-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "Mortgage", "url": "https://mdm1.org/tools/mortgage-overpayment-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف تحسب الأداة الفائدة الموفرة؟", "acceptedAnswer": {"@type": "Answer", "text": "تحسب الأداة القسط الشهري بناءً على مبلغ القرض ومعدل الفائدة والمدة، ثم تعيد حساب الجدول بعد إضافة الدفعة الإضافية لتقدير إجمالي الفائدة الجديد والفرق بين الحالتين."}}, {"@type": "Question", "name": "ما الفرق بين الدفعة الإضافية الشهرية والسنوية؟", "acceptedAnswer": {"@type": "Answer", "text": "الدفعة الشهرية تُضاف إلى كل قسط بشكل منتظم، بينما الدفعة السنوية تُضاف مرة واحدة في نهاية كل سنة من جدول السداد، ويختلف الأثر حسب توقيت الدفع وحجمه."}}, {"@type": "Question", "name": "هل النتائج المعروضة نهائية؟", "acceptedAnswer": {"@type": "Answer", "text": "النتائج تقديرية ومخصصة للتخطيط والمقارنة فقط، وقد تختلف عن الأرقام الفعلية لدى جهة التمويل بسبب الرسوم أو شروط إعادة الجدولة أو سياسات السداد."}}, {"@type": "Question", "name": "هل يتم إرسال بيانات القرض إلى أي جهة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تتم جميع الحسابات داخل متصفحك على جهازك ولا يتم إرسال المدخلات أو النتائج إلى أي خادم."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">Mortgage</h1>
+  <p class="page-sub">احسب أثر الدفعة الإضافية على قرضك واعرف المدة الجديدة والفائدة الموفرة مع مقارنة واضحة بين الخطة الأصلية وخطة السداد المبكر.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><div id="app"><p id="intro"><b id="intro-lead">الإجابة السريعة:</b> أدخل مبلغ القرض ومعدل الفائدة والمدة ثم أضف دفعة إضافية شهرية أو سنوية لترى فورًا كم ستختصر من مدة السداد وكم ستوفر من إجمالي الفائدة. تساعدك هذه الأداة على فهم أثر الدفعات الإضافية على خطة قرضك بطريقة بسيطة وواضحة قبل اتخاذ أي قرار مالي. يمكنك تجربة سيناريوهات مختلفة ومقارنة النتائج بين الخطة الأصلية والخطة بعد السداد الإضافي، مع عرض ملخص منظم يوضح القسط الشهري والمدة الجديدة والفائدة المتبقية. تعمل الأداة مباشرة في متصفحك وتحافظ على خصوصيتك لأن الحسابات تتم على جهازك دون إرسال أي بيانات.</p><div id="form"><label id="lbl-amount" for="amount">مبلغ القرض</label><br id="br1"><input id="amount" type="number" min="1" step="any" value="500000"><br id="br2"><label id="lbl-rate" for="rate">معدل الفائدة السنوي (مثال: 5)</label><br id="br3"><input id="rate" type="number" min="0" step="any" value="5"><br id="br4"><label id="lbl-years" for="years">مدة القرض بالسنوات</label><br id="br5"><input id="years" type="number" min="1" step="1" value="25"><br id="br6"><label id="lbl-extra" for="extra">مبلغ الدفعة الإضافية</label><br id="br7"><input id="extra" type="number" min="0" step="any" value="500"><br id="br8"><label id="lbl-freq" for="freq">تكرار الدفعة الإضافية</label><br id="br9"><select id="freq"><option id="opt-monthly" value="monthly">شهريًا</option><option id="opt-yearly" value="yearly">سنويًا</option></select><br id="br10"><button id="calc-btn" type="button">احسب التوفير</button></div><br id="br11"><small id="note">تنبيه: النتائج تقديرية لأغراض التخطيط وقد تختلف عن شروط جهة التمويل الفعلية.</small><div class="out" id="out" style="display:none"></div></div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف تحسب الأداة الفائدة الموفرة؟</h3><p>تحسب الأداة القسط الشهري بناءً على مبلغ القرض ومعدل الفائدة والمدة، ثم تعيد حساب الجدول بعد إضافة الدفعة الإضافية لتقدير إجمالي الفائدة الجديد والفرق بين الحالتين.</p><h3>ما الفرق بين الدفعة الإضافية الشهرية والسنوية؟</h3><p>الدفعة الشهرية تُضاف إلى كل قسط بشكل منتظم، بينما الدفعة السنوية تُضاف مرة واحدة في نهاية كل سنة من جدول السداد، ويختلف الأثر حسب توقيت الدفع وحجمه.</p><h3>هل النتائج المعروضة نهائية؟</h3><p>النتائج تقديرية ومخصصة للتخطيط والمقارنة فقط، وقد تختلف عن الأرقام الفعلية لدى جهة التمويل بسبب الرسوم أو شروط إعادة الجدولة أو سياسات السداد.</p><h3>هل يتم إرسال بيانات القرض إلى أي جهة؟</h3><p>لا، تتم جميع الحسابات داخل متصفحك على جهازك ولا يتم إرسال المدخلات أو النتائج إلى أي خادم.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="loan-installment-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة القسط الشهري للقرض والفائدة الإجمالية وجدول السداد</a><span style="opacity:.75"> — احسب القسط الشهري لأي قرض: أدخل مبلغ القرض ونسبة الفائدة ومدة السداد لتعرف قيمة القسط وإجمالي الفائدة…</span></li><li style="margin:.5rem 0"><a href="compound-interest-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة الفائدة المركبة والادخار الشهري: احسب أرباحك بدقة</a><span style="opacity:.75"> — احسب نمو مدخراتك مع حاسبة الفائدة المركبة والادخار الشهري. أدخل المبلغ والمساهمة ونسبة الفائدة والمدة، واطلع…</span></li><li style="margin:.5rem 0"><a href="net-salary-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة صافي الراتب بعد الخصومات والتأمينات والضريبة</a><span style="opacity:.75"> — احسب صافي راتبك الشهري والسنوي بعد خصم التأمينات الاجتماعية وضريبة الدخل والخصومات الأخرى بنسب يدخلها…</span></li><li style="margin:.5rem 0"><a href="payday-loan-hazard-checker.html" style="color:var(--gold-bright);font-weight:700">حاسبة مخاطر القروض قصيرة الأجل وتكلفتها السنوية</a><span style="opacity:.75"> — احسب التكلفة الإجمالية لقرضك القصير الأجل، ومعدل الفائدة السنوي المكافئ، وقارن المخاطر بسعر مرجعي قبل اتخاذ…</span></li><li style="margin:.5rem 0"><a href="percentage-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة النسبة المئوية: كم يساوي ٪، نسبة التغيير، الرقم الأصلي</a><span style="opacity:.75"> — حاسبة النسبة المئوية بكل صورها: احسب كم يساوي ٪ من رقم، ونسبة التغيير بين قيمتين، والرقم الأصلي من الجزء…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  function fmt(n){
+    return Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  function monthsToText(m){
+    var y=Math.floor(m/12);
+    var rem=m%12;
+    var parts=[];
+    if(y>0) parts.push(y+' سنة');
+    if(rem>0) parts.push(rem+' شهر');
+    if(parts.length===0) parts.push('0 شهر');
+    return parts.join(' و ');
+  }
+  function addRow(container,label,v1,v2,rowId){
+    var row=document.createElement('div');
+    row.id=rowId;
+    var l=document.createElement('p');
+    l.id=rowId+'-l';
+    var b=document.createElement('b');
+    b.id=rowId+'-b';
+    b.textContent=label;
+    l.appendChild(b);
+    row.appendChild(l);
+    var p1=document.createElement('p');
+    p1.id=rowId+'-v1';
+    p1.textContent='الخطة الأصلية: '+v1;
+    row.appendChild(p1);
+    var p2=document.createElement('p');
+    p2.id=rowId+'-v2';
+    p2.textContent='بعد الدفعة الإضافية: '+v2;
+    row.appendChild(p2);
+    container.appendChild(row);
+  }
+  function showError(msg){
+    var out=document.getElementById('out');
+    out.textContent='';
+    var p=document.createElement('p');
+    p.id='err-msg';
+    p.textContent=msg;
+    out.appendChild(p);
+    out.style.display='block';
+  }
+  function calculate(){
+    var amount=parseFloat(document.getElementById('amount').value);
+    var rate=parseFloat(document.getElementById('rate').value);
+    var years=parseFloat(document.getElementById('years').value);
+    var extra=parseFloat(document.getElementById('extra').value);
+    var freq=document.getElementById('freq').value;
+    if(isNaN(extra) || extra<0) extra=0;
+    if(isNaN(amount) || amount<=0){ showError('يرجى إدخال مبلغ قرض أكبر من صفر.'); return; }
+    if(isNaN(rate) || rate<0){ showError('يرجى إدخال معدل فائدة صحيح (صفر أو أكثر).'); return; }
+    if(isNaN(years) || years<=0){ showError('يرجى إدخال مدة قرض أكبر من صفر.'); return; }
+    var n=Math.round(years*12);
+    if(n<1){ showError('مدة القرض قصيرة جدًا.'); return; }
+    var r=rate/100/12;
+    var monthly;
+    if(r===0){ monthly=amount/n; } else { monthly=amount*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1); }
+    if(r>0 && monthly <= amount*r){ showError('القسط لا يغطي الفائدة. يرجى مراجعة المدخلات.'); return; }
+    var originalTotalInterest=monthly*n-amount;
+    if(originalTotalInterest<0) originalTotalInterest=0;
+    var balance=amount;
+    var totalInterest=0;
+    var months=0;
+    var monthlyExtra=(freq==='monthly')?extra:0;
+    var yearlyExtra=(freq==='yearly')?extra:0;
+    var maxMonths=n*5+120;
+    while(balance>0.0001 && months<maxMonths){
+      months++;
+      var interest=balance*r;
+      var principal=monthly-interest;
+      if(r===0){ principal=monthly; interest=0; }
+      var extraThis=monthlyExtra;
+      if(yearlyExtra>0 && months%12===0) extraThis+=yearlyExtra;
+      var payment=principal+extraThis;
+      if(payment>=balance){
+        totalInterest+=interest;
+        balance=0;
+        break;
+      }
+      if(principal<=0){
+        showError('القسط لا يغطي الفائدة. يرجى مراجعة المدخلات.');
+        return;
+      }
+      balance-=payment;
+      totalInterest+=interest;
+    }
+    if(balance>0.0001){
+      showError('تعذر الوصول إلى سداد كامل ضمن حد الحساب. جرّب زيادة الدفعة الإضافية.');
+      return;
+    }
+    var interestSaved=originalTotalInterest-totalInterest;
+    if(interestSaved<0) interestSaved=0;
+    var monthsSaved=n-months;
+    if(monthsSaved<0) monthsSaved=0;
+    var out=document.getElementById('out');
+    out.textContent='';
+    var title=document.createElement('p');
+    title.id='res-title';
+    var titleB=document.createElement('b');
+    titleB.id='res-title-b';
+    titleB.textContent='نتيجة المقارنة';
+    title.appendChild(titleB);
+    out.appendChild(title);
+    addRow(out,'القسط الشهري الأساسي', fmt(monthly), fmt(monthly), 'row-payment');
+    addRow(out,'مدة السداد', monthsToText(n), monthsToText(months), 'row-term');
+    addRow(out,'إجمالي الفائدة التقديري', fmt(originalTotalInterest), fmt(totalInterest), 'row-interest');
+    addRow(out,'إجمالي المدفوعات التقديري', fmt(amount+originalTotalInterest), fmt(amount+totalInterest), 'row-total');
+    var savedBox=document.createElement('div');
+    savedBox.id='saved-box';
+    var s1=document.createElement('p');
+    s1.id='saved-interest';
+    var s1b=document.createElement('b');
+    s1b.id='saved-interest-b';
+    s1b.textContent='الفائدة الموفرة: ';
+    s1.appendChild(s1b);
+    s1.appendChild(document.createTextNode(fmt(interestSaved)));
+    savedBox.appendChild(s1);
+    var s2=document.createElement('p');
+    s2.id='saved-time';
+    var s2b=document.createElement('b');
+    s2b.id='saved-time-b';
+    s2b.textContent='الوقت المختصر: ';
+    s2.appendChild(s2b);
+    s2.appendChild(document.createTextNode(monthsToText(monthsSaved)));
+    savedBox.appendChild(s2);
+    out.appendChild(savedBox);
+    var note=document.createElement('small');
+    note.id='res-note';
+    note.textContent='الأرقام معروضة للتوضيح وتعتمد على المدخلات التي أدخلتها.';
+    out.appendChild(note);
+    out.style.display='block';
+  }
+  document.getElementById('calc-btn').addEventListener('click', calculate);
+})();
+</script>
+</body>
+</html>
