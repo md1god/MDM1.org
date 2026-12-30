@@ -14783,5 +14783,11 @@
     "title": "CoolSizer",
     "date": "2026-12-29T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/oven-temperature-converter",
+    "title": "BakeGauge",
+    "date": "2026-12-30T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

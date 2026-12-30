@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محول حرارة الفرن بين سيليزيوس وفهرنهايت وعلامات الغاز | MDM1</title>
+<meta name="description" content="أداة سريعة وسهلة لتحويل درجات حرارة الفرن بين سيليزيوس وفهرنهايت، اختيار علامة الغاز، وضبط وضع المروحة مع عرض جدول درجات الخبز الشائعة للحصول على نتيجة فورية ودقيقة">
+<link rel="canonical" href="https://mdm1.org/tools/oven-temperature-converter.html">
+<meta property="og:title" content="محول حرارة الفرن بين سيليزيوس وفهرنهايت وعلامات الغاز">
+<meta property="og:description" content="أداة سريعة وسهلة لتحويل درجات حرارة الفرن بين سيليزيوس وفهرنهايت، اختيار علامة الغاز، وضبط وضع المروحة مع عرض جدول درجات الخبز الشائعة للحصول على نتيجة فورية ودقيقة">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/oven-temperature-converter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "BakeGauge", "url": "https://mdm1.org/tools/oven-temperature-converter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب درجة الحرارة عند اختيار علامة الغاز؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم ربط كل علامة غاز بدرجة حرارة سيليزيوس تقريبية، ثم يتم تحويلها إلى فهرنهايت إذا لزم الأمر. إذا تم إدخال قيمة حرارة أخرى، يُحدد أقرب علامة غاز بناءً على الفارق الأصغر."}}, {"@type": "Question", "name": "ما تأثير وضع المروحة على درجة الحرارة؟", "acceptedAnswer": {"@type": "Answer", "text": "عند تشغيل المروحة يتم خفض درجة الحرارة بحوالي 20 درجة سيليزيوس (ما يعادل تقريباً 36 درجة فهرنهايت) لتقليل تأثير تدفق الهواء وتحقيق طهي متساوٍ."}}, {"@type": "Question", "name": "هل يمكن استخدام الأداة دون اتصال بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، جميع العمليات تتم على المتصفح مباشرة باستخدام جافاسكريبت ولا تحتاج إلى أي اتصال أو تحميل ملفات إضافية."}}, {"@type": "Question", "name": "كيف أضيف وصفة خاصة بي إلى جدول درجات الخبز؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تعديل النص داخل الأداة يدوياً إذا رغبت في إضافة درجات مخصصة، أو الاحتفاظ بالمعلومات في ملاحظة خاصة لاستخدامها لاحقاً."}}, {"@type": "Question", "name": "هل تدعم الأداة وحدات قياس أخرى غير السيليزيوس والفهرنهايت؟", "acceptedAnswer": {"@type": "Answer", "text": "حالياً الأداة تدعم فقط السيليزيوس والفهرنهايت وعلامات الغاز، ويمكن توسيعها مستقبلاً لتشمل وحدات أخرى إذا طُلب ذلك."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">BakeGauge</h1>
+  <p class="page-sub">أداة سريعة وسهلة لتحويل درجات حرارة الفرن بين سيليزيوس وفهرنهايت، اختيار علامة الغاز، وضبط وضع المروحة مع عرض جدول درجات الخبز الشائعة للحصول على نتيجة فورية ودقيقة</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><div id="intro"><p>يمكنك تحويل حرارة الفرن بين السيليزيوس والفهرنهايت وتحديد علامة الغاز واختيار وضع المروحة بسهولة تامة. هذه الأداة تقدم لك نتيجة فورية عند إدخال أي قيمة من القيم المتاحة، سواء كانت درجة الحرارة بالسيليزيوس أو بالفهرنهايت أو علامة الغاز. بالإضافة إلى ذلك، يتم تعديل الحرارة تلقائياً إذا تم تشغيل وضع المروحة لتوفير طهي متساوٍ. كما يرافق الأداة جدول يوضح درجات الحرارة الشائعة للخبز والحلويات، مما يساعدك على اختيار الإعداد المناسب للوصفة التي تريدها دون الحاجة للبحث في مصادر متعددة. كل ما عليك هو ملء الحقول المطلوبة والضغط على زر التحويل للحصول على النتيجة المفصلة. الأداة مصممة لتعمل بالكامل داخل المتصفح دون الحاجة إلى اتصال بالإنترنت أو تحميل برامج إضافية. تم الاعتماد على خوارزميات دقيقة لضمان دقة التحويل بين الوحدات المختلفة، مع مراعاة الفروقات البسيطة التي تحدث عند استخدام المروحة. يمكنك الاعتماد على هذه الأداة في المطبخ اليومي أو أثناء التحضير للمناسبات الخاصة. استمتع بطهي موثوق وسهل مع أداة تحويل حرارة الفرن.</p></div>
+<form id="converterForm">
+<label for="celsius">درجة الحرارة (°س):</label><br>
+<input type="number" id="celsius" placeholder="مثال: 180"><br><br>
+<label for="fahrenheit">درجة الحرارة (°ف):</label><br>
+<input type="number" id="fahrenheit" placeholder="مثال: 350"><br><br>
+<label for="gas">علامة الغاز:</label><br>
+<select id="gas">
+<option value="">-- اختر --</option>
+<option value="1">1</option>
+<option value="2">2</option>
+<option value="3">3</option>
+<option value="4">4</option>
+<option value="5">5</option>
+<option value="6">6</option>
+<option value="7">7</option>
+<option value="8">8</option>
+<option value="9">9</option>
+</select><br><br>
+<label for="fan">وضع المروحة:</label><br>
+<select id="fan">
+<option value="off">إيقاف</option>
+<option value="on">تشغيل</option>
+</select><br><br>
+<button type="button" id="convertBtn">تحويل</button>
+</form>
+<div class="out" id="out" style="display:none"></div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب درجة الحرارة عند اختيار علامة الغاز؟</h3><p>يتم ربط كل علامة غاز بدرجة حرارة سيليزيوس تقريبية، ثم يتم تحويلها إلى فهرنهايت إذا لزم الأمر. إذا تم إدخال قيمة حرارة أخرى، يُحدد أقرب علامة غاز بناءً على الفارق الأصغر.</p><h3>ما تأثير وضع المروحة على درجة الحرارة؟</h3><p>عند تشغيل المروحة يتم خفض درجة الحرارة بحوالي 20 درجة سيليزيوس (ما يعادل تقريباً 36 درجة فهرنهايت) لتقليل تأثير تدفق الهواء وتحقيق طهي متساوٍ.</p><h3>هل يمكن استخدام الأداة دون اتصال بالإنترنت؟</h3><p>نعم، جميع العمليات تتم على المتصفح مباشرة باستخدام جافاسكريبت ولا تحتاج إلى أي اتصال أو تحميل ملفات إضافية.</p><h3>كيف أضيف وصفة خاصة بي إلى جدول درجات الخبز؟</h3><p>يمكنك تعديل النص داخل الأداة يدوياً إذا رغبت في إضافة درجات مخصصة، أو الاحتفاظ بالمعلومات في ملاحظة خاصة لاستخدامها لاحقاً.</p><h3>هل تدعم الأداة وحدات قياس أخرى غير السيليزيوس والفهرنهايت؟</h3><p>حالياً الأداة تدعم فقط السيليزيوس والفهرنهايت وعلامات الغاز، ويمكن توسيعها مستقبلاً لتشمل وحدات أخرى إذا طُلب ذلك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="cooking-measure-converter.html" style="color:var(--gold-bright);font-weight:700">محول مقادير الطبخ: كوب وملعقة وغرام ومللتر + درجة الفرن</a><span style="opacity:.75"> — حوّل مقادير الطبخ بسهولة بين الكوب والملعقة الكبيرة والصغيرة والمللتر والغرام للدقيق والسكر والأرز والزبدة…</span></li><li style="margin:.5rem 0"><a href="roman-numeral-converter.html" style="color:var(--gold-bright);font-weight:700">محول الأرقام الرومانية إلى أعداد عادية والعكس</a><span style="opacity:.75"> — أداة مجانية لتحويل الأعداد من 1 إلى 3999 إلى الصيغة الرومانية والعكس بسهولة، مع شرح خطوات التحويل وإعلامك…</span></li><li style="margin:.5rem 0"><a href="split-bill-calculator.html" style="color:var(--gold-bright);font-weight:700">حاسبة تقسيم الفاتورة بين الأصدقاء مع البقشيش والضريبة</a><span style="opacity:.75"> — احسب نصيب كل شخص من الفاتورة بسهولة مع احتساب الضريبة والبقشيش وتقريب المبلغ. حاسبة سريعة وآمنة تعمل داخل…</span></li><li style="margin:.5rem 0"><a href="timezone-meeting-planner.html" style="color:var(--gold-bright);font-weight:700">مخطط اجتماعات بين المدن: احسب التوقيت في القاهرة ولندن ونيويورك</a><span style="opacity:.75"> — اختر مدنك وحدد وقت الاجتماع لتحويله تلقائياً إلى التوقيت المحلي لكل مدينة، مع تمييز ساعات العمل المناسبة…</span></li><li style="margin:.5rem 0"><a href="unit-converter-arabic.html" style="color:var(--gold-bright);font-weight:700">محول وحدات: الطول والوزن والحرارة والمساحة والحجم</a><span style="opacity:.75"> — أداة مجانية لتحويل وحدات الطول والوزن ودرجة الحرارة والمساحة والحجم داخل المتصفح بسرعة ودقة، مع نتائج فورية…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-30 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+document.getElementById('convertBtn').addEventListener('click',function(){
+  var cEl=document.getElementById('celsius');
+  var fEl=document.getElementById('fahrenheit');
+  var gasEl=document.getElementById('gas');
+  var fanEl=document.getElementById('fan');
+  var out=document.getElementById('out');
+  var c=parseFloat(cEl.value);
+  var f=parseFloat(fEl.value);
+  var gas=gasEl.value;
+  var fan=fanEl.value;
+  function gasToCelsius(mark){
+    var map={1:140,2:150,3:165,4:180,5:200,6:220,7:240,8:260,9:275};
+    return map[mark]||null;
+  }
+  function findGas(temp){
+    var marks=[{m:1,t:140},{m:2,t:150},{m:3,t:165},{m:4,t:180},{m:5,t:200},{m:6,t:220},{m:7,t:240},{m:8,t:260},{m:9,t:275}];
+    var nearest=marks[0].m;
+    var min=Math.abs(temp-marks[0].t);
+    for(var i=1;i<marks.length;i++){
+      var diff=Math.abs(temp-marks[i].t);
+      if(diff<min){min=diff;nearest=marks[i].m;}
+    }
+    return nearest;
+  }
+  if(!isNaN(c)){
+    f=(c*9/5)+32;
+    gas=findGas(c);
+  }else if(!isNaN(f)){
+    c=(f-32)*5/9;
+    gas=findGas(c);
+  }else if(gas){
+    c=gasToCelsius(parseInt(gas,10));
+    f=(c*9/5)+32;
+  }else{
+    out.style.display='none';
+    return;
+  }
+  if(fan==='on'){
+    c=c-20;
+    f=f-36;
+  }
+  out.innerHTML='';
+  var p1=document.createElement('p');
+  p1.textContent='درجة الحرارة: '+c.toFixed(1)+'°س / '+f.toFixed(1)+'°ف';
+  var p2=document.createElement('p');
+  p2.textContent='علامة الغاز المقابلة: '+gas;
+  var p3=document.createElement('p');
+  p3.textContent='وضع المروحة: '+(fan==='on'?'تشغيل':'إيقاف');
+  out.appendChild(p1);
+  out.appendChild(p2);
+  out.appendChild(p3);
+  var header=document.createElement('p');
+  header.textContent='درجات الخبز الشائعة:';
+  out.appendChild(header);
+  var list=[
+    'خبز الخبز: 220°س / 428°ف',
+    'كيك الفانيليا: 180°س / 356°ف',
+    'بيتزا رقيقة: 250°س / 482°ف',
+    'كوكيز: 175°س / 347°ف',
+    'فطيرة الفواكه: 190°س / 374°ف'
+  ];
+  list.forEach(function(line){
+    var p=document.createElement('p');
+    p.textContent=line;
+    out.appendChild(p);
+  });
+  out.style.display='block';
+});
+</script>
+</body>
+</html>
