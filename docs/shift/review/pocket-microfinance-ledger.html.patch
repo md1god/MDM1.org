@@ -1,0 +1,738 @@
+--- a/apps/pocket-microfinance-ledger.html
++++ b/apps/pocket-microfinance-ledger.html
+@@ -12,41 +12,82 @@
+ <meta property="og:url" content="https://mdm1.org/apps/pocket-microfinance-ledger.html">
+ <link rel="stylesheet" href="../css/global.css">
+ <link rel="stylesheet" href="../css/pages.css">
+-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+-.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+-.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+-.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+-.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+-.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{max-width:1100px;margin:0 auto;padding:10px 0 40px;color:var(--light);line-height:1.9}
+-.app-intro{background:rgba(0,0,0,.25);border-right:3px solid var(--gold);padding:14px 16px;border-radius:8px;margin:0 0 18px}
+-.app h2{color:var(--gold-bright);font-size:1.15rem;margin:0 0 12px}
+-.app h3{color:var(--gold-bright);font-size:1rem;margin:0 0 8px}
+-.app-grid{display:grid;grid-template-columns:1fr;gap:16px}
+-.app-card{margin-bottom:16px}
+-.app .row{flex-wrap:wrap;gap:10px;align-items:center}
+-.app .row label{color:var(--gold-dim);font-size:.9rem}
+-.app .input,.app .select,.app .textarea{max-width:100%}
+-.app-msg{min-height:20px;font-size:.88rem;color:var(--gold-dim);margin-top:6px}
+-.app-msg.err{color:#ff8a80}
+-.app-msg.ok{color:#9be29b}
+-.app-list{display:flex;flex-direction:column;gap:12px}
+-.app-item{border:1px solid var(--gold-dim);border-radius:8px;padding:12px;background:rgba(255,255,255,.03)}
+-.app-meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--light)}
+-.app-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+-.app-table-wrap{overflow-x:auto}
+-.app table{width:100%;border-collapse:collapse;font-size:.9rem}
+-.app th,.app td{border-bottom:1px solid rgba(255,255,255,.12);padding:8px 10px;text-align:right;white-space:nowrap}
+-.app th{color:var(--gold-bright);font-weight:600}
+-.app .pos{color:#9be29b}
+-.app .neg{color:#ff8a80}
+-.app-empty{color:var(--gold-dim);padding:12px;font-style:italic}
+-.app-inst{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px dashed rgba(255,255,255,.1);padding:6px 0;font-size:.88rem}
+-.app-inst:last-child{border-bottom:none}
+-@media(min-width:820px){.app-grid{grid-template-columns:1fr 1fr}}</style>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "LoanLedger", "url": "https://mdm1.org/apps/pocket-microfinance-ledger.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يحتاج التطبيق إلى إنترنت أو تسجيل دخول؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل التطبيق بالكامل داخل متصفحك دون أي خادم أو حساب. تُحفظ كل البيانات في التخزين المحلي لمتصفحك، لذا تبقى على جهازك وحدك."}}, {"@type": "Question", "name": "كيف يُحتسب القسط الشهري والفوائد؟", "acceptedAnswer": {"@type": "Answer", "text": "يُحسب إجمالي الواجب بفائدة بسيطة: الأصل مضروباً في (1 + النسبة السنوية × عدد الأشهر ÷ 12)، ثم يُقسَّم الإجمالي بالتساوي على عدد الأشهر، ويُضبط القسط الأخير لتفادي فروق التقريب."}}, {"@type": "Question", "name": "ماذا يعني صافي رصيد العضو؟", "acceptedAnswer": {"@type": "Answer", "text": "هو الفرق بين إجمالي ودائعه والمتبقي عليه من قروض. إذا كان موجباً فهو دائن لدى الصندوق، وإذا كان سالباً فهو مدين، والصفر يعني مركزاً متوازناً."}}, {"@type": "Question", "name": "كيف أعرف الأقساط المتأخرة؟", "acceptedAnswer": {"@type": "Answer", "text": "يُقارن التطبيق تاريخ استحقاق كل قسط غير مسدد بتاريخ اليوم، ويظهر وسم \"متأخر\" على القسط، مع إجمالي عدد المتأخرات وقيمتها ضمن التقرير المالي."}}, {"@type": "Question", "name": "هل يمكنني نقل بياناتي أو استعادتها لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر التصدير يولّد نسخة JSON كاملة من بياناتك يمكنك نسخها والاحتفاظ بها، ويُمسح كل شيء فقط عند استخدام زر مسح البيانات بعد تأكيدك."}}]}]}</script>
++<style>
++#appRoot{--l-border:rgba(201,168,76,.28);--l-sub:#c9b88e;--l-good:#9be29b;--l-bad:#ff9a8b;--l-warn:#f0c060;--l-panel:rgba(0,0,0,.32);max-width:100%;line-height:1.7;color:var(--light);overflow-wrap:anywhere}
++#appRoot *{box-sizing:border-box}
++#appRoot .card:hover,#appRoot .card:focus-within{transform:none;box-shadow:inset 0 1px 0 rgba(240,192,96,.12),0 4px 18px rgba(0,0,0,.35)}
++#appRoot .app-card{margin-bottom:0;min-width:0;padding:1rem}
++#appRoot .app-grid{display:grid;grid-template-columns:1fr;gap:14px}
++#appRoot h2{font-size:1.1rem;margin:0 0 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
++#appRoot h3{font-size:1rem;margin:0 0 8px}
++#appRoot .ledger-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
++#appRoot .lang-switch{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--l-border);border-radius:999px;background:rgba(0,0,0,.45);flex:none}
++#appRoot button{font:inherit;cursor:pointer}
++#appRoot .lang-switch button{width:auto;margin:0;padding:.35rem .8rem;border:0;border-radius:999px;background:transparent;color:var(--light);font-size:.85rem;min-height:34px}
++#appRoot .lang-switch button[aria-pressed="true"]{background:var(--gold);color:#000;font-weight:700}
++#appRoot .l-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;margin:0;min-height:42px;padding:.55rem 1.05rem;border:1px solid transparent;border-radius:999px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font-weight:700;font-size:.9rem;text-align:center;transition:filter .2s,border-color .2s}
++#appRoot .l-btn:hover{filter:brightness(1.12)}
++#appRoot .l-btn.sec{background:transparent;border-color:var(--l-border);color:var(--light)}
++#appRoot .l-btn.danger{border-color:rgba(255,138,128,.55);color:#ff9a8b}
++#appRoot .l-btn.sm{min-height:34px;padding:.28rem .7rem;font-size:.8rem}
++#appRoot .l-btn:focus-visible,#appRoot input:focus-visible,#appRoot select:focus-visible,#appRoot textarea:focus-visible{outline:2px solid var(--gold-bright);outline-offset:2px}
++#appRoot .l-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px 12px;align-items:end}
++#appRoot .field{display:flex;flex-direction:column;gap:4px;min-width:0}
++#appRoot .field label{display:block;color:var(--gold);font-size:.86rem;margin:0}
++#appRoot input,#appRoot select,#appRoot textarea{width:100%;min-width:0;max-width:100%;padding:.55rem .65rem;border:1px solid var(--l-border);border-radius:8px;background:rgba(0,0,0,.55);color:var(--light);font:inherit;font-size:16px;line-height:1.4}
++#appRoot input[type="date"]{min-height:42px}
++#appRoot .l-form .l-btn{grid-column:1/-1;justify-self:start}
++#appRoot .hint{font-size:.82rem;color:var(--l-sub);margin:8px 0 0}
++#appRoot .app-msg{min-height:0;margin:8px 0 0;font-size:.86rem}
++#appRoot .app-msg:empty{display:none}
++#appRoot .app-msg.err{color:var(--l-bad)}
++#appRoot .app-msg.ok{color:var(--l-good)}
++#appRoot .app-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
++#appRoot .app-item{border:1px solid var(--l-border);border-radius:10px;padding:10px 12px;background:var(--l-panel);min-width:0}
++#appRoot .app-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem}
++#appRoot .app-meta>span,#appRoot .app-meta>strong{min-width:0}
++#appRoot .app-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
++#appRoot .app-empty{color:var(--l-sub);padding:8px 0;font-size:.9rem}
++#appRoot .app-inst{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;border-bottom:1px dashed rgba(255,255,255,.12);padding:7px 0;font-size:.86rem}
++#appRoot .app-inst:last-child{border-bottom:0}
++#appRoot .app-inst>span:first-child{flex:1 1 200px;min-width:0}
++#appRoot .l-badge{border-radius:999px;padding:.15rem .6rem;font-size:.76rem;font-weight:700;display:inline-block;white-space:nowrap}
++#appRoot .l-badge.good{background:rgba(52,211,153,.14);color:var(--l-good);border:1px solid rgba(52,211,153,.3)}
++#appRoot .l-badge.bad{background:rgba(248,113,113,.14);color:var(--l-bad);border:1px solid rgba(248,113,113,.35)}
++#appRoot .l-badge.warn{background:rgba(240,192,96,.14);color:var(--l-warn);border:1px solid rgba(240,192,96,.35)}
++#appRoot .l-badge.neutral{background:rgba(201,168,76,.1);color:var(--l-sub);border:1px solid var(--l-border)}
++#appRoot .num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;display:inline-block}
++#appRoot .app-table-wrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
++#appRoot table{width:100%;border-collapse:collapse;font-size:.88rem}
++#appRoot th,#appRoot td{border-bottom:1px solid rgba(255,255,255,.12);padding:8px 10px;text-align:start;white-space:nowrap}
++#appRoot th{color:var(--gold-bright);font-weight:600}
++#appRoot .pos{color:var(--l-good)}
++#appRoot .neg{color:var(--l-bad)}
++#appRoot .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px;margin:0 0 14px}
++#appRoot .kpi{border:1px solid var(--l-border);border-radius:10px;padding:10px 12px;background:var(--l-panel)}
++#appRoot .kpi span{display:block;font-size:.8rem;color:var(--l-sub)}
++#appRoot .kpi strong{display:block;font-size:1.15rem;color:var(--gold-bright);margin-top:2px}
++#appRoot .l-actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
++#appRoot .l-data{margin-top:14px}
++#appRoot .big{font-size:1.6rem;color:var(--gold-bright);font-weight:700;margin:8px 0 0}
++#appRoot label.l-btn{margin:0;display:inline-flex}
++#appRoot .l-file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
++#appRoot .l-file-wrap{display:inline-block;position:relative}
++#appRoot .out{margin-top:12px;padding:10px;border:1px solid var(--l-border);border-radius:10px;background:rgba(201,168,76,.05);overflow-x:auto}
++#appRoot .out table{margin:0}
++#appRoot #exportArea{margin-top:6px;min-height:90px;font-family:ui-monospace,monospace;font-size:.8rem;direction:ltr;text-align:left}
++#appRoot .faq-q{color:var(--gold-bright);font-size:1rem;margin:1.2rem 0 4px}
++@media(min-width:820px){#appRoot .app-grid{grid-template-columns:1fr 1fr}#appRoot .app-card{padding:1.25rem}}
++@media(max-width:520px){#appRoot .l-form .l-btn{width:100%}#appRoot .l-actions .l-btn{flex:1 1 140px}#appRoot .ledger-head{justify-content:center}}
++@media print{
++ body{background:#fff!important;color:#000!important}
++ .navbar,.page-hero,.mdm1-contact-bar,#particles,.related,.page-footer,.faq,#appRoot .app-intro,#appRoot .ledger-head,#appRoot .l-form,#appRoot .l-actions,#appRoot .l-data,#appRoot .app-actions,#appRoot .hint,#appRoot .app-msg,#appRoot button{display:none!important}
++ .page-content{max-width:none;padding:0}
++ #appRoot,#appRoot *,.card,.app-card{color:#000!important;background:#fff!important;border-color:#999!important;box-shadow:none!important;transform:none!important}
++ .app-card{break-inside:avoid;margin-bottom:10px!important}
++}
++</style>
++<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "LoanLedger", "url": "https://mdm1.org/apps/pocket-microfinance-ledger.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يحتاج التطبيق إلى إنترنت أو تسجيل دخول؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، يعمل التطبيق بالكامل داخل متصفحك دون خادم أو حساب. تُحفظ كل البيانات في التخزين المحلي لمتصفحك، لذا تبقى على جهازك وحدك."}}, {"@type": "Question", "name": "كيف يُحتسب القسط الشهري والفوائد؟", "acceptedAnswer": {"@type": "Answer", "text": "تُحسب الفائدة البسيطة: الأصل × (1 + النسبة السنوية × عدد الأشهر ÷ 12). يُقسَّم الإجمالي بالتساوي على عدد الأشهر، ويُضبط القسط الأخير لتفادي فروق التقريب."}}, {"@type": "Question", "name": "ماذا يعني صافي رصيد العضو؟", "acceptedAnswer": {"@type": "Answer", "text": "هو إجمالي ودائعه مطروحاً منه المتبقي عليه من قروض (الأصل والفائدة). الموجب دائن للصندوق، والسالب مدين، والصفر متوازن."}}, {"@type": "Question", "name": "كيف أعرف الأقساط المتأخرة؟", "acceptedAnswer": {"@type": "Answer", "text": "يُقارن تاريخ استحقاق كل قسط غير مسدد بتاريخ اليوم، ويظهر وسم «متأخر» مع إجمالي عدد المتأخرات وقيمتها في التقرير المالي."}}, {"@type": "Question", "name": "كيف أنسخ بياناتي أو أستعيدها لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "زر «تنزيل JSON» يحفظ نسخة احتياطية كاملة كملف، وزر «استيراد JSON» يقرأها بعد تأكيدك. ويمكنك أيضاً تنزيل تقرير CSV أو نسخ بيانات JSON."}}]}]}</script>
+   <meta property="og:image" content="https://mdm1.org/images/apps/apps-pocket-microfinance-ledger-card.png">
+   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-pocket-microfinance-ledger-card.png">
+   <meta name="twitter:card" content="summary_large_image">
+@@ -58,90 +99,101 @@
+ <div id="particles"></div>
+ <nav class="navbar">
+   <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+-  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
++  <a href="https://mdm1.org/apps/" class="nav-back" data-i18n="navBack">كل التطبيقات</a>
+ </nav>
+ <header class="page-hero reveal">
+-  <div class="page-label">MDM1 · تطبيقات مجانية</div>
++  <div class="page-label" data-i18n="pageLabel">MDM1 · تطبيقات مجانية</div>
+   <h1 class="page-title">LoanLedger</h1>
+-<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">متصفح صناديق الإقراض والادخار الجماعي الصغير</p>
+-  <p class="page-sub">أداة محلية لإدارة صناديق الإقراض والادخار الجماعي: تسجيل الأعضاء والودائع والقروض، حساب الفوائد والأقساط وجدول السداد، أرصدة الأعضاء وتقارير مالية دون خادم.</p>
++<p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem" data-i18n="nameSub">متصفح صناديق الإقراض والادخار الجماعي الصغير</p>
++  <p class="page-sub" data-i18n="pageSub">أداة محلية لإدارة صناديق الإقراض والادخار الجماعي: تسجيل الأعضاء والودائع والقروض، حساب الفوائد والأقساط وجدول السداد، أرصدة الأعضاء وتقارير مالية دون خادم.</p>
+ </header>
+ <main class="page-content">
+ <div class="tool app"><div class="card"><div class="app" id="appRoot" dir="rtl">
+-<p class="app-intro">نعم، يمكنك إدارة صندوق الإقراض والادخار الجماعي الصغير بالكامل داخل متصفحك ودون الحاجة إلى أي خادم أو اتصال بالإنترنت. يوفّر لك هذا التطبيق أداة عملية لتسجيل الأعضاء، وإدخال الودائع والقروض، وحساب الفوائد البسيطة تلقائياً، وتوليد جدول أقساط السداد الشهري مع تواريخ الاستحقاق، ومتابعة السداد والتأخير، وعرض رصيد كل عضو وصافي مركزه داخل الصندوق، إضافة إلى تقرير مالي شامل لرصيد الصندوق النقدي. تُحفظ جميع البيانات محلياً في متصفحك ضمن مساحة التخزين المحلية، وتبقى ملكك وحدك، ويمكنك تصديرها كنسخة احتياطية في أي وقت، أو مسحها بالكامل متى شئت.</p>
++<p class="app-intro" data-i18n="intro">نعم، يمكنك إدارة صندوق الإقراض والادخار الجماعي الصغير بالكامل داخل متصفحك دون خادم أو اتصال بالإنترنت. سجّل الأعضاء والودائع والقروض، واحسب الفائدة البسيطة والأقساط الشهرية تلقائياً، وتابع السداد والتأخير، واطّلع على رصيد كل عضو وتقرير النقد في الصندوق. تُحفظ البيانات في التخزين المحلي لمتصفحك فقط، ويمكنك تنزيل نسخة JSON أو تقرير CSV أو استيراد نسخة محفوظة سابقاً. الأداة للتنظيم المحلي فقط ولا تقدّم خدمات مالية أو ترخيصاً تنظيمياً.</p>
++
++<div class="ledger-head">
++<span class="l-badge neutral" data-i18n="localOnly">محلي بالكامل · بلا خادم</span>
++<div class="lang-switch" role="group" aria-label="Language / اللغة">
++<button type="button" id="langAr" data-act="lang-ar" aria-pressed="true">العربية</button>
++<button type="button" id="langEn" data-act="lang-en" aria-pressed="false">English</button>
++</div>
++</div>
++
++<div class="kpis" id="kpiStrip"></div>
++<p class="hint" data-i18n="currencyNote">الأرقام بعملة تختارها أنت (مثلاً ريال أو دولار)، وتُحفظ دون رمز عملة.</p>
+ 
+ <div class="app-grid">
+ <section class="card app-card">
+-<h2>أعضاء الصندوق</h2>
+-<div class="row">
+-<label for="memberName">اسم العضو</label>
+-<input id="memberName" class="input" type="text" placeholder="مثال: أحمد علي">
+-<label for="memberPhone">رقم الهاتف (اختياري)</label>
+-<input id="memberPhone" class="input" type="tel" placeholder="مثال: 0500000000">
+-<button id="addMemberBtn" class="button">إضافة عضو</button>
++<h2 data-i18n="membersTitle">أعضاء الصندوق</h2>
++<div class="l-form">
++<div class="field"><label for="memberName" data-i18n="memberNameLabel">اسم العضو</label><input id="memberName" type="text" maxlength="80" autocomplete="off" data-i18n-ph="memberNamePh" placeholder="مثال: أحمد علي"></div>
++<div class="field"><label for="memberPhone" data-i18n="memberPhoneLabel">رقم الهاتف (اختياري)</label><input id="memberPhone" type="tel" inputmode="tel" maxlength="30" autocomplete="off" data-i18n-ph="memberPhonePh" placeholder="مثال: 0500000000"></div>
++<button class="l-btn" type="button" id="addMemberBtn" data-i18n="addMemberBtn">إضافة عضو</button>
+ </div>
+-<div id="memberMsg" class="app-msg"></div>
++<div id="memberMsg" class="app-msg" role="status" aria-live="polite"></div>
+ <div id="membersList" class="app-list"></div>
+ </section>
+ 
+ <section class="card app-card">
+-<h2>تسجيل وديعة ادخار</h2>
+-<div class="row">
+-<label for="depMember">العضو</label>
+-<select id="depMember" class="select"></select>
+-<label for="depAmount">مبلغ الوديعة</label>
+-<input id="depAmount" class="input" type="number" min="1" step="0.01" placeholder="0.00">
+-<label for="depDate">تاريخ الوديعة</label>
+-<input id="depDate" class="input" type="date">
+-<button id="addDepositBtn" class="button">تسجيل الوديعة</button>
++<h2 data-i18n="depositTitle">تسجيل وديعة ادخار</h2>
++<div class="l-form">
++<div class="field"><label for="depMember" data-i18n="memberLabel">العضو</label><select id="depMember" class="select"></select></div>
++<div class="field"><label for="depAmount" data-i18n="depAmountLabel">مبلغ الوديعة</label><input id="depAmount" type="number" min="0.01" max="1000000000000" step="0.01" inputmode="decimal" data-i18n-ph="amountPh" placeholder="0.00"></div>
++<div class="field"><label for="depDate" data-i18n="depDateLabel">تاريخ الوديعة</label><input id="depDate" type="date"></div>
++<button class="l-btn" type="button" id="addDepositBtn" data-i18n="addDepositBtn">تسجيل الوديعة</button>
+ </div>
+-<div id="depMsg" class="app-msg"></div>
++<div id="depMsg" class="app-msg" role="status" aria-live="polite"></div>
++<h3 style="margin-top:16px" data-i18n="depositLogTitle">سجل الودائع</h3>
++<div id="depositsList" class="app-list"></div>
+ </section>
+ </div>
+ 
+-<section class="card app-card">
+-<h2>تسجيل قرض جديد</h2>
+-<div class="row">
+-<label for="loanMember">العضو</label>
+-<select id="loanMember" class="select"></select>
+-<label for="loanAmount">مبلغ القرض (الأصل)</label>
+-<input id="loanAmount" class="input" type="number" min="1" step="0.01" placeholder="0.00">
+-<label for="loanRate">نسبة الفائدة السنوية %</label>
+-<input id="loanRate" class="input" type="number" min="0" step="0.1" value="0">
+-<label for="loanMonths">عدد أشهر السداد</label>
+-<input id="loanMonths" class="input" type="number" min="1" step="1" value="6">
+-<label for="loanDate">تاريخ صرف القرض</label>
+-<input id="loanDate" class="input" type="date">
+-<button id="addLoanBtn" class="button">إنشاء القرض وجدول السداد</button>
++<section class="card app-card" style="margin-top:14px">
++<h2 data-i18n="loanTitle">تسجيل قرض جديد</h2>
++<div class="l-form">
++<div class="field"><label for="loanMember" data-i18n="memberLabel">العضو</label><select id="loanMember" class="select"></select></div>
++<div class="field"><label for="loanAmount" data-i18n="loanAmountLabel">مبلغ القرض (الأصل)</label><input id="loanAmount" type="number" min="0.01" max="1000000000000" step="0.01" inputmode="decimal" data-i18n-ph="amountPh" placeholder="0.00"></div>
++<div class="field"><label for="loanRate" data-i18n="loanRateLabel">نسبة الفائدة السنوية %</label><input id="loanRate" type="number" min="0" max="1000" step="0.01" inputmode="decimal" value="0"></div>
++<div class="field"><label for="loanMonths" data-i18n="loanMonthsLabel">عدد أشهر السداد</label><input id="loanMonths" type="number" min="1" max="360" step="1" inputmode="numeric" value="6"></div>
++<div class="field"><label for="loanDate" data-i18n="loanDateLabel">تاريخ صرف القرض</label><input id="loanDate" type="date"></div>
++<button class="l-btn" type="button" id="addLoanBtn" data-i18n="addLoanBtn">إنشاء القرض وجدول السداد</button>
+ </div>
+-<div id="loanMsg" class="app-msg"></div>
++<p class="hint" data-i18n="formulaHint">الفائدة بسيطة: الأصل × (1 + النسبة السنوية × الأشهر ÷ 12). يُقسَّم الإجمالي على الأشهر ويُضبط القسط الأخير لتفادي فروق التقريب؛ استحقاق نهاية الشهر يُنقل إلى آخر يوم متاح في الشهر.</p>
++<div id="loanMsg" class="app-msg" role="status" aria-live="polite"></div>
+ </section>
+ 
+-<section class="card app-card">
+-<h2>القروض وجداول السداد</h2>
++<section class="card app-card" style="margin-top:14px">
++<h2 data-i18n="loansTitle">القروض وجداول السداد</h2>
+ <div id="loansList" class="app-list"></div>
+ </section>
+ 
+-<section class="card app-card">
+-<h2>أرصدة الأعضاء ومراكزهم</h2>
++<section class="card app-card" style="margin-top:14px">
++<h2 data-i18n="balancesTitle">أرصدة الأعضاء ومراكزهم</h2>
+ <div id="balancesTable" class="app-table-wrap"></div>
+ </section>
+ 
+-<section class="card app-card">
+-<h2>التقرير المالي للصندوق</h2>
+-<div class="row">
+-<button id="refreshReportBtn" class="button">تحديث التقرير</button>
+-<button id="exportBtn" class="button sec">تصدير نسخة احتياطية JSON</button>
+-<button id="resetBtn" class="button sec">مسح كل البيانات</button>
++<section class="card app-card" style="margin-top:14px">
++<h2 data-i18n="reportTitle">التقرير المالي للصندوق</h2>
++<p class="hint" data-i18n="reportHint">يُحسب النقد من الودائع + الأقساط المسددة − أصل القروض المصروفة. أما صافي العضو فيطرح المتبقي عليه (أصل + فائدة) من ودائعه، لذلك قد يختلف عن النقد.</p>
++<div class="l-actions">
++<button class="l-btn sec" type="button" id="refreshReportBtn" data-i18n="refreshBtn">تحديث التقرير</button>
++<button class="l-btn sec" type="button" id="printBtn" data-i18n="printBtn">طباعة التقرير</button>
++<button class="l-btn sec" type="button" id="exportJsonBtn" data-i18n="exportJsonBtn">تنزيل نسخة JSON</button>
++<button class="l-btn sec" type="button" id="exportCsvBtn" data-i18n="exportCsvBtn">تنزيل تقرير CSV</button>
++<button class="l-btn sec" type="button" id="copyBtn" data-i18n="copyBtn">نسخ JSON</button>
++<span class="l-file-wrap"><input id="importFile" class="l-file" type="file" accept=".json,application/json"><label for="importFile" class="l-btn sec" data-i18n="importBtn">استيراد JSON</label></span>
++<button class="l-btn danger" type="button" id="resetBtn" data-i18n="resetBtn">مسح كل البيانات</button>
+ </div>
+-<div id="toolMsg" class="app-msg"></div>
++<div id="toolMsg" class="app-msg" role="status" aria-live="polite"></div>
+ <div id="reportOut" class="out"></div>
+-<p class="app-meta">رصيد الصندوق النقدي الحالي</p>
+-<div id="bigFund" class="big">0.00</div>
+-<label for="exportArea">نسخة البيانات (JSON) — انسخها للاحتفاظ بنسخة</label>
+-<textarea id="exportArea" class="textarea" rows="4" placeholder="اضغط زر التصدير لتظهر بياناتك هنا"></textarea>
++<p class="app-meta" data-i18n="cashLabel">رصيد الصندوق النقدي الحالي</p>
++<div id="bigFund" class="big num">0.00</div>
++<div class="l-data">
++<label for="exportArea" data-i18n="exportAreaLabel">نسخة البيانات (JSON) — انسخها للاحتفاظ بنسخة</label>
++<textarea id="exportArea" class="textarea" rows="4" data-i18n-ph="exportAreaPh" placeholder="اضغط زر تنزيل JSON أو نسخ JSON لعرض بياناتك هنا"></textarea>
++</div>
+ </section>
+-</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يحتاج التطبيق إلى إنترنت أو تسجيل دخول؟</h3><p>لا، يعمل التطبيق بالكامل داخل متصفحك دون أي خادم أو حساب. تُحفظ كل البيانات في التخزين المحلي لمتصفحك، لذا تبقى على جهازك وحدك.</p><h3>كيف يُحتسب القسط الشهري والفوائد؟</h3><p>يُحسب إجمالي الواجب بفائدة بسيطة: الأصل مضروباً في (1 + النسبة السنوية × عدد الأشهر ÷ 12)، ثم يُقسَّم الإجمالي بالتساوي على عدد الأشهر، ويُضبط القسط الأخير لتفادي فروق التقريب.</p><h3>ماذا يعني صافي رصيد العضو؟</h3><p>هو الفرق بين إجمالي ودائعه والمتبقي عليه من قروض. إذا كان موجباً فهو دائن لدى الصندوق، وإذا كان سالباً فهو مدين، والصفر يعني مركزاً متوازناً.</p><h3>كيف أعرف الأقساط المتأخرة؟</h3><p>يُقارن التطبيق تاريخ استحقاق كل قسط غير مسدد بتاريخ اليوم، ويظهر وسم &quot;متأخر&quot; على القسط، مع إجمالي عدد المتأخرات وقيمتها ضمن التقرير المالي.</p><h3>هل يمكنني نقل بياناتي أو استعادتها لاحقاً؟</h3><p>نعم، زر التصدير يولّد نسخة JSON كاملة من بياناتك يمكنك نسخها والاحتفاظ بها، ويُمسح كل شيء فقط عند استخدام زر مسح البيانات بعد تأكيدك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
++</div></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)" data-i18n="faqTitle">أسئلة شائعة</h2><h3 class="faq-q" data-i18n="faqQ1">هل يحتاج التطبيق إلى إنترنت أو تسجيل دخول؟</h3><p data-i18n="faqA1">لا، يعمل التطبيق بالكامل داخل متصفحك دون خادم أو حساب. تُحفظ كل البيانات في التخزين المحلي لمتصفحك، لذا تبقى على جهازك وحدك.</p><h3 class="faq-q" data-i18n="faqQ2">كيف يُحتسب القسط الشهري والفوائد؟</h3><p data-i18n="faqA2">تُحسب الفائدة البسيطة: الأصل × (1 + النسبة السنوية × عدد الأشهر ÷ 12). يُقسَّم الإجمالي بالتساوي على عدد الأشهر، ويُضبط القسط الأخير لتفادي فروق التقريب.</p><h3 class="faq-q" data-i18n="faqQ3">ماذا يعني صافي رصيد العضو؟</h3><p data-i18n="faqA3">هو إجمالي ودائعه مطروحاً منه المتبقي عليه من قروض (الأصل والفائدة). الموجب دائن للصندوق، والسالب مدين، والصفر متوازن.</p><h3 class="faq-q" data-i18n="faqQ4">كيف أعرف الأقساط المتأخرة؟</h3><p data-i18n="faqA4">يُقارن تاريخ استحقاق كل قسط غير مسدد بتاريخ اليوم، ويظهر وسم «متأخر» مع إجمالي عدد المتأخرات وقيمتها في التقرير المالي.</p><h3 class="faq-q" data-i18n="faqQ5">كيف أنسخ بياناتي أو أستعيدها لاحقاً؟</h3><p data-i18n="faqA5">زر «تنزيل JSON» يحفظ نسخة احتياطية كاملة كملف، وزر «استيراد JSON» يقرأها بعد تأكيدك. ويمكنك أيضاً تنزيل تقرير CSV أو نسخ بيانات JSON.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+ </main>
+ <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="solo-fitness-journal.html" style="color:var(--gold-bright);font-weight:700">تطبيق لياقة وتدريب شخصي بدون خادم: تمارين وتغذية وتقدّم</a><span style="opacity:.75"> — أنشئ روتين تمرين مرن مع قواعد تقدم تلقائي للأوزان، وسجّل وزنك وقياساتك وصورك، واحسب سعراتك من قاعدة أطعمة…</span></li><li style="margin:.5rem 0"><a href="usage-invoice-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة العدّادات والتسعير مع فواتير محلية</a><span style="opacity:.75"> — تطبيق ويب RTL لحساب واستخدام العدّادات مثل التقارير والعملاء واستدعاءات API، إنشاء خطط أسعار، توليد فواتير…</span></li><li style="margin:.5rem 0"><a href="coop-bike-dispatch.html" style="color:var(--gold-bright);font-weight:700">تطبيق إدارة طلبات توصيل الدراجات للتعاونيات</a><span style="opacity:.75"> — تطبيق محلي لإدارة طلبات توصيل الطعام بالدراجات: أضف الطلبات، أسندها للسائقين تلقائيًا أو يدويًا، حسّن…</span></li><li style="margin:.5rem 0"><a href="dialog-atlas.html" style="color:var(--gold-bright);font-weight:700">تنظيم محادثاتك المستوردة وتصديرها بسهولة دون خادم</a><span style="opacity:.75"> — استورد محادثاتك من ملفات JSON، رتبها في مجلدات وبطاقات، ابحث داخل النص، وصدرها إلى Markdown أو PDF أو نسخة…</span></li><li style="margin:.5rem 0"><a href="fit-log.html" style="color:var(--gold-bright);font-weight:700">تطبيق لياقة بدنية دون إنترنت</a><span style="opacity:.75"> — تابع خطط التمارين، وسجلات المجموعات والأوزان، ووزن الجسم، والسعرات والمغذيات اليومية محلياً في المتصفح. دون…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+ <footer class="page-footer">✦ MDM1 · 2026-10-14 ✦</footer>
+@@ -150,39 +202,436 @@
+ (function(){
+ "use strict";
+ var KEY="mdsandouq_v1";
++var LANG="ar";
+ var state={members:[],deposits:[],loans:[]};
++var T={
++ar:{
++title:"تطبيق إدارة صناديق الإقراض والادخار الجماعي دون خادم | MDM1",
++metaDesc:"أداة محلية لإدارة صناديق الإقراض والادخار الجماعي: تسجيل الأعضاء والودائع والقروض، حساب الفوائد والأقساط وجدول السداد، أرصدة الأعضاء وتقارير مالية دون خادم.",
++ogTitle:"تطبيق إدارة صناديق الإقراض والادخار الجماعي دون خادم",
++navBack:"كل التطبيقات",pageLabel:"MDM1 · تطبيقات مجانية",
++nameSub:"متصفح صناديق الإقراض والادخار الجماعي الصغير",
++pageSub:"أداة محلية لإدارة صناديق الإقراض والادخار الجماعي: تسجيل الأعضاء والودائع والقروض، حساب الفوائد والأقساط وجدول السداد، أرصدة الأعضاء وتقارير مالية دون خادم.",
++intro:"نعم، يمكنك إدارة صندوق الإقراض والادخار الجماعي الصغير بالكامل داخل متصفحك دون خادم أو اتصال بالإنترنت. سجّل الأعضاء والودائع والقروض، واحسب الفائدة البسيطة والأقساط الشهرية تلقائياً، وتابع السداد والتأخير، واطّلع على رصيد كل عضو وتقرير النقد في الصندوق. تُحفظ البيانات في التخزين المحلي لمتصفحك فقط، ويمكنك تنزيل نسخة JSON أو تقرير CSV أو استيراد نسخة محفوظة سابقاً. الأداة للتنظيم المحلي فقط ولا تقدّم خدمات مالية أو ترخيصاً تنظيمياً.",
++localOnly:"محلي بالكامل · بلا خادم",
++currencyNote:"الأرقام بعملة تختارها أنت (مثلاً ريال أو دولار)، وتُحفظ دون رمز عملة.",
++kpiMembers:"الأعضاء",kpiDeposits:"إجمالي الودائع",kpiOutstanding:"المتبقي على الأعضاء",kpiCash:"نقد الصندوق",
++membersTitle:"أعضاء الصندوق",memberNameLabel:"اسم العضو",memberNamePh:"مثال: أحمد علي",memberPhoneLabel:"رقم الهاتف (اختياري)",memberPhonePh:"مثال: 0500000000",addMemberBtn:"إضافة عضو",
++depositTitle:"تسجيل وديعة ادخار",memberLabel:"العضو",selectMember:"— اختر عضواً —",depAmountLabel:"مبلغ الوديعة",amountPh:"0.00",depDateLabel:"تاريخ الوديعة",addDepositBtn:"تسجيل الوديعة",
++depositLogTitle:"سجل الودائع",depositEmpty:"لا توجد ودائع مسجلة بعد.",depositRow:"وديعة بتاريخ {d}",delDepositBtn:"حذف الوديعة",depositLimit:"تُعرض أحدث 50 وديعة من أصل {n}.",
++loanTitle:"تسجيل قرض جديد",loanAmountLabel:"مبلغ القرض (الأصل)",loanRateLabel:"نسبة الفائدة السنوية %",loanMonthsLabel:"عدد أشهر السداد",loanDateLabel:"تاريخ صرف القرض",addLoanBtn:"إنشاء القرض وجدول السداد",
++formulaHint:"الفائدة بسيطة: الأصل × (1 + النسبة السنوية × الأشهر ÷ 12). يُقسَّم الإجمالي على الأشهر ويُضبط القسط الأخير لتفادي فروق التقريب؛ استحقاق نهاية الشهر يُنقل إلى آخر يوم متاح في الشهر.",
++loansTitle:"القروض وجداول السداد",loansEmpty:"لا توجد قروض مسجلة بعد. أنشئ قرضاً من النموذج أعلاه لعرض جدول السداد.",
++loanHeading:"قرض لـ {n}",principalLabel:"الأصل",rateLabel:"الفائدة السنوية",monthsLabel:"المدة",monthsUnit:"شهر",totalDueLabel:"إجمالي الواجب",repaidLabel:"المسدد",remainingLabel:"المتبقي",disbursedLabel:"تاريخ الصرف",overdueLabel:"متأخرات",completedLabel:"مكتمل السداد",
++installmentLabel:"القسط {n}",dueLabel:"الاستحقاق",paidLabel:"مسدد",overdueBadge:"متأخر",payBtn:"تسجيل السداد",delLoanBtn:"حذف القرض",
++balancesTitle:"أرصدة الأعضاء ومراكزهم",balancesEmpty:"أضف أعضاء لعرض الأرصدة.",
++colMember:"العضو",colDeposits:"إجمالي الودائع",colLoanTotal:"إجمالي الواجب",colRepaid:"المسدد",colOutstanding:"المتبقي عليه",colNet:"صافي الرصيد",colStatus:"الحالة",
++stCreditor:"دائن",stDebtor:"مدين",stBalanced:"متوازن",netBalanceLabel:"صافي الرصيد",phoneLabel:"الهاتف",delMemberBtn:"حذف العضو",memberEmpty:"لا يوجد أعضاء بعد. أدخل اسم العضو واضغط زر إضافة عضو.",
++reportTitle:"التقرير المالي للصندوق",reportHint:"يُحسب النقد من الودائع + الأقساط المسددة − أصل القروض المصروفة. أما صافي العضو فيطرح المتبقي عليه (أصل + فائدة) من ودائعه، لذلك قد يختلف عن النقد.",
++refreshBtn:"تحديث التقرير",printBtn:"طباعة التقرير",exportJsonBtn:"تنزيل نسخة JSON",exportCsvBtn:"تنزيل تقرير CSV",copyBtn:"نسخ JSON",importBtn:"استيراد JSON",resetBtn:"مسح كل البيانات",
++cashLabel:"رصيد الصندوق النقدي الحالي",exportAreaLabel:"نسخة البيانات (JSON) — انسخها للاحتفاظ بنسخة",exportAreaPh:"اضغط زر تنزيل JSON أو نسخ JSON لعرض بياناتك هنا",
++repMembers:"عدد الأعضاء",repDeposits:"إجمالي الودائع",repPrincipal:"إجمالي أصل القروض",repInterest:"إجمالي الفوائد المتوقعة",repTotalDue:"إجمالي الواجب سداده",repPaid:"إجمالي المسدد",repRemaining:"إجمالي المتبقي",repOverdueCount:"عدد الأقساط المتأخرة",repOverdueValue:"قيمة المتأخرات",
++faqTitle:"أسئلة شائعة",
++faqQ1:"هل يحتاج التطبيق إلى إنترنت أو تسجيل دخول؟",faqA1:"لا، يعمل التطبيق بالكامل داخل متصفحك دون خادم أو حساب. تُحفظ كل البيانات في التخزين المحلي لمتصفحك، لذا تبقى على جهازك وحدك.",
++faqQ2:"كيف يُحتسب القسط الشهري والفوائد؟",faqA2:"تُحسب الفائدة البسيطة: الأصل × (1 + النسبة السنوية × عدد الأشهر ÷ 12). يُقسَّم الإجمالي بالتساوي على عدد الأشهر، ويُضبط القسط الأخير لتفادي فروق التقريب.",
++faqQ3:"ماذا يعني صافي رصيد العضو؟",faqA3:"هو إجمالي ودائعه مطروحاً منه المتبقي عليه من قروض (الأصل والفائدة). الموجب دائن للصندوق، والسالب مدين، والصفر متوازن.",
++faqQ4:"كيف أعرف الأقساط المتأخرة؟",faqA4:"يُقارن تاريخ استحقاق كل قسط غير مسدد بتاريخ اليوم، ويظهر وسم «متأخر» مع إجمالي عدد المتأخرات وقيمتها في التقرير المالي.",
++faqQ5:"كيف أنسخ بياناتي أو أستعيدها لاحقاً؟",faqA5:"زر «تنزيل JSON» يحفظ نسخة احتياطية كاملة كملف، وزر «استيراد JSON» يقرأها بعد تأكيدك. ويمكنك أيضاً تنزيل تقرير CSV أو نسخ بيانات JSON.",
++errName:"يرجى إدخال اسم العضو.",errNameLong:"الاسم طويل جداً (الحد الأقصى 80 حرفاً).",errDup:"هذا الاسم مسجل مسبقاً.",errSelectMember:"يرجى اختيار عضو أولاً.",errAmount:"يرجى إدخال مبلغ أكبر من صفر (بحد أقصى منزلتان عشريتان).",errAmountSmall:"المبلغ صغير جداً لهذا العدد من الأشهر؛ يجب ألا يقل القسط عن 0.01.",errRate:"نسبة الفائدة يجب أن تكون بين 0 و1000.",errMonths:"عدد الأشهر يجب أن يكون عدداً صحيحاً بين 1 و360.",errDate:"يرجى إدخال تاريخ صالح.",
++okMemberAdded:"تمت إضافة العضو: {n}",okMemberDeleted:"تم حذف العضو.",errMemberHasTx:"لا يمكن حذف عضو لديه ودائع أو قروض. احذف معاملاته أولاً.",
++okDeposit:"تم تسجيل وديعة بمبلغ {v}.",okDepositDeleted:"تم حذف الوديعة.",errDepositNotFound:"تعذّر العثور على الوديعة.",confirmDepositDelete:"هل تريد حذف هذه الوديعة؟",
++okLoan:"تم إنشاء القرض. القسط الشهري نحو {v} والإجمالي {t}.",okLoanDeleted:"تم حذف القرض وكل أقساطه.",confirmLoanDelete:"سيُحذف القرض وجميع أقساطه وسجل سداده. هل أنت متأكد؟",
++okPaid:"تم تسجيل سداد القسط {n}.",okRefresh:"تم تحديث التقرير والأرصدة.",
++okExport:"تم تجهيز نسخة JSON. يمكنك نسخ النص أدناه أو فتح الملف الذي نُزّل.",okCopy:"تم نسخ بيانات JSON.",errCopy:"تعذّر النسخ التلقائي؛ انسخ النص من الحقل أدناه.",okCsv:"تم تنزيل تقرير CSV.",errDownload:"تعذّر تنزيل الملف؛ استخدم النسخ أو حقل JSON بدلاً من ذلك.",
++confirmImport:"سيستبدل الاستيراد بياناتك الحالية بـ {m} عضو و{d} وديعة و{l} قرض. هل أنت متأكد؟",okImport:"تم استيراد {m} عضو و{d} وديعة و{l} قرض.",errImport:"ملف غير صالح أو كبير جداً (الحد 5 ميغابايت).",errInvalidJson:"تعذّر قراءة ملف JSON؛ تحقق من صيغته.",
++confirmReset:"سيتم مسح جميع الأعضاء والودائع والقروض نهائياً. هل أنت متأكد؟",okReset:"تم مسح جميع البيانات.",
++saveErr:"تعذّر الحفظ في التخزين المحلي؛ قد يكون ممتلئاً أو معطلاً. صدّر نسخة JSON قبل إغلاق الصفحة.",loadErr:"تعذّرت قراءة البيانات المحفوظة؛ بدأت بسجل فارغ.",loadCleaned:"تجاهل التطبيق {n} سجلاً غير صالح عند القراءة.",
++csvSummary:"الملخص",csvMetric:"البند",csvValue:"القيمة",csvBalances:"أرصدة الأعضاء",csvSchedule:"جدول الأقساط",csvLoanDate:"تاريخ الصرف",csvAmount:"المبلغ",csvPaid:"مسدد",csvPaidDate:"تاريخ السداد",csvOverdue:"متأخر"
++},
++en:{
++title:"Local Microfinance & Savings Circle Ledger | MDM1",
++metaDesc:"A browser-only tool for small lending and savings groups: record members, deposits and loans, calculate simple interest and installment schedules, and review member balances and fund reports without a server.",
++ogTitle:"Local Microfinance & Savings Circle Ledger",
++navBack:"All apps",pageLabel:"MDM1 · Free local apps",
++nameSub:"Offline ledger for small lending and savings circles",
++pageSub:"A browser-only tool for small lending and savings groups: record members, deposits and loans, calculate simple interest and installment schedules, and review member balances and fund reports without a server.",
++intro:"Yes — you can run a small lending and savings circle entirely inside your browser, with no server or internet connection. Record members, deposits and loans; simple interest and monthly installments are calculated for you; track repayments and overdue items; and review each member's position and the fund's cash report. Data is saved only in this browser's local storage. You can download a JSON backup or CSV report and import a previously saved backup. This tool is for local record-keeping only and is not a regulated financial service.",
++localOnly:"100% local · no server",
++currencyNote:"Amounts use whichever currency your group chooses (for example SAR or USD); no currency symbol is stored.",
++kpiMembers:"Members",kpiDeposits:"Total deposits",kpiOutstanding:"Outstanding loans",kpiCash:"Fund cash",
++membersTitle:"Fund members",memberNameLabel:"Member name",memberNamePh:"e.g. Ahmad Ali",memberPhoneLabel:"Phone (optional)",memberPhonePh:"e.g. 0500000000",addMemberBtn:"Add member",
++depositTitle:"Record a savings deposit",memberLabel:"Member",selectMember:"— Select a member —",depAmountLabel:"Deposit amount",amountPh:"0.00",depDateLabel:"Deposit date",addDepositBtn:"Record deposit",
++depositLogTitle:"Deposit log",depositEmpty:"No deposits recorded yet.",depositRow:"Deposit on {d}",delDepositBtn:"Delete deposit",depositLimit:"Showing the latest 50 of {n} deposits.",
++loanTitle:"Record a new loan",loanAmountLabel:"Loan principal",loanRateLabel:"Annual interest rate %",loanMonthsLabel:"Term (months)",loanDateLabel:"Disbursement date",addLoanBtn:"Create loan & schedule",
++formulaHint:"Simple interest: principal × (1 + annual rate × months ÷ 12). The total is split evenly across months and the last installment absorbs rounding; month-end due dates move to the last available day of the month.",
++loansTitle:"Loans & repayment schedules",loansEmpty:"No loans recorded yet. Create one above to see its repayment schedule.",
++loanHeading:"Loan for {n}",principalLabel:"Principal",rateLabel:"Annual rate",monthsLabel:"Term",monthsUnit:"months",totalDueLabel:"Total due",repaidLabel:"Repaid",remainingLabel:"Remaining",disbursedLabel:"Disbursed",overdueLabel:"Overdue",completedLabel:"Paid in full",
++installmentLabel:"Installment {n}",dueLabel:"Due",paidLabel:"Paid",overdueBadge:"Overdue",payBtn:"Mark paid",delLoanBtn:"Delete loan",
++balancesTitle:"Member balances & positions",balancesEmpty:"Add members to see balances.",
++colMember:"Member",colDeposits:"Total deposits",colLoanTotal:"Total due",colRepaid:"Repaid",colOutstanding:"Outstanding",colNet:"Net balance",colStatus:"Status",
++stCreditor:"Creditor",stDebtor:"Debtor",stBalanced:"Balanced",netBalanceLabel:"Net balance",phoneLabel:"Phone",delMemberBtn:"Delete member",memberEmpty:"No members yet. Enter a name and click Add member.",
++reportTitle:"Fund financial report",reportHint:"Fund cash = deposits + installments repaid − principal disbursed. A member's net balance subtracts their remaining loan balance (principal + interest) from deposits, so it may differ from fund cash.",
++refreshBtn:"Refresh report",printBtn:"Print report",exportJsonBtn:"Download JSON",exportCsvBtn:"Download CSV report",copyBtn:"Copy JSON",importBtn:"Import JSON",resetBtn:"Clear all data",
++cashLabel:"Current fund cash balance",exportAreaLabel:"Data copy (JSON) — copy it to keep a backup",exportAreaPh:"Click Download JSON or Copy JSON to show your data here",
++repMembers:"Members",repDeposits:"Total deposits",repPrincipal:"Total loan principal",repInterest:"Expected interest total",repTotalDue:"Total repayable",repPaid:"Total repaid",repRemaining:"Total remaining",repOverdueCount:"Overdue installments",repOverdueValue:"Overdue amount",
++faqTitle:"Frequently asked questions",
++faqQ1:"Does this app need internet or a login?",faqA1:"No. It runs entirely inside your browser with no server or account. All data is stored in your browser's local storage, so it stays on your device.",
++faqQ2:"How are the monthly installment and interest calculated?",faqA2:"Simple interest: principal × (1 + annual rate × months ÷ 12). The total is split evenly across months and the last installment absorbs rounding.",
++faqQ3:"What does a member's net balance mean?",faqA3:"It is total deposits minus the remaining loan balance (principal + interest). Positive means the member is a creditor of the fund, negative a debtor, and zero balanced.",
++faqQ4:"How do I see overdue installments?",faqA4:"Each unpaid installment's due date is compared with today's date, and an «Overdue» tag appears along with the count and total in the financial report.",
++faqQ5:"How can I back up or restore my data?",faqA5:"«Download JSON» saves a complete backup file, and «Import JSON» restores it after your confirmation. You can also download a CSV report or copy the JSON text.",
++errName:"Please enter a member name.",errNameLong:"Name is too long (maximum 80 characters).",errDup:"This name is already registered.",errSelectMember:"Please select a member first.",errAmount:"Enter an amount greater than zero (at most 2 decimal places).",errAmountSmall:"Amount is too small for this term; each installment must be at least 0.01.",errRate:"Enter an annual rate between 0 and 1000.",errMonths:"Enter a whole number of months between 1 and 360.",errDate:"Please enter a valid date.",
++okMemberAdded:"Member added: {n}",okMemberDeleted:"Member deleted.",errMemberHasTx:"Cannot delete a member who has deposits or loans. Delete their records first.",
++okDeposit:"Deposit of {v} recorded.",okDepositDeleted:"Deposit deleted.",errDepositNotFound:"Deposit not found.",confirmDepositDelete:"Delete this deposit?",
++okLoan:"Loan created. Monthly installment about {v}, total {t}.",okLoanDeleted:"Loan and its installments deleted.",confirmLoanDelete:"This deletes the loan, its schedule and payment history. Are you sure?",
++okPaid:"Installment {n} marked as paid.",okRefresh:"Report and balances refreshed.",
++okExport:"JSON backup ready. You can copy the text below or use the downloaded file.",okCopy:"JSON copied to clipboard.",errCopy:"Automatic copy failed; copy the text from the box below.",okCsv:"CSV report downloaded.",errDownload:"Download failed; use Copy JSON or the text box instead.",
++confirmImport:"Importing replaces your current data with {m} members, {d} deposits and {l} loans. Continue?",okImport:"Imported {m} members, {d} deposits and {l} loans.",errImport:"Invalid file or file too large (limit 5 MB).",errInvalidJson:"Could not read the JSON file; check its format.",
++confirmReset:"This permanently deletes all members, deposits and loans. Are you sure?",okReset:"All data cleared.",
++saveErr:"Could not save to local storage; it may be full or disabled. Export a JSON backup before closing this page.",loadErr:"Could not read saved data; started with an empty ledger.",loadCleaned:"Skipped {n} invalid record(s) while reading saved data.",
++csvSummary:"Summary",csvMetric:"Metric",csvValue:"Value",csvBalances:"Member balances",csvSchedule:"Installment schedule",csvLoanDate:"Disbursed",csvAmount:"Amount",csvPaid:"Paid",csvPaidDate:"Paid date",csvOverdue:"Overdue"
++}
++};
++function t(k){return (T[LANG]&&T[LANG][k])||T.ar[k]||k;}
++function tf(k,v){var s=t(k);Object.keys(v||{}).forEach(function(a){s=s.replace("{"+a+"}",String(v[a]));});return s;}
+ function $(id){return document.getElementById(id);}
+-function uid(p){return p+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,6);}
++function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
+ function num(v){v=Number(v);return isFinite(v)?Math.round(v*100)/100:0;}
+ function fmt(v){return num(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+-function esc(s){return String(s).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c];});}
++function plain(v){return num(v).toFixed(2);}
+ function todayISO(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+-function addMonths(iso,m){var p=iso.split("-");var d=new Date(Date.UTC(+p[0],(+p[1]-1)+m,+p[2]));return d.toISOString().slice(0,10);}
+-function load(){try{var r=localStorage.getItem(KEY);if(r){var d=JSON.parse(r);if(d&&d.members&&d.deposits&&d.loans){state={members:d.members,deposits:d.deposits,loans:d.loans};}}}catch(e){}}
+-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
++function isISO(s){if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return false;var p=s.split("-").map(Number);var d=new Date(Date.UTC(p[0],p[1]-1,p[2]));return d.getUTCFullYear()===p[0]&&d.getUTCMonth()===p[1]-1&&d.getUTCDate()===p[2];}
++function addMonths(iso,m){var p=iso.split("-").map(Number);var y=p[0],mo=p[1]-1+m;var last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();return new Date(Date.UTC(y,mo,Math.min(p[2],last))).toISOString().slice(0,10);}
++function uid(p){return p+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);}
++function cleanId(v){return typeof v==="string"?v.trim().slice(0,64):"";}
++function cleanStr(v,max){return typeof v==="string"?v.trim().slice(0,max):"";}
++function cleanMoney(v,zero){if(typeof v!=="number"||!isFinite(v))return null;var n=Math.round(v*100)/100;return n<=1e12&&(zero?n>=0:n>0)?n:null;}
++function cleanRate(v){if(typeof v!=="number"||!isFinite(v))return null;var n=Math.round(v*100)/100;return n>=0&&n<=1000?n:null;}
++function cleanInt(v,max){return typeof v==="number"&&isFinite(v)&&v>=1&&v<=max&&Math.floor(v)===v?v:null;}
++function parseDecimal(raw,max,zero){var s=String(raw==null?"":raw).trim();if(!/^\d+(\.\d{1,2})?$/.test(s))return null;var v=Number(s);return isFinite(v)&&v<=max&&(zero?v>=0:v>0)?Math.round(v*100)/100:null;}
++function parseMonths(raw){var s=String(raw==null?"":raw).trim();if(!/^\d+$/.test(s))return null;var v=Number(s);return v>=1&&v<=360?v:null;}
++function makeSchedule(principal,rate,months,date){var total=num(principal*(1+rate/100*months/12));var base=Math.floor((total/months)*100)/100;var out=[];for(var k=0;k<months;k++){out.push({no:k+1,due:addMonths(date,k+1),amount:(k===months-1)?num(total-base*(months-1)):base,paid:false,paidDate:null});}return out;}
++function cleanData(d){
++if(!d||typeof d!=="object"||!Array.isArray(d.members)||!Array.isArray(d.deposits)||!Array.isArray(d.loans))return null;
++var out={members:[],deposits:[],loans:[]},mids=Object.create(null),depIds=Object.create(null),loanIds=Object.create(null);
++d.members.forEach(function(m){
++if(!m||typeof m!=="object")return;
++var id=cleanId(m.id),name=cleanStr(m.name,80);
++if(!id||mids[id]||!name||/[<>"']/.test(id))return;
++mids[id]=true;
++out.members.push({id:id,name:name,phone:cleanStr(m.phone,30),createdAt:isISO(m.createdAt)?m.createdAt:todayISO()});
++});
++d.deposits.forEach(function(x){
++if(!x||typeof x!=="object")return;
++var id=cleanId(x.id),mid=cleanId(x.memberId),amt=cleanMoney(x.amount,false);
++if(!id||depIds[id]||/<>"'/.test(id)||!mids[mid]||amt===null||!isISO(x.date))return;
++depIds[id]=true;
++out.deposits.push({id:id,memberId:mid,amount:amt,date:x.date});
++});
++d.loans.forEach(function(l){
++if(!l||typeof l!=="object")return;
++var id=cleanId(l.id),mid=cleanId(l.memberId),p=cleanMoney(l.principal,false),r=cleanRate(l.rate),mo=cleanInt(l.months,360);
++if(!id||loanIds[id]||/<>"'/.test(id)||!mids[mid]||p===null||r===null||!mo||!isISO(l.date))return;
++loanIds[id]=true;
++var inst=[];
++if(Array.isArray(l.installments)){
++l.installments.forEach(function(x){
++if(!x||typeof x!=="object")return;
++var no=cleanInt(x.no,mo),amt=cleanMoney(x.amount,true);
++if(!no||amt===null||!isISO(x.due)||inst.some(function(y){return y.no===no;}))return;
++inst.push({no:no,due:x.due,amount:amt,paid:!!x.paid,paidDate:(x.paidDate==null||x.paidDate==="")?null:(isISO(x.paidDate)?x.paidDate:null)});
++});
++inst.sort(function(a,b){return a.no-b.no;});
++}
++if(!inst.length)inst=makeSchedule(p,r,mo,l.date);
++out.loans.push({id:id,memberId:mid,principal:p,rate:r,months:mo,date:l.date,installments:inst});
++});
++return out;
++}
++function rowCount(d){return (d.members?d.members.length:0)+(d.deposits?d.deposits.length:0)+(d.loans?d.loans.length:0);}
++function cloneState(){return JSON.parse(JSON.stringify(state));}
++function commit(next){try{localStorage.setItem(KEY,JSON.stringify(next));state=next;return true;}catch(e){msg("toolMsg",t("saveErr"),"err");return false;}}
++function load(){
++try{
++var r=localStorage.getItem(KEY);
++if(!r)return;
++var d=JSON.parse(r),c=cleanData(d);
++if(!c){msg("toolMsg",t("loadErr"),"err");return;}
++var lost=rowCount(d)-rowCount(c);
++state=c;
++if(lost>0)msg("toolMsg",tf("loadCleaned",{n:lost}),"err");
++}catch(e){msg("toolMsg",t("loadErr"),"err");}
++}
+ function msg(id,text,type){var el=$(id);if(!el)return;el.textContent=text||"";el.className="app-msg"+(type?" "+type:"");}
+-function memberName(id){for(var i=0;i<state.members.length;i++){if(state.members[i].id===id)return state.members[i].name;}return "غير معروف";}
++function memberName(id){for(var i=0;i<state.members.length;i++){if(state.members[i].id===id)return state.members[i].name;}return LANG==="ar"?"غير معروف":"Unknown";}
+ function totalDue(l){return num(l.principal*(1+l.rate/100*l.months/12));}
+-function repaid(l){var s=0;for(var i=0;i<l.installments.length;i++){if(l.installments[i].paid)s+=l.installments[i].amount;}return num(s);}
++function repaid(l){var s=0;l.installments.forEach(function(x){if(x.paid)s+=num(x.amount);});return num(s);}
+ function outstanding(l){return num(totalDue(l)-repaid(l));}
+-function overdueAmount(l){var t=todayISO(),s=0;for(var i=0;i<l.installments.length;i++){var x=l.installments[i];if(!x.paid&&x.due<t)s+=x.amount;}return num(s);}
+-function memberStats(mid){var dep=0,tot=0,paid=0;state.deposits.forEach(function(d){if(d.memberId===mid)dep+=num(d.amount);});state.loans.forEach(function(l){if(l.memberId===mid){tot+=totalDue(l);paid+=repaid(l);}});dep=num(dep);tot=num(tot);paid=num(paid);var out=num(tot-paid);return {dep:dep,tot:tot,paid:paid,out:out,net:num(dep-out)};}
+-function fillSelects(){["depMember","loanMember"].forEach(function(sid){var sel=$(sid);var cur=sel.value;var h='<option value="">— اختر عضواً —</option>';state.members.forEach(function(m){h+='<option value="'+m.id+'">'+esc(m.name)+'</option>';});sel.innerHTML=h;sel.value=cur;if(!sel.value)sel.value="";});}
+-function renderMembers(){var box=$("membersList");if(!state.members.length){box.innerHTML='<div class="app-empty">لا يوجد أعضاء بعد. أدخل اسم العضو واضغط زر إضافة عضو.</div>';}else{var h="";state.members.forEach(function(m){var s=memberStats(m.id);h+='<div class="app-item"><div class="app-meta"><strong>'+esc(m.name)+'</strong>'+(m.phone?'<span>الهاتف: '+esc(m.phone)+'</span>':'')+'<span>صافي الرصيد: '+fmt(s.net)+'</span></div><div class="app-actions"><button class="button sec" id="delM_'+m.id+'">حذف العضو</button></div></div>';});box.innerHTML=h;state.members.forEach(function(m){$("delM_"+m.id).addEventListener("click",function(){removeMember(m.id);});});}fillSelects();}
+-function renderLoans(){var box=$("loansList");if(!state.loans.length){box.innerHTML='<div class="app-empty">لا توجد قروض مسجلة بعد. أنشئ قرضاً من النموذج أعلاه لعرض جدول السداد.</div>';return;}var h="";state.loans.forEach(function(l){var tot=totalDue(l),rem=outstanding(l),rep=repaid(l),ov=overdueAmount(l);h+='<div class="app-item"><h3>قرض '+esc(memberName(l.memberId))+'</h3><div class="app-meta"><span>الأصل: '+fmt(l.principal)+'</span><span>الفائدة السنوية: '+l.rate+'%</span><span>المدة: '+l.months+' شهر</span><span>إجمالي الواجب: '+fmt(tot)+'</span><span>المسدد: '+fmt(rep)+'</span><span>المتبقي: '+fmt(rem)+'</span><span>تاريخ الصرف: '+l.date+'</span>';if(ov>0)h+='<span class="badge">متأخرات: '+fmt(ov)+'</span>';else if(rem<=0)h+='<span class="badge">مكتمل السداد</span>';h+='</div><div class="divider"></div>';l.installments.forEach(function(i){var late=!i.paid&&i.due<todayISO();h+='<div class="app-inst"><span>القسط '+i.no+' — استحقاق '+i.due+' — '+fmt(i.amount)+'</span>';if(i.paid)h+='<span class="badge">مسدد '+(i.paidDate||"")+'</span>';else if(late)h+='<span><span class="badge">متأخر</span> <button class="button sec" id="pay_'+l.id+'_'+i.no+'">تسجيل السداد</button></span>';else h+='<button class="button sec" id="pay_'+l.id+'_'+i.no+'">تسجيل السداد</button>';h+='</div>';});h+='<div class="app-actions"><button class="button sec" id="delLoan_'+l.id+'">حذف القرض</button></div></div>';});box.innerHTML=h;state.loans.forEach(function(l){$("delLoan_"+l.id).addEventListener("click",function(){removeLoan(l.id);});l.installments.forEach(function(i){var b=$("pay_"+l.id+"_"+i.no);if(b)b.addEventListener("click",function(){payInstallment(l.id,i.no);});});});}
+-function renderBalances(){var box=$("balancesTable");if(!state.members.length){box.innerHTML='<div class="app-empty">أضف أعضاء لعرض الأرصدة.</div>';return;}var h='<table><thead><tr><th>العضو</th><th>إجمالي الودائع</th><th>إجمالي القروض</th><th>المسدد</th><th>المتبقي عليه</th><th>صافي الرصيد</th><th>الحالة</th></tr></thead><tbody>';state.members.forEach(function(m){var s=memberStats(m.id);var st=s.net>0?'<span class="badge">دائن</span>':(s.net<0?'<span class="badge">مدين</span>':'<span class="badge">متوازن</span>');h+='<tr><td>'+esc(m.name)+'</td><td>'+fmt(s.dep)+'</td><td>'+fmt(s.tot)+'</td><td>'+fmt(s.paid)+'</td><td>'+fmt(s.out)+'</td><td class="'+(s.net<0?"neg":"pos")+'">'+fmt(s.net)+'</td><td>'+st+'</td></tr>';});h+='</tbody></table>';box.innerHTML=h;}
+-function renderReport(){var totDep=0,totPrin=0,totPaid=0,totDue=0,ov=0,ovCount=0,t=todayISO();state.deposits.forEach(function(d){totDep+=num(d.amount);});state.loans.forEach(function(l){totPrin+=num(l.principal);totDue+=totalDue(l);totPaid+=repaid(l);l.installments.forEach(function(x){if(!x.paid&&x.due<t){ov+=x.amount;ovCount++;}});});totDep=num(totDep);totPrin=num(totPrin);totDue=num(totDue);totPaid=num(totPaid);ov=num(ov);var remain=num(totDue-totPaid);var cash=num(totDep+totPaid-totPrin);var interest=num(totDue-totPrin);var h='<table><tbody><tr><th>عدد الأعضاء</th><td>'+state.members.length+'</td></tr><tr><th>إجمالي الودائع</th><td>'+fmt(totDep)+'</td></tr><tr><th>إجمالي أصل القروض</th><td>'+fmt(totPrin)+'</td></tr><tr><th>إجمالي الفوائد المتوقعة</th><td>'+fmt(interest)+'</td></tr><tr><th>إجمالي الواجب سداده</th><td>'+fmt(totDue)+'</td></tr><tr><th>إجمالي المسدد</th><td>'+fmt(totPaid)+'</td></tr><tr><th>إجمالي المتبقي</th><td>'+fmt(remain)+'</td></tr><tr><th>عدد الأقساط المتأخرة</th><td>'+ovCount+'</td></tr><tr><th>قيمة المتأخرات</th><td class="neg">'+fmt(ov)+'</td></tr></tbody></table>';$("reportOut").innerHTML=h;$("bigFund").textContent=fmt(cash);}
+-function renderAll(){renderMembers();renderLoans();renderBalances();renderReport();}
+-function removeMember(id){var has=state.deposits.some(function(d){return d.memberId===id;})||state.loans.some(function(l){return l.memberId===id;});if(has){msg("memberMsg","لا يمكن حذف عضو لديه ودائع أو قروض. احذف معاملاته أولاً.","err");return;}state.members=state.members.filter(function(m){return m.id!==id;});save();msg("memberMsg","تم حذف العضو.","ok");renderAll();}
+-function removeLoan(id){state.loans=state.loans.filter(function(l){return l.id!==id;});save();renderAll();}
+-function payInstallment(lid,no){for(var i=0;i<state.loans.length;i++){var l=state.loans[i];if(l.id===lid){for(var j=0;j<l.installments.length;j++){var x=l.installments[j];if(x.no===no&&!x.paid){x.paid=true;x.paidDate=todayISO();break;}}}}save();renderAll();}
+-$("addMemberBtn").addEventListener("click",function(){var name=$("memberName").value.trim();var phone=$("memberPhone").value.trim();if(!name){msg("memberMsg","يرجى إدخال اسم العضو.","err");return;}var dup=state.members.some(function(m){return m.name===name;});if(dup){msg("memberMsg","هذا الاسم مسجل مسبقاً.","err");return;}state.members.push({id:uid("m"),name:name,phone:phone,createdAt:todayISO()});save();$("memberName").value="";$("memberPhone").value="";msg("memberMsg","تمت إضافة العضو: "+name,"ok");renderAll();});
+-$("addDepositBtn").addEventListener("click",function(){var mid=$("depMember").value;var amt=num($("depAmount").value);var date=$("depDate").value||todayISO();if(!mid){msg("depMsg","يرجى اختيار العضو.","err");return;}if(!(amt>0)){msg("depMsg","يرجى إدخال مبلغ صحيح أكبر من صفر.","err");return;}state.deposits.push({id:uid("d"),memberId:mid,amount:amt,date:date});save();$("depAmount").value="";msg("depMsg","تم تسجيل وديعة بمبلغ "+fmt(amt)+".","ok");renderAll();});
+-$("addLoanBtn").addEventListener("click",function(){var mid=$("loanMember").value;var amt=num($("loanAmount").value);var rate=num($("loanRate").value);var months=Math.floor(num($("loanMonths").value));var date=$("loanDate").value||todayISO();if(!mid){msg("loanMsg","يرجى اختيار العضو.","err");return;}if(!(amt>0)){msg("loanMsg","يرجى إدخال مبلغ قرض صحيح.","err");return;}if(!(months>=1)){msg("loanMsg","عدد الأشهر يجب أن يكون 1 على الأقل.","err");return;}if(rate<0){msg("loanMsg","نسبة الفائدة لا يمكن أن تكون سالبة.","err");return;}var total=num(amt*(1+rate/100*months/12));var base=Math.floor((total/months)*100)/100;var inst=[];for(var k=0;k<months;k++){var a=(k===months-1)?num(total-base*(months-1)):base;inst.push({no:k+1,due:addMonths(date,k+1),amount:a,paid:false,paidDate:null});}state.loans.push({id:uid("l"),memberId:mid,principal:amt,rate:rate,months:months,date:date,installments:inst});save();$("loanAmount").value="";msg("loanMsg","تم إنشاء القرض. القسط الشهري نحو "+fmt(base)+" والإجمالي "+fmt(total)+".","ok");renderAll();});
+-$("refreshReportBtn").addEventListener("click",function(){renderAll();msg("toolMsg","تم تحديث التقرير والأرصدة.","ok");});
+-$("exportBtn").addEventListener("click",function(){var txt="";try{txt=JSON.stringify(state);}catch(e){txt="";}$("exportArea").value=txt;msg("toolMsg","تم توليد نسخة البيانات. انسخ النص للاحتفاظ بها.","ok");});
+-$("resetBtn").addEventListener("click",function(){if(!window.confirm("سيتم مسح جميع الأعضاء والودائع والقروض نهائياً. هل أنت متأكد؟"))return;state={members:[],deposits:[],loans:[]};try{localStorage.removeItem(KEY);}catch(e){}$("exportArea").value="";msg("toolMsg","تم مسح جميع البيانات.","ok");renderAll();});
+-load();$("depDate").value=todayISO();$("loanDate").value=todayISO();renderAll();
++function overdueAmount(l,today){var s=0;l.installments.forEach(function(x){if(!x.paid&&x.due<today)s+=num(x.amount);});return num(s);}
++function compute(){
++var today=todayISO(),r={totDep:0,totPrin:0,totDue:0,totPaid:0,ov:0,ovCount:0,byMember:Object.create(null),cash:0,interest:0,remain:0};
++state.members.forEach(function(m){r.byMember[m.id]={dep:0,tot:0,paid:0};});
++state.deposits.forEach(function(d){var a=num(d.amount);r.totDep+=a;if(r.byMember[d.memberId])r.byMember[d.memberId].dep+=a;});
++state.loans.forEach(function(l){
++var a=num(l.principal),due=totalDue(l),paid=repaid(l);
++r.totPrin+=a;r.totDue+=due;r.totPaid+=paid;
++if(r.byMember[l.memberId]){r.byMember[l.memberId].tot+=due;r.byMember[l.memberId].paid+=paid;}
++l.installments.forEach(function(x){if(!x.paid&&x.due<today){r.ov+=num(x.amount);r.ovCount++;}});
++});
++r.totDep=num(r.totDep);r.totPrin=num(r.totPrin);r.totDue=num(r.totDue);r.totPaid=num(r.totPaid);r.ov=num(r.ov);
++r.remain=num(r.totDue-r.totPaid);r.cash=num(r.totDep+r.totPaid-r.totPrin);r.interest=num(r.totDue-r.totPrin);
++Object.keys(r.byMember).forEach(function(k){var b=r.byMember[k];b.dep=num(b.dep);b.tot=num(b.tot);b.paid=num(b.paid);b.out=num(b.tot-b.paid);b.net=num(b.dep-b.out);});
++return r;
++}
++function badge(text,cls){return '<span class="badge l-badge '+cls+'">'+esc(text)+'</span>';}
++function numCell(v,cls){return '<span class="num'+(cls?" "+cls:"")+'">'+fmt(v)+'</span>';}
++function fillSelects(){
++["depMember","loanMember"].forEach(function(sid){
++var sel=$(sid),cur=sel.value,h='<option value="">'+esc(t("selectMember"))+'</option>';
++state.members.forEach(function(m){h+='<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>';});
++sel.innerHTML=h;
++sel.value=state.members.some(function(m){return m.id===cur;})?cur:"";
++});
++}
++function renderKpis(r){
++$("kpiStrip").innerHTML=
++'<div class="kpi"><span>'+esc(t("kpiMembers"))+'</span><strong>'+state.members.length+'</strong></div>'+
++'<div class="kpi"><span>'+esc(t("kpiDeposits"))+'</span><strong>'+numCell(r.totDep)+'</strong></div>'+
++'<div class="kpi"><span>'+esc(t("kpiOutstanding"))+'</span><strong>'+numCell(r.remain)+'</strong></div>'+
++'<div class="kpi"><span>'+esc(t("kpiCash"))+'</span><strong>'+numCell(r.cash)+'</strong></div>';
++}
++function renderMembers(r){
++var box=$("membersList");
++if(!state.members.length){box.innerHTML='<div class="app-empty">'+esc(t("memberEmpty"))+'</div>';fillSelects();return;}
++box.innerHTML=state.members.map(function(m){
++var s=r.byMember[m.id]||{net:0};
++return '<div class="app-item"><div class="app-meta"><strong>'+esc(m.name)+'</strong>'+
++(m.phone?'<span>'+esc(t("phoneLabel"))+': '+esc(m.phone)+'</span>':'')+
++'<span>'+esc(t("netBalanceLabel"))+': '+numCell(s.net,s.net<0?"neg":"pos")+'</span></div>'+
++'<div class="app-actions"><button type="button" class="l-btn sec sm" data-act="delMember" data-id="'+esc(m.id)+'">'+esc(t("delMemberBtn"))+'</button></div></div>';
++}).join("");
++fillSelects();
++}
++function renderDeposits(){
++var box=$("depositsList"),all=state.deposits.slice().reverse(),list=all.slice(0,50);
++if(!all.length){box.innerHTML='<div class="app-empty">'+esc(t("depositEmpty"))+'</div>';return;}
++box.innerHTML=list.map(function(d){
++return '<div class="app-inst"><span>'+esc(tf("depositRow",{d:d.date}))+' — '+esc(memberName(d.memberId))+' — '+numCell(d.amount)+'</span>'+
++'<button type="button" class="l-btn sec sm" data-act="delDeposit" data-id="'+esc(d.id)+'">'+esc(t("delDepositBtn"))+'</button></div>';
++}).join("")+(all.length>50?'<div class="app-empty">'+esc(tf("depositLimit",{n:all.length}))+'</div>':"");
++}
++function renderLoans(){
++var box=$("loansList"),today=todayISO();
++if(!state.loans.length){box.innerHTML='<div class="app-empty">'+esc(t("loansEmpty"))+'</div>';return;}
++box.innerHTML=state.loans.map(function(l){
++var tot=totalDue(l),rem=outstanding(l),rep=repaid(l),ov=overdueAmount(l,today);
++var h='<div class="app-item"><h3>'+esc(tf("loanHeading",{n:memberName(l.memberId)}))+'</h3><div class="app-meta">'+
++'<span>'+esc(t("principalLabel"))+': '+numCell(l.principal)+'</span>'+
++'<span>'+esc(t("rateLabel"))+': '+numCell(l.rate)+'%</span>'+
++'<span>'+esc(t("monthsLabel"))+': '+esc(l.months)+' '+esc(t("monthsUnit"))+'</span>'+
++'<span>'+esc(t("disbursedLabel"))+': '+esc(l.date)+'</span>'+
++'<span>'+esc(t("totalDueLabel"))+': '+numCell(tot)+'</span>'+
++'<span>'+esc(t("repaidLabel"))+': '+numCell(rep)+'</span>'+
++'<span>'+esc(t("remainingLabel"))+': '+numCell(rem)+'</span>';
++if(ov>0)h+=badge(t("overdueLabel")+": "+fmt(ov),"bad");
++else if(rem<=0)h+=badge(t("completedLabel"),"good");
++h+='</div><div class="divider"></div>';
++l.installments.forEach(function(x){
++var late=!x.paid&&x.due<today;
++h+='<div class="app-inst"><span>'+esc(tf("installmentLabel",{n:x.no}))+' — '+esc(t("dueLabel"))+' '+esc(x.due)+' — '+numCell(x.amount)+'</span><span>';
++if(x.paid)h+=badge(t("paidLabel")+" "+(x.paidDate||""),"good");
++else{
++if(late)h+=badge(t("overdueBadge"),"bad")+" ";
++h+='<button type="button" class="l-btn sec sm" data-act="pay" data-id="'+esc(l.id)+'" data-no="'+esc(x.no)+'">'+esc(t("payBtn"))+'</button>';
++}
++h+='</span></div>';
++});
++h+='<div class="app-actions"><button type="button" class="l-btn danger sm" data-act="delLoan" data-id="'+esc(l.id)+'">'+esc(t("delLoanBtn"))+'</button></div></div>';
++return h;
++}).join("");
++}
++function renderBalances(r){
++var box=$("balancesTable");
++if(!state.members.length){box.innerHTML='<div class="app-empty">'+esc(t("balancesEmpty"))+'</div>';return;}
++var h='<table><thead><tr><th>'+esc(t("colMember"))+'</th><th>'+esc(t("colDeposits"))+'</th><th>'+esc(t("colLoanTotal"))+'</th><th>'+esc(t("colRepaid"))+'</th><th>'+esc(t("colOutstanding"))+'</th><th>'+esc(t("colNet"))+'</th><th>'+esc(t("colStatus"))+'</th></tr></thead><tbody>';
++state.members.forEach(function(m){
++var s=r.byMember[m.id]||{dep:0,tot:0,paid:0,out:0,net:0};
++var st=s.net>0?badge(t("stCreditor"),"good"):(s.net<0?badge(t("stDebtor"),"bad"):badge(t("stBalanced"),"neutral"));
++h+='<tr><td>'+esc(m.name)+'</td><td>'+numCell(s.dep)+'</td><td>'+numCell(s.tot)+'</td><td>'+numCell(s.paid)+'</td><td>'+numCell(s.out)+'</td><td>'+numCell(s.net,s.net<0?"neg":"pos")+'</td><td>'+st+'</td></tr>';
++});
++box.innerHTML=h+'</tbody></table>';
++}
++function renderReport(r){
++var rows=[[t("repMembers"),state.members.length],[t("repDeposits"),fmt(r.totDep)],[t("repPrincipal"),fmt(r.totPrin)],[t("repInterest"),fmt(r.interest)],[t("repTotalDue"),fmt(r.totDue)],[t("repPaid"),fmt(r.totPaid)],[t("repRemaining"),fmt(r.remain)],[t("repOverdueCount"),r.ovCount],[t("repOverdueValue"),fmt(r.ov)]];
++$("reportOut").innerHTML='<table><tbody>'+rows.map(function(x,i){
++return '<tr><th>'+esc(x[0])+'</th><td class="num'+(i===8&&r.ov>0?" neg":"")+'">'+esc(x[1])+'</td></tr>';
++}).join("")+'</tbody></table>';
++$("bigFund").textContent=fmt(r.cash);
++}
++function renderAll(){var r=compute();renderKpis(r);renderMembers(r);renderDeposits();renderLoans();renderBalances(r);renderReport(r);}
++function removeMember(id){
++var has=state.deposits.some(function(d){return d.memberId===id;})||state.loans.some(function(l){return l.memberId===id;});
++if(has){msg("memberMsg",t("errMemberHasTx"),"err");return;}
++var next=cloneState();next.members=next.members.filter(function(m){return m.id!==id;});
++if(!commit(next))return;
++msg("memberMsg",t("okMemberDeleted"),"ok");renderAll();
++}
++function removeDeposit(id){
++if(!window.confirm(t("confirmDepositDelete")))return;
++var next=cloneState(),before=next.deposits.length;
++next.deposits=next.deposits.filter(function(d){return d.id!==id;});
++if(next.deposits.length===before){msg("depMsg",t("errDepositNotFound"),"err");return;}
++if(!commit(next))return;
++msg("depMsg",t("okDepositDeleted"),"ok");renderAll();
++}
++function removeLoan(id){
++if(!window.confirm(t("confirmLoanDelete")))return;
++var next=cloneState();next.loans=next.loans.filter(function(l){return l.id!==id;});
++if(!commit(next))return;
++msg("loanMsg",t("okLoanDeleted"),"ok");renderAll();
++}
++function payInstallment(lid,no){
++var next=cloneState(),done=false;
++next.loans.forEach(function(l){if(l.id===lid)l.installments.forEach(function(x){if(x.no===no&&!x.paid){x.paid=true;x.paidDate=todayISO();done=true;}});});
++if(!done)return;
++if(!commit(next))return;
++msg("loanMsg",tf("okPaid",{n:no}),"ok");renderAll();
++}
++function download(name,text,mime){
++try{
++var blob=new Blob([text],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement("a");
++a.href=url;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);
++setTimeout(function(){URL.revokeObjectURL(url);},1000);
++return true;
++}catch(e){return false;}
++}
++function csvCell(v){var s=String(v==null?"":v);if(/^[=+\-@]/.test(s)&&!/^-?\d+(\.\d+)?$/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
++function csvRow(a){return a.map(csvCell).join(",");}
++function buildCsv(r){
++var lines=[],today=todayISO();
++lines.push(csvRow([t("csvSummary")]),csvRow([t("csvMetric"),t("csvValue")]));
++[[t("repMembers"),state.members.length],[t("repDeposits"),plain(r.totDep)],[t("repPrincipal"),plain(r.totPrin)],[t("repInterest"),plain(r.interest)],[t("repTotalDue"),plain(r.totDue)],[t("repPaid"),plain(r.totPaid)],[t("repRemaining"),plain(r.remain)],[t("repOverdueCount"),r.ovCount],[t("repOverdueValue"),plain(r.ov)],[t("cashLabel"),plain(r.cash)]].forEach(function(x){lines.push(csvRow(x));});
++lines.push("");
++lines.push(csvRow([t("csvBalances")]),csvRow([t("colMember"),t("colDeposits"),t("colLoanTotal"),t("colRepaid"),t("colOutstanding"),t("colNet"),t("colStatus")]));
++state.members.forEach(function(m){var s=r.byMember[m.id]||{dep:0,tot:0,paid:0,out:0,net:0};lines.push(csvRow([m.name,plain(s.dep),plain(s.tot),plain(s.paid),plain(s.out),plain(s.net),s.net>0?t("stCreditor"):(s.net<0?t("stDebtor"):t("stBalanced"))]));});
++lines.push("");
++lines.push(csvRow([t("csvSchedule")]),csvRow([t("colMember"),t("csvLoanDate"),t("installmentLabel"),t("dueLabel"),t("csvAmount"),t("csvPaid"),t("csvPaidDate"),t("csvOverdue")]));
++state.loans.forEach(function(l){l.installments.forEach(function(x){lines.push(csvRow([memberName(l.memberId),l.date,x.no,x.due,plain(x.amount),x.paid?t("csvPaid"):"",x.paidDate||"",(!x.paid&&x.due<today)?t("csvOverdue"):""]));});});
++return "\uFEFF"+lines.join("\r\n");
++}
++function copyJson(){
++var txt=JSON.stringify(state),ta=$("exportArea");
++ta.value=txt;
++function fallback(){ta.focus();ta.select();var ok=false;try{ok=document.execCommand("copy");}catch(e){}msg("toolMsg",ok?t("okCopy"):t("errCopy"),ok?"ok":"err");}
++if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){msg("toolMsg",t("okCopy"),"ok");},fallback);}
++else fallback();
++}
++function applyLang(l){
++LANG=(l==="en")?"en":"ar";
++var root=document.documentElement;
++root.lang=LANG;root.dir=LANG==="en"?"ltr":"rtl";
++$("appRoot").setAttribute("dir",root.dir);
++document.title=t("title");
++var md=document.querySelector('meta[name="description"]');if(md)md.setAttribute("content",t("metaDesc"));
++var ot=document.querySelector('meta[property="og:title"]');if(ot)ot.setAttribute("content",t("ogTitle"));
++var od=document.querySelector('meta[property="og:description"]');if(od)od.setAttribute("content",t("metaDesc"));
++document.querySelectorAll("[data-i18n]").forEach(function(el){el.textContent=t(el.getAttribute("data-i18n"));});
++document.querySelectorAll("[data-i18n-ph]").forEach(function(el){el.setAttribute("placeholder",t(el.getAttribute("data-i18n-ph")));});
++$("langAr").setAttribute("aria-pressed",LANG==="ar"?"true":"false");
++$("langEn").setAttribute("aria-pressed",LANG==="en"?"true":"false");
++["memberMsg","depMsg","loanMsg","toolMsg"].forEach(function(id){msg(id,"","");});
++renderAll();
++}
++$("addMemberBtn").addEventListener("click",function(){
++var name=$("memberName").value.trim(),phone=$("memberPhone").value.trim();
++if(!name){msg("memberMsg",t("errName"),"err");return;}
++if(name.length>80){msg("memberMsg",t("errNameLong"),"err");return;}
++if(state.members.some(function(m){return m.name.toLowerCase()===name.toLowerCase();})){msg("memberMsg",t("errDup"),"err");return;}
++var next=cloneState();next.members.push({id:uid("m"),name:name,phone:phone.slice(0,30),createdAt:todayISO()});
++if(!commit(next))return;
++$("memberName").value="";$("memberPhone").value="";
++msg("memberMsg",tf("okMemberAdded",{n:name}),"ok");renderAll();
++});
++$("addDepositBtn").addEventListener("click",function(){
++var mid=$("depMember").value,amt=parseDecimal($("depAmount").value,1e12,false),date=$("depDate").value;
++if(!mid){msg("depMsg",t("errSelectMember"),"err");return;}
++if(amt===null){msg("depMsg",t("errAmount"),"err");return;}
++if(!isISO(date)){msg("depMsg",t("errDate"),"err");return;}
++var next=cloneState();next.deposits.push({id:uid("d"),memberId:mid,amount:amt,date:date});
++if(!commit(next))return;
++$("depAmount").value="";
++msg("depMsg",tf("okDeposit",{v:fmt(amt)}),"ok");renderAll();
++});
++$("addLoanBtn").addEventListener("click",function(){
++var mid=$("loanMember").value,amt=parseDecimal($("loanAmount").value,1e12,false);
++var rateRaw=String($("loanRate").value).trim(),months=parseMonths($("loanMonths").value),date=$("loanDate").value;
++var rate=rateRaw===""?0:parseDecimal(rateRaw,1000,true);
++if(!mid){msg("loanMsg",t("errSelectMember"),"err");return;}
++if(amt===null){msg("loanMsg",t("errAmount"),"err");return;}
++if(rate===null){msg("loanMsg",t("errRate"),"err");return;}
++if(months===null){msg("loanMsg",t("errMonths"),"err");return;}
++if(!isISO(date)){msg("loanMsg",t("errDate"),"err");return;}
++var total=num(amt*(1+rate/100*months/12)),inst=makeSchedule(amt,rate,months,date);
++if(inst[0].amount<=0){msg("loanMsg",t("errAmountSmall"),"err");return;}
++var next=cloneState();next.loans.push({id:uid("l"),memberId:mid,principal:amt,rate:rate,months:months,date:date,installments:inst});
++if(!commit(next))return;
++$("loanAmount").value="";
++msg("loanMsg",tf("okLoan",{v:fmt(inst[0].amount),t:fmt(total)}),"ok");renderAll();
++});
++$("refreshReportBtn").addEventListener("click",function(){renderAll();msg("toolMsg",t("okRefresh"),"ok");});
++$("printBtn").addEventListener("click",function(){window.print();});
++$("exportJsonBtn").addEventListener("click",function(){
++var txt=JSON.stringify(state);
++$("exportArea").value=txt;
++var ok=download("pocket-microfinance-ledger-"+todayISO()+".json",txt,"application/json;charset=utf-8");
++msg("toolMsg",ok?t("okExport"):t("errDownload"),ok?"ok":"err");
++});
++$("exportCsvBtn").addEventListener("click",function(){
++var ok=download("pocket-microfinance-ledger-report-"+todayISO()+".csv",buildCsv(compute()),"text/csv;charset=utf-8");
++msg("toolMsg",ok?t("okCsv"):t("errDownload"),ok?"ok":"err");
++});
++$("copyBtn").addEventListener("click",copyJson);
++$("importFile").addEventListener("change",function(e){
++var f=e.target.files&&e.target.files[0];
++e.target.value="";
++if(!f)return;
++if(f.size>5*1024*1024){msg("toolMsg",t("errImport"),"err");return;}
++var reader=new FileReader();
++reader.onload=function(){
++var clean;
++try{clean=cleanData(JSON.parse(String(reader.result)));}catch(err){clean=null;}
++if(!clean){msg("toolMsg",t("errInvalidJson"),"err");return;}
++if(!window.confirm(tf("confirmImport",{m:clean.members.length,d:clean.deposits.length,l:clean.loans.length})))return;
++if(!commit(clean))return;
++$("exportArea").value="";
++renderAll();
++msg("toolMsg",tf("okImport",{m:clean.members.length,d:clean.deposits.length,l:clean.loans.length}),"ok");
++};
++reader.onerror=function(){msg("toolMsg",t("errImport"),"err");};
++reader.readAsText(f);
++});
++$("resetBtn").addEventListener("click",function(){
++if(!window.confirm(t("confirmReset")))return;
++try{localStorage.removeItem(KEY);}catch(e){}
++state={members:[],deposits:[],loans:[]};
++$("exportArea").value="";
++msg("toolMsg",t("okReset"),"ok");renderAll();
++});
++$("appRoot").addEventListener("click",function(e){
++var b=e.target.closest("button[data-act]");
++if(!b)return;
++var act=b.getAttribute("data-act"),id=b.getAttribute("data-id")||"",no=Number(b.getAttribute("data-no"));
++if(act==="lang-ar"||act==="lang-en"){applyLang(act==="lang-en"?"en":"ar");return;}
++if(act==="delMember")removeMember(id);
++else if(act==="delDeposit")removeDeposit(id);
++else if(act==="delLoan")removeLoan(id);
++else if(act==="pay")payInstallment(id,no);
++});
++applyLang("ar");
++load();
++$("depDate").value=todayISO();
++$("loanDate").value=todayISO();
++renderAll();
+ })();
+ </script>
+ <nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
