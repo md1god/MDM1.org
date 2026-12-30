@@ -1,9 +1,39 @@
-## 1. 2026-12-30 — Website help
-- الرابط: https://www.peopleperhour.com/freelance-jobs/technology-programming/website-development/website-help-4536042
-- الميزانية: `Fixed Price £200(approx. $256)`؛ `Open for Proposals`؛ `Ends in 29 days`؛ `Posted: 5 hours ago`؛ `Proposals: 84`؛ `Experience Level: Intermediate`؛ `Remote`.
-- طريقة التقديم: `Create an account now and send a proposal now` أو `Ask a Question` في صفحة المشروع على PeoplePerHour مع قائمة موجزة لمشكلات WordPress الحالية وخطة نسخ احتياطي قبل الإصلاح، وخيار منفصل لصفحة/موقع جديد ضمن £200.
-- الحساب/التحقق: حساب مجاني عبر `Sign up` / `Log in`؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
-- مسودة العرض (English): «Hi! I can review your WordPress site, back it up first, fix the current issues with minimal changes, and test the key pages and admin area on desktop and mobile. If you want a new page or site as well, I’ll separate it into a clear milestone so the £200 fixed budget stays predictable. My services start at $49 (https://mdm1.org/services/); please share the site URL and the issues you want fixed first so I can send a tight plan in my proposal.»
+## 1. 2026-12-30 — WordPress/PHP Developer for Site Recovery & Stabilization
+- الرابط: https://www.freelancer.com/projects/wordpress/wordpress-php-developer-for-site
+- الميزانية: `$2-8 USD / hour`؛ `Open`؛ نُشر قبل ~3 ساعات؛ `Ends in 6 days`؛ `158 proposals`.
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع خطة تشخيص (نسخة احتياطية، فحص mu-plugins/الثيم/قاعدة البيانات/السيرفر)، تقرير مكتوب بالمشكلات وساعات إصلاح مقترحة، ثم إصلاحات موافَق عليها واختبار نهائي.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can stabilize your restored WordPress/PHP site without a rebuild: verify a full backup, diagnose plugin/theme/DB/server issues (including mu-plugins, SSL/redirects, permissions, login/roles, forms, and emails), then deliver a written findings report with itemized repair hours before making approved fixes. I’ll test key flows on desktop/mobile and leave a short change note. My services start at $49 (https://mdm1.org/services/); I can begin with the 3–5 hour diagnostic phase and share a fixed next-step plan in my bid.»
+
+## 2. 2026-12-30 — Update Existing WordPress Pages
+- الرابط: https://www.freelancer.com/projects/web-development/update-existing-wordpress-pages
+- الميزانية: `₹1500-12500 INR`؛ `Open`؛ نُشر قبل دقيقة؛ `Ends in 6 days`؛ `30 proposals`.
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع ذكر الصفحات/الأقسام المطلوب تعديلها، وتأكيد تحديث النصوص/الصور/الروابط وإضافة أقسام جديدة مع اختبار الاستجابة على الأجهزة.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can update your existing WordPress pages (text, images, links) and add new sections/features while keeping the current design consistent and responsive on desktop, tablet, and mobile. I’ll implement the changes cleanly in WordPress, test the updated pages, and share a quick summary of what was changed. My services start at $49 (https://mdm1.org/services/); please share the page URLs and content so I can confirm a fixed quote and turnaround in my bid.»
+
+## 3. 2026-12-29 — Rediseño de tienda Woocommerce e integración de notificaciones por Whatsapp
+- الرابط: https://www.workana.com/job/rediseno-de-tienda-woocommerce-e-integracion-de-notificaciones-por-whatsapp
+- الميزانية: غير معروضة (Workana؛ `Evaluating bids`؛ 88 عروض؛ نُشر 29 ديسمبر 2026).
+- طريقة التقديم: `Send your proposal now` / تسجيل دخول Workana في صفحة المشروع مع خطة إعادة تصميم WooCommerce حسب المراجع، وضبط إرسال WhatsApp عند طلب جديد فقط (للإدارة وللعميل) مع سعر ومدة مغلقين.
+- الحساب/التحقق: حساب Workana مجاني (`Log into your Workana account or Register today`)؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Español): «¡Hola! Puedo rediseñar su tienda WooCommerce manteniendo productos y funciones actuales, con una interfaz moderna, responsive y fácil de navegar según sus referencias. También configuro notificaciones automáticas por WhatsApp solo al generarse un pedido nuevo: detalle para la tienda y confirmación inmediata al cliente, sin automatizaciones extra. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); en la propuesta indico alcance, plugin/API de WhatsApp recomendado, precio cerrado y plazo.»
+
+## 4. 2026-12-29 — Desarrollo de sitio web corporativo y optimizacion de Seo local
+- الرابط: https://www.workana.com/job/desarrollo-de-sitio-web-corporativo-y-optimizacion-de-seo-local
+- الميزانية: غير معروضة (Workana؛ `Evaluating bids`؛ 170 عروض؛ نُشر 29 ديسمبر 2026).
+- طريقة التقديم: `Send your proposal now` / تسجيل دخول Workana في صفحة المشروع مع أمثلة مواقع مشابهة، وخطة موقع WordPress سريع/متجاوب مع SEO محلي أساسي ونموذج اتصال/CTA وسعر ومدة مغلقين.
+- الحساب/التحقق: حساب Workana مجاني (`Log into your Workana account or Register today`)؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Español): «¡Hola! Puedo desarrollar su sitio corporativo en WordPress, rápido y responsive, con estructura orientada a conversión (formularios y llamadas a la acción), SEO local on-page básico (metadatos, etiquetas, enlazado y preparación para Google Business Profile) y entrega autogestionable con recomendaciones de mantenimiento. Mis servicios empiezan en US$ 49 (https://mdm1.org/services/); en la propuesta comparto ejemplos similares, alcance, precio cerrado y plazo.»
+
+## 5. 2026-12-26 — wordpress devloper need urhently for ohohosting.com
+- الرابط: https://www.freelancer.com/projects/wordpress/wordpress-devloper-need-urhently-for
+- الميزانية: `₹600-1500 INR`؛ `Open`؛ `Posted 4 days ago`؛ `Ends in 3 days`؛ `68 proposals`.
+- طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع طلب توضيح المهمة العاجلة المطلوبة لموقع ohohosting.com (إصلاح/إعداد/تحسين) وخطة تنفيذ قصيرة واختبار بعد التعديل.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني للتسجيل/تقديم العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can handle the urgent WordPress work for ohohosting.com. Please confirm the exact task (bug fix, theme/plugin issue, payment/checkout, or update), and I’ll start with a quick backup, apply the minimal safe change, and test the affected pages on desktop and mobile. My services start at $49 (https://mdm1.org/services/); I can share a clear fixed quote and fast turnaround once you confirm the issue in chat/bid.»
+
+## 6. 2026-12-30 — Website help
 
 ## 2. 2026-12-30 — 【AI不可】ホームページのデザイン・制作をしてくださる方を募集します
 - الرابط: https://coconala.com/requests/5456282
