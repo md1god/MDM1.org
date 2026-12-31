@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حساب صافي الربح وتحليل المنافسة للمنتجات الإلكترونية | MDM1</title>
+<meta name="description" content="أداة متكاملة داخل المتصفح تمكّن متاجر التجارة الإلكترونية من إدخال أسعار المنتجات وتكاليف الشحن والرسوم لتحديد صافي الربح، وتحليل مستوى المنافسة والطلب، مع دعم تحميل ملفات CSV لتقييم منتجات متعددة بسر">
+<link rel="canonical" href="https://mdm1.org/apps/niche-profit-calculator.html">
+<meta property="og:title" content="حساب صافي الربح وتحليل المنافسة للمنتجات الإلكترونية">
+<meta property="og:description" content="أداة متكاملة داخل المتصفح تمكّن متاجر التجارة الإلكترونية من إدخال أسعار المنتجات وتكاليف الشحن والرسوم لتحديد صافي الربح، وتحليل مستوى المنافسة والطلب، مع دعم تحميل ملفات CSV لتقييم منتجات متعددة بسر">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/niche-profit-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+.app .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.app .row label {
+  flex: 1 0 150px;
+  margin-left: 0.5rem;
+}
+.app .row input,
+.app .row select,
+.app .row textarea {
+  flex: 2 0 200px;
+  padding: 0.4rem;
+  border: 1px solid var(--gold-dim);
+  background: var(--dark);
+  color: var(--light);
+}
+.app .out {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  margin-top: 1rem;
+}
+.app .out .big {
+  font-size: 1.5rem;
+  color: var(--gold-bright);
+}
+.app .divider {
+  border-top: 1px solid var(--gold-dim);
+  margin: 1rem 0;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GainGauge", "url": "https://mdm1.org/apps/niche-profit-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب صافي الربح؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم طرح مجموع تكلفة الإنتاج، الشحن، الرسوم والضرائب من سعر البيع لتحديد الربح المتبقي."}}, {"@type": "Question", "name": "هل يمكنني تحميل بيانات عدة منتجات مرة واحدة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يدعم التطبيق تحميل ملف CSV يحتوي على بيانات المنتجات لتطبيق الحسابات على جميعها دفعة واحدة."}}, {"@type": "Question", "name": "ما هي صيغة ملف CSV المطلوبة؟", "acceptedAnswer": {"@type": "Answer", "text": "يجب أن يحتوي كل سطر على الأعمدة التالية بترتيبها: اسم المنتج، سعر البيع، تكلفة الإنتاج، تكلفة الشحن، الرسوم، الضرائب، عدد المنافسين، حجم الطلب."}}, {"@type": "Question", "name": "كيف أستخرج النتائج لاستخدامها في أنظمة أخرى؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكن تصدير النتائج كملف JSON عبر زر “تصدير النتائج (JSON)” ثم استيراده مرة أخرى إذا لزم الأمر."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">GainGauge</h1>
+  <p class="page-sub">أداة متكاملة داخل المتصفح تمكّن متاجر التجارة الإلكترونية من إدخال أسعار المنتجات وتكاليف الشحن والرسوم لتحديد صافي الربح، وتحليل مستوى المنافسة والطلب، مع دعم تحميل ملفات CSV لتقييم منتجات متعددة بسر</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app card">
+  <p>
+    يمكنك معرفة صافي ربح المنتج وتحليل السوق عبر عدة خطوات بسيطة، حيث يتيح لك هذا التطبيق إدخال سعر البيع وتكلفة الإنتاج، إضافة إلى رسوم الشحن والضرائب، ثم يقوم بحساب صافي الربح تلقائيًا. كما يتيح لك تحديد عدد المنافسين وحجم الطلب في السوق لتقييم مدى جاذبية المنتج. يمكنك أيضًا تحميل ملف CSV يحتوي على بيانات منتجات متعددة لتطبيق الحسابات على كل منتج في آنٍ واحد، ومن ثم تصدير النتائج كملف JSON لاستخدامها لاحقًا أو مشاركتها. كل ذلك يتم داخل المتصفح دون الحاجة إلى خوادم خارجية، ما يضمن خصوصية بياناتك وسرعة الأداء.
+  </p>
+  <div class="divider"></div>
+
+  <div class="row">
+    <label for="sellingPrice">سعر البيع</label>
+    <input type="number" id="sellingPrice" class="input" placeholder="مثال: 150">
+  </div>
+
+  <div class="row">
+    <label for="costPrice">تكلفة الإنتاج</label>
+    <input type="number" id="costPrice" class="input" placeholder="مثال: 80">
+  </div>
+
+  <div class="row">
+    <label for="shippingCost">تكلفة الشحن</label>
+    <input type="number" id="shippingCost" class="input" placeholder="مثال: 10">
+  </div>
+
+  <div class="row">
+    <label for="fees">الرسوم</label>
+    <input type="number" id="fees" class="input" placeholder="مثال: 5">
+  </div>
+
+  <div class="row">
+    <label for="taxes">الضرائب</label>
+    <input type="number" id="taxes" class="input" placeholder="مثال: 7">
+  </div>
+
+  <div class="row">
+    <label for="competitors">عدد المنافسين</label>
+    <input type="number" id="competitors" class="input" placeholder="مثال: 12">
+  </div>
+
+  <div class="row">
+    <label for="demand">حجم الطلب (وحدات)</label>
+    <input type="number" id="demand" class="input" placeholder="مثال: 500">
+  </div>
+
+  <div class="row">
+    <button id="calcBtn" class="button">احسب</button>
+    <button id="clearBtn" class="button sec">مسح</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="row">
+    <label for="csvFile">تحميل CSV للمنتجات</label>
+    <input type="file" id="csvFile" class="input" accept=".csv">
+  </div>
+
+  <div class="row">
+    <button id="exportBtn" class="button">تصدير النتائج (JSON)</button>
+    <input type="file" id="jsonFile" class="input" accept=".json">
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="out card">
+    <h3>النتيجة</h3>
+    <p>صافي الربح: <span id="profitResult" class="big">-</span></p>
+    <p>مؤشر المنافسة: <span id="compResult" class="big">-</span></p>
+    <p>مؤشر الطلب: <span id="demandResult" class="big">-</span></p>
+    <div id="tableContainer"></div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب صافي الربح؟</h3><p>يتم طرح مجموع تكلفة الإنتاج، الشحن، الرسوم والضرائب من سعر البيع لتحديد الربح المتبقي.</p><h3>هل يمكنني تحميل بيانات عدة منتجات مرة واحدة؟</h3><p>نعم، يدعم التطبيق تحميل ملف CSV يحتوي على بيانات المنتجات لتطبيق الحسابات على جميعها دفعة واحدة.</p><h3>ما هي صيغة ملف CSV المطلوبة؟</h3><p>يجب أن يحتوي كل سطر على الأعمدة التالية بترتيبها: اسم المنتج، سعر البيع، تكلفة الإنتاج، تكلفة الشحن، الرسوم، الضرائب، عدد المنافسين، حجم الطلب.</p><h3>كيف أستخرج النتائج لاستخدامها في أنظمة أخرى؟</h3><p>يمكن تصدير النتائج كملف JSON عبر زر “تصدير النتائج (JSON)” ثم استيراده مرة أخرى إذا لزم الأمر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="personal-finance-dashboard.html" style="color:var(--gold-bright);font-weight:700">حساب صافي الثروة والميزانية الشخصية في المتصفح</a><span style="opacity:.75"> — تطبيق ويب يعمل بالكامل في المتصفح لتسجيل الحسابات المصرفية، الاستثمارات، العملات الرقمية، والأصول يدويًا أو…</span></li><li style="margin:.5rem 0"><a href="offline-code-playground.html" style="color:var(--gold-bright);font-weight:700">محرر أكواد ويب متكامل يعمل بدون اتصال أو حساب</a><span style="opacity:.75"> — محرر أكواد يعمل بالكامل في المتصفح، يدعم ملفات متعددة، معاينة HTML/CSS، طرفية محاكاة، وتصدير/استيراد…</span></li><li style="margin:.5rem 0"><a href="pdf-bank-to-csv.html" style="color:var(--gold-bright);font-weight:700">استخراج بيانات كشف حساب بنكي من PDF إلى CSV بسهولة</a><span style="opacity:.75"> — حمّل ملف كشف حسابك بصيغة PDF وسيتم تحويل البيانات إلى جدول من الأعمدة المطلوبة وتوفير ملف CSV للتحميل…</span></li><li style="margin:.5rem 0"><a href="prop-deal-analyzer.html" style="color:var(--gold-bright);font-weight:700">حساب جودة الصفقة العقارية ومقارنة بالسوق في وقت لحظي</a><span style="opacity:.75"> — أدخل موقع العقار، السعر والمساحة لتحديد ما إذا كانت الصفقة أقل من متوسط السوق، واحصل على تنبيه فوري وتصدير…</span></li><li style="margin:.5rem 0"><a href="sea-route-estimator.html" style="color:var(--gold-bright);font-weight:700">حساب مسافة الرحلة البحرية بين الموانئ مع عرض المخاطر والمسارات</a><span style="opacity:.75"> — أداة تتيح للبحارة ومديري القوارب الصغيرة إدخال ميناءين للحصول على المسافة المتوقعة، الوقت المقدر للوصول…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  const ids = [
+    "sellingPrice",
+    "costPrice",
+    "shippingCost",
+    "fees",
+    "taxes",
+    "competitors",
+    "demand",
+    "calcBtn",
+    "clearBtn",
+    "csvFile",
+    "exportBtn",
+    "jsonFile",
+    "profitResult",
+    "compResult",
+    "demandResult",
+    "tableContainer"
+  ];
+  const el = {};
+  ids.forEach(id => (el[id] = document.getElementById(id)));
+
+  let lastResults = [];
+
+  function parseNumber(value) {
+    const n = parseFloat(value);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function calculateSingle(data) {
+    const profit =
+      data.sellingPrice -
+      (data.costPrice + data.shippingCost + data.fees + data.taxes);
+    const competition =
+      data.competitors && data.demand
+        ? data.competitors / data.demand
+        : 0;
+    const demandIndex = data.demand ? data.demand : 0;
+    return {
+      profit: profit.toFixed(2),
+      competition: competition.toFixed(4),
+      demand: demandIndex
+    };
+  }
+
+  function displayResult(res) {
+    el.profitResult.textContent = res.profit;
+    el.compResult.textContent = res.competition;
+    el.demandResult.textContent = res.demand;
+  }
+
+  function clearAll() {
+    [
+      "sellingPrice",
+      "costPrice",
+      "shippingCost",
+      "fees",
+      "taxes",
+      "competitors",
+      "demand"
+    ].forEach(id => (el[id].value = ""));
+    el.profitResult.textContent = "-";
+    el.compResult.textContent = "-";
+    el.demandResult.textContent = "-";
+    el.tableContainer.textContent = "";
+    lastResults = [];
+  }
+
+  function handleCalculate() {
+    const data = {
+      sellingPrice: parseNumber(el.sellingPrice.value),
+      costPrice: parseNumber(el.costPrice.value),
+      shippingCost: parseNumber(el.shippingCost.value),
+      fees: parseNumber(el.fees.value),
+      taxes: parseNumber(el.taxes.value),
+      competitors: parseNumber(el.competitors.value),
+      demand: parseNumber(el.demand.value)
+    };
+    const res = calculateSingle(data);
+    displayResult(res);
+    lastResults = [Object.assign({ name: "المنتج" }, res)];
+  }
+
+  function handleCSV(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+      const results = [];
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headerRow = document.createElement("tr");
+      ["المنتج", "صافي الربح", "مؤشر المنافسة", "مؤشر الطلب"].forEach(text => {
+        const th = document.createElement("th");
+        th.textContent = text;
+        headerRow.appendChild(th);
+      });
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+      const tbody = document.createElement("tbody");
+      lines.forEach((line, index) => {
+        const cols = line.split(",").map(c => c.trim());
+        if (cols.length < 7) return;
+        const data = {
+          name: cols[0] || "منتج " + (index + 1),
+          sellingPrice: parseNumber(cols[1]),
+          costPrice: parseNumber(cols[2]),
+          shippingCost: parseNumber(cols[3]),
+          fees: parseNumber(cols[4]),
+          taxes: parseNumber(cols[5]),
+          competitors: parseNumber(cols[6]),
+          demand: parseNumber(cols[7] || 0)
+        };
+        const res = calculateSingle(data);
+        results.push(Object.assign({ name: data.name }, res));
+        const tr = document.createElement("tr");
+        [data.name, res.profit, res.competition, res.demand].forEach(val => {
+          const td = document.createElement("td");
+          td.textContent = val;
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      el.tableContainer.textContent = "";
+      el.tableContainer.appendChild(table);
+      lastResults = results;
+    };
+    reader.readAsText(file);
+  }
+
+  function exportJSON() {
+    if (!lastResults.length) return;
+    const blob = new Blob([JSON.stringify(lastResults, null, 2)], {
+      type: "application/json"
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "profit_results.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importJSON(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const data = JSON.parse(e.target.result);
+        if (!Array.isArray(data)) return;
+        lastResults = data;
+        const table = document.createElement("table");
+        const thead = document.createElement("thead");
+        const headerRow = document.createElement("tr");
+        ["المنتج", "صافي الربح", "مؤشر المنافسة", "مؤشر الطلب"].forEach(text => {
+          const th = document.createElement("th");
+          th.textContent = text;
+          headerRow.appendChild(th);
+        });
+        thead.appendChild(headerRow);
+        table.appendChild(thead);
+        const tbody = document.createElement("tbody");
+        data.forEach(item => {
+          const tr = document.createElement("tr");
+          [item.name, item.profit, item.competition, item.demand].forEach(val => {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        el.tableContainer.textContent = "";
+        el.tableContainer.appendChild(table);
+      } catch (err) {
+        // ignore malformed JSON
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  el.calcBtn.addEventListener("click", handleCalculate);
+  el.clearBtn.addEventListener("click", clearAll);
+  el.csvFile.addEventListener("change", handleCSV);
+  el.exportBtn.addEventListener("click", exportJSON);
+  el.jsonFile.addEventListener("change", importJSON);
+})();
+</script>
+</body>
+</html>
