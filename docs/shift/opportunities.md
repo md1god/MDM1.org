@@ -1,4 +1,32 @@
-## 1. 2026-12-30 — WordPress/PHP Developer for Site Recovery & Stabilization
+## 1. 2026-12-30 — [BUG] Install banner covers the header on Android and comes back after closing
+- الرابط: https://github.com/INDIGOAZUL/la-tanda-web/issues/450
+- الميزانية: مكافأة `bounty` بعملة LTD (المبلغ غير محدد في الـ issue)؛ مفتوح؛ نُشر 2026-12-30.
+- طريقة التقديم: التعليق على الـ issue على GitHub بعرض إصلاح قصير وطلب التعيين (assign)، ثم فتح Pull Request بعد التأكيد. المالك طلب مزامنة ملفات PWA في الريبو مع الإنتاج قبل الـ PR.
+- الحساب/التحقق: يتطلب حساب GitHub مجاني للتعليق/فتح PR؛ لا يظهر تحقق هوية أو اختبار أو موافقة منصة.
+- مسودة العرض (English): «Hi! I can fix this PWA banner issue: add a `pwa_banner_dismissed_until` check inside `showInstallUI()` so the × dismissal lasts 7 days on Chrome/Android too, and move the banner below the header (or bottom safe area) so the bell stays tappable on mobile/desktop. I’ll keep the change isolated to `pwa-manager.js`/`pwa-styles.css`, add a small no-package regression test for the 7-day dismiss, and verify on 411px/mobile + desktop. My services start at $49 (https://mdm1.org/services/). If you can sync the production PWA files first, I can open a clean PR within a day of assignment.»
+
+## 2. 2026-12-30 — Site de afiliados em WordPress: funil, Telegram, WhatsApp e pixels
+- الرابط: https://www.99freelas.com.br/project/site-de-afiliados-em-wordpress-funil-telegram-whatsapp-e-pixels-808016
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Publicado: ontem às 17:51` (2026-12-30)؛ `Propostas: 84`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع إجابات الأسئلة الخمسة المطلوبة (أعمال مشابهة، الأدوات/التكلفة الشهرية، تحديث المنتجات وفق قواعد المتاجر، أتمتة WhatsApp والمخاطر، السعر والموعد لكل مرحلة).
+- الحساب/التحقق: حساب 99Freelas مجاني (`Cadastre-se` / `Login`) مطلوب لإرسال العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso implementar a Etapa 1 no seu WordPress/Hostinger com GTM, GA4, pixels da Meta/TikTok, página de captura e eventos/públicos, deixando tudo em contas no seu nome e com acesso de colaborador. Trabalho com plugins/código aprovados por você, captura compatível com LGPD, testes e vídeo/manual curto para você atualizar em ~1h/dia. Meus serviços começam em US$ 49 (https://mdm1.org/services/); na proposta respondo às 5 perguntas com valor e prazo separados por etapa (começando pela Etapa 1).»
+
+## 3. 2026-12-30 — Criar um site e logotipo para empresa
+- الرابط: https://www.99freelas.com.br/project/criar-um-site-e-logotipo-para-empresa-808014
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Publicado: ontem às 16:57` (2026-12-30)؛ `Propostas: 113`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع محفظة أعمال، شرح طريقة العمل، والقيمة والمدة (العميل يطلب WordPress/Elementor كميزة إضافية).
+- الحساب/التحقق: حساب 99Freelas مجاني (`Cadastre-se` / `Login`) مطلوب لإرسال العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso criar um site moderno, responsivo e personalizado em WordPress/Elementor, com identidade visual/logotipo simples e alinhado à sua empresa, sem template genérico. Entrego layout para desktop e celular, páginas principais, contato e orientação básica para edição. Meus serviços começam em US$ 49 (https://mdm1.org/services/); na proposta envio portfólio, processo de trabalho, valor fechado e prazo.»
+
+## 4. 2026-12-30 — Configurar site de vendas no WordPress com WooCommerce
+- الرابط: https://www.99freelas.com.br/project/configurar-site-de-vendas-no-wordpress-com-woocommerce-807967
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ `Publicado: ontem às 11:25` (2026-12-30)؛ `Propostas: 119`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع خطة إعداد WooCommerce، بوابة الدفع، والمظهر، مع طلب بيانات الوصول/بوابة الدفع المطلوبة.
+- الحساب/التحقق: حساب 99Freelas مجاني (`Cadastre-se` / `Login`) مطلوب لإرسال العرض؛ لا يظهر تحقق هوية أو اختبار في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso configurar sua loja em WordPress + WooCommerce: ajustes visuais do tema, páginas essenciais (loja/produto/carrinho/checkout), configuração e teste do gateway de pagamento escolhido e verificação do fluxo de compra no desktop e celular. Meus serviços começam em US$ 49 (https://mdm1.org/services/); na proposta confirmo o gateway, acesso necessário, valor fechado e prazo.»
+
+## 5. 2026-12-30 — WordPress/PHP Developer for Site Recovery & Stabilization
 - الرابط: https://www.freelancer.com/projects/wordpress/wordpress-php-developer-for-site
 - الميزانية: `$2-8 USD / hour`؛ `Open`؛ نُشر قبل ~3 ساعات؛ `Ends in 6 days`؛ `158 proposals`.
 - طريقة التقديم: زر `Bid on the project` في صفحة المشروع على Freelancer مع خطة تشخيص (نسخة احتياطية، فحص mu-plugins/الثيم/قاعدة البيانات/السيرفر)، تقرير مكتوب بالمشكلات وساعات إصلاح مقترحة، ثم إصلاحات موافَق عليها واختبار نهائي.
