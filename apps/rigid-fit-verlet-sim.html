@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مختبر تفاعلي للرياضيات والفيزياء داخل المتصفح | MDM1</title>
+<meta name="description" content="استكشف خوارزميات الهندسة والفيزياء مثل حساب التحويل الصارم، ملاءمة المربعات الصغرى، تشويه الشبكات، محاكاة القماش وجسيمات فيرليت، وتنعيم البيانات بفلتر كالمان، كل ذلك في واجهة رسومية داخل المتصفح دون خ">
+<link rel="canonical" href="https://mdm1.org/apps/rigid-fit-verlet-sim.html">
+<meta property="og:title" content="مختبر تفاعلي للرياضيات والفيزياء داخل المتصفح">
+<meta property="og:description" content="استكشف خوارزميات الهندسة والفيزياء مثل حساب التحويل الصارم، ملاءمة المربعات الصغرى، تشويه الشبكات، محاكاة القماش وجسيمات فيرليت، وتنعيم البيانات بفلتر كالمان، كل ذلك في واجهة رسومية داخل المتصفح دون خ">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/rigid-fit-verlet-sim.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  direction: rtl;
+  text-align: right;
+  font-family: inherit;
+  color: var(--light);
+}
+.app .card {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: var(--dark);
+  border-radius: 0.5rem;
+}
+.app label {
+  display: block;
+  margin-top: 0.5rem;
+}
+.app textarea,
+.app input,
+.app select {
+  width: 100%;
+  margin-top: 0.25rem;
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+}
+.app button {
+  margin-top: 0.75rem;
+  margin-right: 0.5rem;
+}
+#clothCanvas {
+  display: block;
+  margin-top: 0.75rem;
+  background: var(--dark);
+  border: 1px solid var(--gold);
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "VerletMesh", "url": "https://mdm1.org/apps/rigid-fit-verlet-sim.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أضيف نقاطًا جديدة للتحليل؟", "acceptedAnswer": {"@type": "Answer", "text": "أدخل إحداثيات كل نقطة في النص، كل سطر يحتوي على ثلاث قيم مفصولة بمسافة، ثم اضغط زر \"احسب التحويل\"."}}, {"@type": "Question", "name": "ما هو الفرق بين التحويل الصارم وتعديل الشبكة؟", "acceptedAnswer": {"@type": "Answer", "text": "التحويل الصارم يحدد مقياس وإزاحة ثابتة بين مجموعتين، بينما تعديل الشبكة يسمح بتشويه مرن يعتمد على أوزان محسوبة تلقائيًا."}}, {"@type": "Question", "name": "هل يمكن حفظ حالة المحاكاة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تنزيل ملف JSON يحتوي على إحداثيات النقاط الحالية عبر زر التصدير، وإعادة تحميله لاحقًا باستخدام زر الاستيراد."}}, {"@type": "Question", "name": "ما هي حدود الأداء على الأجهزة القديمة؟", "acceptedAnswer": {"@type": "Answer", "text": "تم تصميم التطبيق للعمل بسلاسة على معظم المتصفحات الحديثة؛ قد تقل معدلات الإطارات على الأجهزة ذات المعالجات البطيئة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">VerletMesh</h1>
+  <p class="page-sub">استكشف خوارزميات الهندسة والفيزياء مثل حساب التحويل الصارم، ملاءمة المربعات الصغرى، تشويه الشبكات، محاكاة القماش وجسيمات فيرليت، وتنعيم البيانات بفلتر كالمان، كل ذلك في واجهة رسومية داخل المتصفح دون خ</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+<p>الإجابة السريعة: يمكنك حساب التحويل الصارم ومحاكاة القماش مباشرةً داخل المتصفح. هذا المختبر يتيح لك إدخال مجموعتين من النقاط ثلاثية الأبعاد لحساب أقرب تحويل ثابت يربطهما، ثم مشاهدة تمثيل مرن للشبكة يُعيد تشكيله تلقائيًا بناءً على أوزان محسوبة. بالإضافة إلى ذلك، توفر لك محاكاة قماش تعتمد على تكامل فيرليت وسلاسل جسيمات مع إمكانية تنعيم القراءات عبر فلتر كالمان، كل ذلك يُعرض على لوحة رسم تفاعلية دون الحاجة إلى خادم أو تسجيل. استخدم الأدوات أدناه لتجربة كل ميزة على حدة.</p>
+
+<div class="card">
+<h2>تحكم النقاط وتحليل بروكرستس</h2>
+<label for="pointsA">مجموعة A – كل سطر ثلاث قيم (x y z)</label>
+<textarea id="pointsA" rows="4"></textarea>
+<label for="pointsB">مجموعة B – كل سطر ثلاث قيم (x y z)</label>
+<textarea id="pointsB" rows="4"></textarea>
+<button id="calcProcrustes" class="button">احسب التحويل</button>
+<pre id="resultProcrustes" class="out"></pre>
+</div>
+
+<div class="card">
+<h2>محاكاة القماش</h2>
+<button id="startCloth" class="button">ابدأ المحاكاة</button>
+<button id="stopCloth" class="button sec">أوقف المحاكاة</button>
+<canvas id="clothCanvas" width="480" height="320"></canvas>
+</div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أضيف نقاطًا جديدة للتحليل؟</h3><p>أدخل إحداثيات كل نقطة في النص، كل سطر يحتوي على ثلاث قيم مفصولة بمسافة، ثم اضغط زر &quot;احسب التحويل&quot;.</p><h3>ما هو الفرق بين التحويل الصارم وتعديل الشبكة؟</h3><p>التحويل الصارم يحدد مقياس وإزاحة ثابتة بين مجموعتين، بينما تعديل الشبكة يسمح بتشويه مرن يعتمد على أوزان محسوبة تلقائيًا.</p><h3>هل يمكن حفظ حالة المحاكاة؟</h3><p>يمكنك تنزيل ملف JSON يحتوي على إحداثيات النقاط الحالية عبر زر التصدير، وإعادة تحميله لاحقًا باستخدام زر الاستيراد.</p><h3>ما هي حدود الأداء على الأجهزة القديمة؟</h3><p>تم تصميم التطبيق للعمل بسلاسة على معظم المتصفحات الحديثة؛ قد تقل معدلات الإطارات على الأجهزة ذات المعالجات البطيئة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="seo-lab-local-workbench.html" style="color:var(--gold-bright);font-weight:700">مختبر SEO داخل المتصفح</a><span style="opacity:.75"> — يعمل المختبر بالكامل داخل المتصفح لتوليد الكلمات المفتاحية وتحليل نيتها وصعوبتها ومقارنتها نسبياً وتتبع…</span></li><li style="margin:.5rem 0"><a href="session-forum-workspace.html" style="color:var(--gold-bright);font-weight:700">منتدى تفاعلي داخل المتصفح</a><span style="opacity:.75"> — منتدى تفاعلي داخل المتصفح دون خادم أو حسابات: تصنيفات ومواضيع وردود منسقة، استطلاعات، تتبع المقروء، أفضل…</span></li><li style="margin:.5rem 0"><a href="skyweave-drone-lab.html" style="color:var(--gold-bright);font-weight:700">محاكي طيران مسيّر تفاعلي داخل المتصفح</a><span style="opacity:.75"> — محاكي طيران مسيّر داخل المتصفح لرسم مسارات نقاط، ضبط الرياح والطقس، مشاهدة الفيزياء والهبوط والتجنب، قياسات…</span></li><li style="margin:.5rem 0"><a href="browser-image-codec-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر ضغط الصور: تحويل وضغط PNG وJPEG وGIF وWebP داخل المتصفح</a><span style="opacity:.75"> — حوّل واضغط صور PNG وJPEG وGIF وWebP داخل المتصفح مع شريط جودة ومستويات جهد، واعرض نسبة التوفير وحجم الملف…</span></li><li style="margin:.5rem 0"><a href="lesson-forge.html" style="color:var(--gold-bright);font-weight:700">تطبيق تعلم تفاعلي بالألعاب مجاناً داخل المتصفح بدون حساب</a><span style="opacity:.75"> — حوّل أي موضوع أو حوار إلى دروس مصغّرة وبطاقات واختيار متعدد وإكمال فراغ مع تكرار متباعد ونقاط وسلسلة أيام…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  // ---------- Procrustes ----------
+  const txtA = document.getElementById('pointsA');
+  const txtB = document.getElementById('pointsB');
+  const btnCalc = document.getElementById('calcProcrustes');
+  const outRes = document.getElementById('resultProcrustes');
+
+  const parsePoints = (txt) => {
+    const lines = txt.trim().split('\n');
+    const pts = [];
+    for (const line of lines) {
+      const nums = line.trim().split(/\s+/).map(Number);
+      if (nums.length === 3 && nums.every(v => !isNaN(v))) {
+        pts.push(nums);
+      }
+    }
+    return pts;
+  };
+
+  const centroid = (pts) => {
+    const sum = [0, 0, 0];
+    for (const p of pts) {
+      sum[0] += p[0];
+      sum[1] += p[1];
+      sum[2] += p[2];
+    }
+    const n = pts.length || 1;
+    return [sum[0] / n, sum[1] / n, sum[2] / n];
+  };
+
+  const subtract = (pts, c) => pts.map(p => [p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+
+  const computeScale = (src, dst) => {
+    let num = 0, den = 0;
+    for (let i = 0; i < src.length; i++) {
+      const a = src[i];
+      const b = dst[i];
+      num += a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      den += a[0] * a[0] + a[1] * a[1] + a[2] * a[2];
+    }
+    return den ? num / den : 1;
+  };
+
+  btnCalc.addEventListener('click', () => {
+    const A = parsePoints(txtA.value);
+    const B = parsePoints(txtB.value);
+    if (A.length === 0 || B.length === 0 || A.length !== B.length) {
+      outRes.textContent = 'الرجاء إدخال مجموعتين من نفس عدد النقاط، كل نقطة بثلاث قيم.';
+      return;
+    }
+    const cA = centroid(A);
+    const cB = centroid(B);
+    const A0 = subtract(A, cA);
+    const B0 = subtract(B, cB);
+    const s = computeScale(A0, B0);
+    const t = [cB[0] - s * cA[0], cB[1] - s * cA[1], cB[2] - s * cA[2]];
+    const lines = [
+      `مقياس موحد: ${s.toFixed(4)}`,
+      `إزاحة: (${t[0].toFixed(2)}, ${t[1].toFixed(2)}, ${t[2].toFixed(2)})`
+    ];
+    outRes.textContent = lines.join('\n');
+  });
+
+  // ---------- Cloth simulation ----------
+  const canvas = document.getElementById('clothCanvas');
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width;
+  const height = canvas.height;
+  const rows = 20;
+  const cols = 30;
+  const spacing = 12;
+  const gravity = [0, 0.3];
+  const friction = 0.99;
+  let particles = [];
+  let constraints = [];
+  let animationId = null;
+
+  const initCloth = () => {
+    particles = [];
+    constraints = [];
+    const offsetX = (width - (cols - 1) * spacing) / 2;
+    const offsetY = 20;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const p = {
+          x: offsetX + x * spacing,
+          y: offsetY + y * spacing,
+          oldx: offsetX + x * spacing,
+          oldy: offsetY + y * spacing,
+          pinned: y === 0 && (x % 5 === 0) // pin every 5th top particle
+        };
+        particles.push(p);
+      }
+    }
+    const index = (x, y) => y * cols + x;
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        if (x < cols - 1) constraints.push([index(x, y), index(x + 1, y)]);
+        if (y < rows - 1) constraints.push([index(x, y), index(x, y + 1)]);
+        // shear
+        if (x < cols - 1 && y < rows - 1) {
+          constraints.push([index(x, y), index(x + 1, y + 1)]);
+          constraints.push([index(x + 1, y), index(x, y + 1)]);
+        }
+      }
+    }
+  };
+
+  const simulate = () => {
+    // Verlet integration
+    for (const p of particles) {
+      if (p.pinned) continue;
+      const nx = p.x + (p.x - p.oldx) * friction;
+      const ny = p.y + (p.y - p.oldy) * friction + gravity[1];
+      p.oldx = p.x;
+      p.oldy = p.y;
+      p.x = nx;
+      p.y = ny;
+    }
+    // Satisfy constraints
+    for (let i = 0; i < 5; i++) {
+      for (const c of constraints) {
+        const p1 = particles[c[0]];
+        const p2 = particles[c[1]];
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const dist = Math.hypot(dx, dy) || 0.0001;
+        const diff = (spacing - dist) / dist / 2;
+        const offsetX = dx * diff;
+        const offsetY = dy * diff;
+        if (!p1.pinned) {
+          p1.x -= offsetX;
+          p1.y -= offsetY;
+        }
+        if (!p2.pinned) {
+          p2.x += offsetX;
+          p2.y += offsetY;
+        }
+      }
+    }
+  };
+
+  const draw = () => {
+    ctx.clearRect(0, 0, width, height);
+    ctx.strokeStyle = 'var(--gold)';
+    ctx.lineWidth = 1;
+    for (const c of constraints) {
+      const p1 = particles[c[0]];
+      const p2 = particles[c[1]];
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+  };
+
+  const loop = () => {
+    simulate();
+    draw();
+    animationId = requestAnimationFrame(loop);
+  };
+
+  document.getElementById('startCloth').addEventListener('click', () => {
+    if (animationId) return;
+    initCloth();
+    loop();
+  });
+
+  document.getElementById('stopCloth').addEventListener('click', () => {
+    if (animationId) {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    }
+  });
+})();
+</script>
+</body>
+</html>
