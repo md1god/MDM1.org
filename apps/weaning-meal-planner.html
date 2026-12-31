@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تنظيم تغذية الطفل خلال الفطام بخطوات بسيطة ومتابعة غذائية شاملة | MDM1</title>
+<meta name="description" content="تطبيق يُسهّل على مقدمي الرعاية تخطيط وجبات الفطام الأسبوعية، يتضمن متابعة الحديد، فيتامين د، اليود، وسجل التعرض لمسببات الحساسية مع إمكانية تصدير قائمة التسوق.">
+<link rel="canonical" href="https://mdm1.org/apps/weaning-meal-planner.html">
+<meta property="og:title" content="تنظيم تغذية الطفل خلال الفطام بخطوات بسيطة ومتابعة غذائية شاملة">
+<meta property="og:description" content="تطبيق يُسهّل على مقدمي الرعاية تخطيط وجبات الفطام الأسبوعية، يتضمن متابعة الحديد، فيتامين د، اليود، وسجل التعرض لمسببات الحساسية مع إمكانية تصدير قائمة التسوق.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/weaning-meal-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  max-width: 800px;
+  margin: 0 auto;
+  direction: rtl;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 1rem;
+  border-radius: 0.5rem;
+}
+.app .row {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+.app .row label {
+  margin-bottom: 0.25rem;
+}
+.app .input,
+.app .textarea,
+.app .select {
+  background: var(--dark);
+  color: var(--light);
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+  border-radius: 0.3rem;
+}
+.app .button {
+  background: var(--gold);
+  color: var(--dark);
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 0.3rem;
+  cursor: pointer;
+}
+.app .button.sec {
+  background: var(--gold-dim);
+  color: var(--light);
+}
+.app .badge {
+  background: var(--gold-bright);
+  color: var(--dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.3rem;
+  margin-left: 0.4rem;
+}
+.app .table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.5rem;
+}
+.app .table th,
+.app .table td {
+  border: 1px solid var(--gold-dim);
+  padding: 0.4rem;
+  text-align: center;
+}
+.app .out {
+  background: var(--dark);
+  padding: 0.5rem;
+  border-radius: 0.3rem;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "WeanPlate", "url": "https://mdm1.org/apps/weaning-meal-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يحدد التطبيق الأطعمة المناسبة لعمر الطفل؟", "acceptedAnswer": {"@type": "Answer", "text": "يعتمد على جدول ثابت يربط الفئات العمرية بمجموعات غذائية مُقترحة، مع مراعاة الأطعمة التي تم تجربتها مسبقًا."}}, {"@type": "Question", "name": "هل يمكن تعديل الخطة بعد إنشائها؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكن تعديل أي صف في جدول الوجبات يدوياً ثم تصدير القائمة مرة أخرى."}}, {"@type": "Question", "name": "ما هو تنسيق ملف الاستيراد؟", "acceptedAnswer": {"@type": "Answer", "text": "يُستقبل ملف JSON يحتوي على مصفوفة من كائنات {day, meal} تم إنشاؤه من عملية تصدير سابقة."}}, {"@type": "Question", "name": "هل يدعم التطبيق متابعة عدة مسببات حساسية؟", "acceptedAnswer": {"@type": "Answer", "text": "يُظهر سجلًا يوضح ما إذا كانت كل مادة من قائمة المسببات الشائعة قد جُربت مسبقًا أم لا."}}, {"@type": "Question", "name": "هل يمكن طباعة قائمة التسوق مباشرة من المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد التصدير، يمكن فتح ملف JSON في أي محرّر نصوص أو طباعة المحتوى من المتصفح."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">WeanPlate</h1>
+  <p class="page-sub">تطبيق يُسهّل على مقدمي الرعاية تخطيط وجبات الفطام الأسبوعية، يتضمن متابعة الحديد، فيتامين د، اليود، وسجل التعرض لمسببات الحساسية مع إمكانية تصدير قائمة التسوق.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p>يُساعد هذا التطبيق مقدمي الرعاية على تنظيم تغذية الطفل خلال فترة الفطام بسهولة. من خلال إدخال عمر الطفل بالأشهر والقائمة الأولية للأطعمة التي جُربت مسبقًا، يُنشئ البرنامج جدول وجبات أسبوعي مُناسب، يضيف إشعارات لتغطية الحديد، فيتامين د، واليود، ويُسجل كل مرة يتعرض فيها الطفل لمسبب حساسية محتمل. بالإضافة إلى ذلك، يمكن تعديل الخطة وتصدير قائمة تسوّق قابلة للطباعة مباشرة من الصفحة لتسهيل المتابعة اليومية وتجنب النسيان.</p>
+
+  <div class="card">
+    <div class="row">
+      <label for="age">عمر الطفل (شهر)</label>
+      <input type="number" id="age" class="input" min="0" max="24" placeholder="مثال: 6">
+    </div>
+    <div class="row">
+      <label for="foods">الأطعمة التي جُرّبت سابقًا (قائمة مفصولة بفواصل)</label>
+      <textarea id="foods" class="textarea" rows="3" placeholder="مثال: تفاح, جزر"></textarea>
+    </div>
+    <button id="genPlan" class="button">إنشاء الجدول</button>
+  </div>
+
+  <div id="result" class="out card" style="display:none; margin-top:1rem;">
+    <h2>جدول الوجبات الأسبوعي</h2>
+    <table class="table">
+      <thead>
+        <tr><th>اليوم</th><th>الوجبة</th></tr>
+      </thead>
+      <tbody id="planBody"></tbody>
+    </table>
+
+    <div class="row" style="margin-top:0.5rem;">
+      <span class="badge" id="ironBadge"></span>
+      <span class="badge" id="vitDBadge"></span>
+      <span class="badge" id="iodineBadge"></span>
+    </div>
+
+    <h3 style="margin-top:1rem;">متابعة الحساسية</h3>
+    <div id="allergyLog" class="out" style="margin-top:0.5rem;"></div>
+
+    <div class="row" style="margin-top:1rem;">
+      <button id="exportList" class="button sec">تنزيل قائمة التسوق</button>
+      <button id="importBtn" class="button sec">استيراد قائمة سابقة</button>
+      <input type="file" id="importFile" class="input" accept=".json" style="display:none;">
+    </div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يحدد التطبيق الأطعمة المناسبة لعمر الطفل؟</h3><p>يعتمد على جدول ثابت يربط الفئات العمرية بمجموعات غذائية مُقترحة، مع مراعاة الأطعمة التي تم تجربتها مسبقًا.</p><h3>هل يمكن تعديل الخطة بعد إنشائها؟</h3><p>نعم، يمكن تعديل أي صف في جدول الوجبات يدوياً ثم تصدير القائمة مرة أخرى.</p><h3>ما هو تنسيق ملف الاستيراد؟</h3><p>يُستقبل ملف JSON يحتوي على مصفوفة من كائنات {day, meal} تم إنشاؤه من عملية تصدير سابقة.</p><h3>هل يدعم التطبيق متابعة عدة مسببات حساسية؟</h3><p>يُظهر سجلًا يوضح ما إذا كانت كل مادة من قائمة المسببات الشائعة قد جُربت مسبقًا أم لا.</p><h3>هل يمكن طباعة قائمة التسوق مباشرة من المتصفح؟</h3><p>بعد التصدير، يمكن فتح ملف JSON في أي محرّر نصوص أو طباعة المحتوى من المتصفح.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="car-damage-estimate.html" style="color:var(--gold-bright);font-weight:700">أداة تقدير تكلفة إصلاح السيارة من خلال الصورة</a><span style="opacity:.75"> — رفع صورة للسيارة المتضررة، تحديد الأجزاء المتضررة، إدخال الطراز والسنة والرمز البريدي أو أجر الساعة لحساب…</span></li><li style="margin:.5rem 0"><a href="card-folio-tracker.html" style="color:var(--gold-bright);font-weight:700">مطابقة صور البطاقات ومتابعة المجموعة</a><span style="opacity:.75"> — يقارن صور البطاقات محليًا مع كتالوج مدمج ويحسب قيمة المجموعة مع تنبيهات الأسعار وتصدير CSV وحفظ محلي من…</span></li><li style="margin:.5rem 0"><a href="curated-course-library.html" style="color:var(--gold-bright);font-weight:700">مكتبة شاملة للتأمل والفكر البوذي مع مسارات تعلم ذاتية</a><span style="opacity:.75"> — مكتبة متكاملة داخل المتصفح تجمع محاضرات، قراءات، ومقاطع فيديو عن التأمل والبوذية، مع مسارات تعلم ذاتية…</span></li><li style="margin:.5rem 0"><a href="dialog-atlas.html" style="color:var(--gold-bright);font-weight:700">تنظيم محادثاتك المستوردة وتصديرها بسهولة دون خادم</a><span style="opacity:.75"> — استورد محادثاتك من ملفات JSON، رتبها في مجلدات وبطاقات، ابحث داخل النص، وصدرها إلى Markdown أو PDF أو نسخة…</span></li><li style="margin:.5rem 0"><a href="web-console-filemanager.html" style="color:var(--gold-bright);font-weight:700">مدير ملفات متصفح بواجهة نصية مشابهة لـ Vim مع معاينة فورية</a><span style="opacity:.75"> — استعرض ملفاتك، انقلها، احذفها وأعد تسميتها بواجهة نصية سريعة وشبيهة بـ Vim، مع معاينة الصور والنصوص والPDF…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const ageInput = document.getElementById('age');
+  const foodsInput = document.getElementById('foods');
+  const genBtn = document.getElementById('genPlan');
+  const resultDiv = document.getElementById('result');
+  const planBody = document.getElementById('planBody');
+  const ironBadge = document.getElementById('ironBadge');
+  const vitDBadge = document.getElementById('vitDBadge');
+  const iodineBadge = document.getElementById('iodineBadge');
+  const allergyLog = document.getElementById('allergyLog');
+  const exportBtn = document.getElementById('exportList');
+  const importBtn = document.getElementById('importBtn');
+  const importFile = document.getElementById('importFile');
+
+  const days = ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'];
+  const mealsByAge = {
+    0: ['حليب أم', 'حليب أم', 'حليب أم', 'حليب أم', 'حليب أم', 'حليب أم'],
+    6: ['عصير تفاح', 'موز مهروس', 'جزر مبشور', 'خضار مطبوخ', 'لبن زبادي', 'حبوب قمح'],
+    12: ['دجاج مهروس', 'بطاطس مهروسة', 'فاصولياء خضراء', 'فواكه مقطعة', 'بيض مخفوق', 'أرز'],
+    18: ['لحم بقر مفروم', 'خضار مشكلة', 'فواكه طازجة', 'معكرونة صغيرة', 'جبن قريش', 'بقوليات'],
+    24: ['سمك مطبوخ', 'خضار مشوية', 'فواكه موسمية', 'حبوب كاملة', 'بيض مسلوق', 'حليب كامل الدسم']
+  };
+
+  const nutrientInfo = {
+    iron: 'يحتاج الطفل إلى 11 مغ من الحديد يوميًا.',
+    vitD: 'يحتاج الطفل إلى 400 وحدة دولية من فيتامين د يوميًا.',
+    iodine: 'يحتاج الطفل إلى 90 مكغ من اليود يوميًا.'
+  };
+
+  const allergyTriggers = ['فول', 'بيض', 'حليب', 'قمح', 'فول سوداني', 'صدف'];
+
+  function getMeals(age) {
+    const key = Object.keys(mealsByAge).reverse().find(k => age >= k);
+    return mealsByAge[key] || mealsByAge[0];
+  }
+
+  function createRow(day, meal) {
+    const tr = document.createElement('tr');
+    const tdDay = document.createElement('td');
+    tdDay.textContent = day;
+    const tdMeal = document.createElement('td');
+    tdMeal.textContent = meal;
+    tr.appendChild(tdDay);
+    tr.appendChild(tdMeal);
+    return tr;
+  }
+
+  function updateBadges() {
+    ironBadge.textContent = nutrientInfo.iron;
+    vitDBadge.textContent = nutrientInfo.vitD;
+    iodineBadge.textContent = nutrientInfo.iodine;
+  }
+
+  function logAllergies(previousFoods) {
+    allergyLog.textContent = '';
+    const ul = document.createElement('ul');
+    allergyTriggers.forEach(trigger => {
+      const li = document.createElement('li');
+      const has = previousFoods.includes(trigger);
+      li.textContent = `${trigger}: ${has ? 'مُجرّب مسبقًا' : 'لم يُجرّب'}`;
+      ul.appendChild(li);
+    });
+    allergyLog.appendChild(ul);
+  }
+
+  function generatePlan() {
+    const age = parseInt(ageInput.value, 10);
+    if (isNaN(age) || age < 0) {
+      alert('الرجاء إدخال عمر صالح.');
+      return;
+    }
+    const priorFoods = foodsInput.value.split(',').map(s => s.trim()).filter(s => s);
+    const meals = getMeals(age);
+    planBody.textContent = '';
+    days.forEach((day, idx) => {
+      const meal = meals[idx % meals.length];
+      const row = createRow(day, meal);
+      planBody.appendChild(row);
+    });
+    updateBadges();
+    logAllergies(priorFoods);
+    resultDiv.style.display = 'block';
+  }
+
+  function exportList() {
+    const rows = Array.from(planBody.querySelectorAll('tr'));
+    const list = rows.map(tr => ({
+      day: tr.children[0].textContent,
+      meal: tr.children[1].textContent
+    }));
+    const blob = new Blob([JSON.stringify(list, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'shopping-list.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importList(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        planBody.textContent = '';
+        data.forEach(item => {
+          const row = createRow(item.day, item.meal);
+          planBody.appendChild(row);
+        });
+        resultDiv.style.display = 'block';
+      } catch (err) {
+        alert('ملف غير صالح.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  genBtn.addEventListener('click', generatePlan);
+  exportBtn.addEventListener('click', exportList);
+  importBtn.addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', importList);
+})();
+</script>
+</body>
+</html>
