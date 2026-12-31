@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2026-12-31 | tool | رفض المصنع — - بنيت أداة «مخطط وقت أجندة الاجتماع» (meeting-agenda-timer) كملف JSON واحد في docs/shift/app.json. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - فحصت HN Algolia (آخر "seeking freelancer" قديم: 2026-11-03)، وGitHub bounty issues، وReddit/Upwork عبر البحث (حُجب Reddit القديم/Upwork بـ403 عند ا | انظر report.md | انظر report.md |
 | 2026-12-30 | improvement | مسودة تحسين للمراجعة — - حسّنت `apps/pocket-microfinance-ledger.html`: إصلاح تجاوز استحقاق نهاية الشهر، فحص وتعقيم البيانات المحفوظة والمستوردة، تفادي حقن HTML، | انظر report.md | انظر report.md |
 | 2026-12-30 | scout | لا تغيير — - فحصت HN Algolia وGitHub bounty search وFreelancer وWorkana وPeoplePerHour؛ Reddit /r/forhire أعاد 403 فلم أقرأه. | انظر report.md | انظر report.md |
 | 2026-12-30 | tool | مسودة تطبيق للمراجعة — - بنيت في `docs/shift/app.json` أداة «مخطّط قصّ الألواح» (slug: board-cut-planner): تحدّد طول اللوح والشقّ والهامش وتوزّع القطع بثلاث طرق | انظر report.md | انظر report.md |
 | 2026-12-30 | scout | لا تغيير — - لم أستطع قراءة Reddit /r/forhire: https://www.reddit.com/r/forhire/new.json وhttps://www.reddit.com/r/forhire/new/ وhttps://old.reddit.com/r/forhir | انظر report.md | انظر report.md |
 | 2026-12-30 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «مرتب أولويات المهام» في `docs/shift/app.json` (slug: task-priority-sorter) بواجهة عربية أصلية. | انظر report.md | انظر report.md |
-| 2026-12-30 | scout | لا تغيير — - حسّنت تطبيق WordPair (`apps/offline-bilingual-word-dictionary.html`) للوضوح والجوال: تسميات عربي/English، تخطيط متجاوب، ورسائل حالة أوضح. | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 
