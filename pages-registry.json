@@ -14813,5 +14813,11 @@
     "title": "MilestoneKid",
     "date": "2026-12-30T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/final-grade-calculator",
+    "title": "GradeTarget",
+    "date": "2026-12-31T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mdm1.org/tools/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://mdm1.org/tools/</loc><lastmod>2026-12-31</lastmod></url>
   <url><loc>https://mdm1.org/tools/bmi-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/end-of-service-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/loan-installment-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
@@ -100,4 +100,5 @@
   <url><loc>https://mdm1.org/tools/jet-lag-planner.html</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://mdm1.org/tools/text-to-speech-reader.html</loc><lastmod>2026-12-30</lastmod></url>
   <url><loc>https://mdm1.org/tools/baby-milestone-checker.html</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://mdm1.org/tools/final-grade-calculator.html</loc><lastmod>2026-12-31</lastmod></url>
 </urlset>
