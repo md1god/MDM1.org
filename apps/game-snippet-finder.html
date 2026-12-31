@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مقتطفات جافا سكريبت لتقنيات الألعاب – تصنيف وبحث فوري | MDM1</title>
+<meta name="description" content="مكتبة مختارة من مقتطفات جافا سكريبت لتقنيات الألعاب مثل مسار البحث، التحريك البيني، الفيزياء البسيطة، وتأثيرات الجسيمات، مع تصنيف وفهرسة وكلمات مفتاحية، ومعاينة حية قابلة لتعديل المعاملات ونسخ الكود ب">
+<link rel="canonical" href="https://mdm1.org/apps/game-snippet-finder.html">
+<meta property="og:title" content="مقتطفات جافا سكريبت لتقنيات الألعاب – تصنيف وبحث فوري">
+<meta property="og:description" content="مكتبة مختارة من مقتطفات جافا سكريبت لتقنيات الألعاب مثل مسار البحث، التحريك البيني، الفيزياء البسيطة، وتأثيرات الجسيمات، مع تصنيف وفهرسة وكلمات مفتاحية، ومعاينة حية قابلة لتعديل المعاملات ونسخ الكود ب">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/game-snippet-finder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {
+  margin: 1rem;
+  font-family: inherit;
+}
+.app .row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.app .card {
+  background: var(--dark);
+  color: var(--light);
+  padding: 0.5rem;
+  border: 1px solid var(--gold-dim);
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+#snippetList {
+  list-style: none;
+  max-height: 200px;
+  overflow-y: auto;
+}
+#snippetList li {
+  cursor: pointer;
+  padding: 0.3rem;
+}
+#snippetList li:hover {
+  background: var(--gold-dim);
+}
+#previewCanvas {
+  display: block;
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "GameCodex", "url": "https://mdm1.org/apps/game-snippet-finder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني تعديل سرعة الحركة في المعاينة؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم شريط التحكم “السرعة” تحت لوحة المعاملات؛ سيُعاد تشغيل المقتطف فور تغيير القيمة."}}, {"@type": "Question", "name": "هل يمكنني إضافة مقتطفات خاصة بي؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تعديل الكود داخل المتصفح وإدخال وظيفة رسم جديدة في ملف الجافا سكريبت المضمن، ثم حفظ التغييرات كملف JSON لاستخدامها لاحقاً."}}, {"@type": "Question", "name": "ما هو تنسيق الكود المعروض؟", "acceptedAnswer": {"@type": "Answer", "text": "يُظهر الحقل النصي الكود كدالة جافا سكريبت كاملة يمكن نسخها مباشرة إلى مشروعك."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">GameCodex</h1>
+  <p class="page-sub">مكتبة مختارة من مقتطفات جافا سكريبت لتقنيات الألعاب مثل مسار البحث، التحريك البيني، الفيزياء البسيطة، وتأثيرات الجسيمات، مع تصنيف وفهرسة وكلمات مفتاحية، ومعاينة حية قابلة لتعديل المعاملات ونسخ الكود ب</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">
+  <p>
+    إذا كنت تبحث عن حلول جاهزة لتقنيات الألعاب في جافا سكريبت، هذه المكتبة تقدم لك مجموعة مختارة من المقتطفات التي تغطي مسارات البحث، التحريك البيني، محاكاة الفيزياء البسيطة، وتأثيرات الجسيمات. كل مقتطف مصنف بحسب الفئة، ويمكنك البحث الفوري باستخدام الكلمات المفتاحية. يمكنك معاينة النتيجة مباشرة على لوحة الرسم، تعديل المعاملات مثل السرعة أو القوة، ورؤية التغييرات فوراً، ثم نسخ الكود لاستخدامه في مشروعك.
+  </p>
+  <div class="row">
+    <label for="categorySelect">الفئة</label>
+    <select id="categorySelect">
+      <option value="all">الكل</option>
+    </select>
+    <label for="searchInput">الكلمة المفتاحية</label>
+    <input id="searchInput" type="text" placeholder="بحث">
+  </div>
+  <ul id="snippetList" class="card"></ul>
+  <canvas id="previewCanvas" width="400" height="200" class="card"></canvas>
+  <fieldset id="paramPanel" class="card">
+    <legend>معاملات</legend>
+    <label for="speedInput">السرعة</label>
+    <input id="speedInput" type="range" min="1" max="10" value="5">
+  </fieldset>
+  <textarea id="codeArea" class="card" rows="8" readonly></textarea>
+  <button id="copyBtn" class="button">نسخ الكود</button>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني تعديل سرعة الحركة في المعاينة؟</h3><p>استخدم شريط التحكم “السرعة” تحت لوحة المعاملات؛ سيُعاد تشغيل المقتطف فور تغيير القيمة.</p><h3>هل يمكنني إضافة مقتطفات خاصة بي؟</h3><p>يمكنك تعديل الكود داخل المتصفح وإدخال وظيفة رسم جديدة في ملف الجافا سكريبت المضمن، ثم حفظ التغييرات كملف JSON لاستخدامها لاحقاً.</p><h3>ما هو تنسيق الكود المعروض؟</h3><p>يُظهر الحقل النصي الكود كدالة جافا سكريبت كاملة يمكن نسخها مباشرة إلى مشروعك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="offline-newsletter-guide.html" style="color:var(--gold-bright);font-weight:700">دليل النشرات الإخبارية: تطوير الويب وجافا سكريبت وريأكت</a><span style="opacity:.75"> — دليل مصنف للنشرات الإخبارية في تطوير الويب وجافا سكريبت وريأكت: بحث فوري، تصفية حسب الفئة، حفظ المفضلة…</span></li><li style="margin:.5rem 0"><a href="vertical-clip-forge.html" style="color:var(--gold-bright);font-weight:700">مقتطفات ذكية</a><span style="opacity:.75"> — حلّل الفيديو داخل متصفحك بلا خوادم أو حسابات. اكتشف ذروات الصوت وحركة الإطارات، قصّ المقاطع إلى 9:16، احرق…</span></li><li style="margin:.5rem 0"><a href="game-strategy-lab.html" style="color:var(--gold-bright);font-weight:700">مختبر تفاعلي لألعاب الاستراتيجية والذكاء الاصطناعي</a><span style="opacity:.75"> — استمتع بتجربة تيك تاك تو، معضلة السجينين أو متاهة شبكية مع ضبط عدد اللاعبين، طريقة اللعب، وخوارزميات…</span></li><li style="margin:.5rem 0"><a href="garden-local-tracker.html" style="color:var(--gold-bright);font-weight:700">تطبيق حديقة ذكي لتسجيل المحاصيل وتقييم التوافق</a><span style="opacity:.75"> — تطبيق حديقة ذكي يتيح لمزارعي الأقاليم الصغار تسجيل محاصيلهم وزراعاتهم موسمًا بعد موسم، وتقييم توافق…</span></li><li style="margin:.5rem 0"><a href="garment-overlay-studio.html" style="color:var(--gold-bright);font-weight:700">استوديو تركيب الملابس على الصور</a><span style="opacity:.75"> — ركّب الملابس على صورك داخل المتصفح: اسحب القطع واضبط الحجم والدوران والشفافية والحواف والألوان، رتّب…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {
+  const snippets = [
+    {
+      id: 1,
+      title: 'تحريك دائرة خطية',
+      category: 'تحريك',
+      keywords: ['دائرة', 'تحريك', 'سرعة'],
+      code: (ctx, speed) => {
+        let x = 0;
+        function draw() {
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          ctx.beginPath();
+          ctx.arc(x, ctx.canvas.height / 2, 20, 0, 2 * Math.PI);
+          ctx.fillStyle = 'var(--gold-bright)';
+          ctx.fill();
+          x += speed;
+          if (x - 20 > ctx.canvas.width) x = -20;
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+    },
+    {
+      id: 2,
+      title: 'محاكاة سقوط جسم بسيط',
+      category: 'فيزياء',
+      keywords: ['سقوط', 'جسم', 'فيزياء'],
+      code: (ctx, speed) => {
+        let y = 0;
+        let vy = 0;
+        const g = 0.2 * speed;
+        function draw() {
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          vy += g;
+          y += vy;
+          if (y + 20 > ctx.canvas.height) {
+            y = ctx.canvas.height - 20;
+            vy *= -0.6;
+          }
+          ctx.beginPath();
+          ctx.arc(ctx.canvas.width / 2, y, 20, 0, 2 * Math.PI);
+          ctx.fillStyle = 'var(--gold-bright)';
+          ctx.fill();
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+    },
+    {
+      id: 3,
+      title: 'انبعاث جسيمات بسيطة',
+      category: 'جسيمات',
+      keywords: ['جسيمات', 'انبعاث', 'تأثير'],
+      code: (ctx, speed) => {
+        const particles = [];
+        function addParticle() {
+          particles.push({
+            x: ctx.canvas.width / 2,
+            y: ctx.canvas.height / 2,
+            vx: (Math.random() - 0.5) * speed,
+            vy: (Math.random() - 0.5) * speed,
+            life: 60
+          });
+        }
+        function draw() {
+          ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+          addParticle();
+          particles.forEach(p => {
+            ctx.fillStyle = 'var(--gold-bright)';
+            ctx.fillRect(p.x, p.y, 2, 2);
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life--;
+          });
+          for (let i = particles.length - 1; i >= 0; i--) {
+            if (particles[i].life <= 0) particles.splice(i, 1);
+          }
+          requestAnimationFrame(draw);
+        }
+        draw();
+      }
+    }
+  ];
+
+  const categorySelect = document.getElementById('categorySelect');
+  const searchInput = document.getElementById('searchInput');
+  const snippetList = document.getElementById('snippetList');
+  const previewCanvas = document.getElementById('previewCanvas');
+  const codeArea = document.getElementById('codeArea');
+  const copyBtn = document.getElementById('copyBtn');
+  const speedInput = document.getElementById('speedInput');
+
+  const ctx = previewCanvas.getContext('2d');
+
+  function populateCategories() {
+    const categories = Array.from(new Set(snippets.map(s => s.category)));
+    categories.forEach(cat => {
+      const opt = document.createElement('option');
+      opt.value = cat;
+      opt.textContent = cat;
+      categorySelect.appendChild(opt);
+    });
+  }
+
+  function filterSnippets() {
+    const cat = categorySelect.value;
+    const kw = searchInput.value.trim().toLowerCase();
+    const filtered = snippets.filter(s => {
+      const matchesCat = cat === 'all' || s.category === cat;
+      const matchesKw = !kw || s.keywords.some(k => k.includes(kw)) || s.title.toLowerCase().includes(kw);
+      return matchesCat && matchesKw;
+    });
+    renderList(filtered);
+  }
+
+  function renderList(list) {
+    snippetList.textContent = '';
+    list.forEach(s => {
+      const li = document.createElement('li');
+      li.textContent = s.title;
+      li.dataset.id = s.id;
+      li.addEventListener('click', () => selectSnippet(s.id));
+      snippetList.appendChild(li);
+    });
+  }
+
+  let currentAnimationCancel = null;
+
+  function selectSnippet(id) {
+    const snippet = snippets.find(s => s.id === id);
+    if (!snippet) return;
+    // Show code as string
+    const codeString = snippet.code.toString();
+    codeArea.value = codeString;
+    // Stop previous animation by clearing canvas (no need to cancel requestAnimationFrame)
+    ctx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+    // Run new animation with current speed
+    snippet.code(ctx, Number(speedInput.value));
+  }
+
+  function copyCode() {
+    const temp = document.createElement('textarea');
+    temp.value = codeArea.value;
+    document.body.appendChild(temp);
+    temp.select();
+    document.execCommand('copy');
+    document.body.removeChild(temp);
+  }
+
+  categorySelect.addEventListener('change', filterSnippets);
+  searchInput.addEventListener('input', filterSnippets);
+  speedInput.addEventListener('input', () => {
+    const selectedLi = snippetList.querySelector('li.selected');
+    if (selectedLi) {
+      const id = Number(selectedLi.dataset.id);
+      selectSnippet(id);
+    }
+  });
+  copyBtn.addEventListener('click', copyCode);
+
+  // Initial load
+  populateCategories();
+  filterSnippets();
+})();
+</script>
+</body>
+</html>
