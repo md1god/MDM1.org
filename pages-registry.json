@@ -14819,5 +14819,11 @@
     "title": "GradeTarget",
     "date": "2026-12-31T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/word-frequency-counter",
+    "title": "WordTally",
+    "date": "2026-12-31T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
