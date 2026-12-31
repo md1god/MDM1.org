@@ -2665,6 +2665,188 @@
    "detail": "no model answer",
    "date": "2026-12-30",
    "title": "NatureMix — خطة مشروع كاملة"
+  },
+  "716": {
+   "status": "skipped",
+   "detail": "The core is a server-side job crawler with scheduled 6-hour aggregation, database indexing, user accounts, paid tiers and email alerts; it cannot run as a client-side page.",
+   "date": "2026-12-31",
+   "title": "JobRadar — خطة مشروع كاملة"
+  },
+  "719": {
+   "status": "built",
+   "detail": "",
+   "date": "2026-12-31",
+   "title": "ComplyAI — خطة مشروع كاملة",
+   "slug": "ai-act-risk-classifier",
+   "published": "2ac69ffad882438d4f7d4ab024356f05a45b6c59"
+  },
+  "727": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "TrueVisits — خطة مشروع كاملة"
+  },
+  "728": {
+   "status": "skipped",
+   "detail": "الخطة تحتاج إلى خادم محلي للوحة الوالدين عبر LAN، وحسابات أطفال مع بيانات شخصية، ودفع مقابل المحتوى والتراخيص، مما لا يمكن تنفيذه كصفحة جهة عميل واحدة.",
+   "date": "2026-12-31",
+   "title": "QuizBeacon — خطة مشروع كاملة"
+  },
+  "745": {
+   "status": "skipped",
+   "detail": "the core needs a server, user accounts, payments, storage of others' personal data (orders/names/emails), scheduled daily tasks and email alerts, plus financial/tax advice - none can run client-side o",
+   "date": "2026-12-31",
+   "title": "StoreWake — خطة مشروع كاملة"
+  },
+  "772": {
+   "status": "skipped",
+   "detail": "لا يمكن تنفيذ الفكرة كصفحة جانب عميل فقط: النواة تحتاج خادماً لجمع إجابات المساعدات الذكية عبر واجهات برمجية رسمية، وحسابات مستخدمين ببريد إلكتروني ولوحة تحكم، ونموذج دفع اشتراك، وتخزين بيانات المنافس",
+   "date": "2026-12-31",
+   "title": "CiteRank — خطة مشروع كاملة"
+  },
+  "800": {
+   "status": "skipped",
+   "detail": "الخطة تحتاج إلى خادم، حسابات مستخدمين، دفعات/اشتراكات، بيانات صحية شخصية (وزن، طول، VO₂ max)، وخوارزمية ذكاء اصطناعي، ولا يمكن تشغيلها كصفحة عميل فقط",
+   "date": "2026-12-31",
+   "title": "MoveTarget — خطة مشروع كاملة"
+  },
+  "801": {
+   "status": "skipped",
+   "detail": "يحتاج التطبيق الأساسي إلى خادم وقاعدة بيانات وحسابات ودفع وتخزين ملفات وإلغاء جلسات فوري، ولا يمكن تشغيله كصفحة جانب العميل فقط.",
+   "date": "2026-12-31",
+   "title": "PageGuard — خطة مشروع كاملة"
+  },
+  "803": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ChatNest — خطة مشروع كاملة"
+  },
+  "805": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "StreamClips — خطة مشروع كاملة"
+  },
+  "848": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "IngredientScan — خطة مشروع كاملة"
+  },
+  "860": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ParcelJSON — خطة مشروع كاملة"
+  },
+  "866": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ChatFluent — خطة مشروع كاملة"
+  },
+  "871": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ShelfMesh — خطة مشروع كاملة"
+  },
+  "903": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "RarePick — خطة مشروع كاملة"
+  },
+  "917": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "PyPartForge — خطة مشروع كاملة"
+  },
+  "435": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "BaseLens — خطة مشروع كاملة"
+  },
+  "511": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ReplyFootprint — خطة مشروع كاملة"
+  },
+  "523": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "Mirsaad AI — خطة مشروع كاملة"
+  },
+  "553": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "SafarStack — خطة مشروع كاملة"
+  },
+  "563": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "Nebulink — خطة مشروع كاملة"
+  },
+  "567": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ChannelGlide — خطة مشروع كاملة"
+  },
+  "653": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "ResaleMate — خطة مشروع كاملة"
+  },
+  "832": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "TeamNewsroom — خطة مشروع كاملة"
+  },
+  "114": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "DomainMail — خطة مشروع كاملة"
+  },
+  "128": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "RestoRun — خطة مشروع كاملة"
+  },
+  "137": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "TimeStream — خطة مشروع كاملة"
+  },
+  "147": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "BehaviorLens — خطة مشروع كاملة"
+  },
+  "175": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "Thermio — خطة مشروع كاملة"
+  },
+  "180": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2026-12-31",
+   "title": "AtmoSim — خطة مشروع كاملة"
   }
  },
  "failed": {
