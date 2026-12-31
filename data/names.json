@@ -8,6 +8,7 @@
  "apps/agent-relay-desk": "AgentGate",
  "apps/agent-swarm": "SwarmTrace",
  "apps/agent-workflow-studio": "TraceLoop",
+ "apps/ai-act-risk-classifier": "RiskClassify",
  "apps/ai-answer-mention-tracker": "BrandPulseAI",
  "apps/ai-answer-visibility-tracker": "AnswerSignal",
  "apps/ai-citation-compass": "CiteCompass",
