@@ -1,9 +1,37 @@
-## 1. 2026-12-30 — [BUG] Install banner covers the header on Android and comes back after closing
-- الرابط: https://github.com/INDIGOAZUL/la-tanda-web/issues/450
-- الميزانية: مكافأة `bounty` بعملة LTD (المبلغ غير محدد في الـ issue)؛ مفتوح؛ نُشر 2026-12-30.
-- طريقة التقديم: التعليق على الـ issue على GitHub بعرض إصلاح قصير وطلب التعيين (assign)، ثم فتح Pull Request بعد التأكيد. المالك طلب مزامنة ملفات PWA في الريبو مع الإنتاج قبل الـ PR.
-- الحساب/التحقق: يتطلب حساب GitHub مجاني للتعليق/فتح PR؛ لا يظهر تحقق هوية أو اختبار أو موافقة منصة.
-- مسودة العرض (English): «Hi! I can fix this PWA banner issue: add a `pwa_banner_dismissed_until` check inside `showInstallUI()` so the × dismissal lasts 7 days on Chrome/Android too, and move the banner below the header (or bottom safe area) so the bell stays tappable on mobile/desktop. I’ll keep the change isolated to `pwa-manager.js`/`pwa-styles.css`, add a small no-package regression test for the 7-day dismiss, and verify on 411px/mobile + desktop. My services start at $49 (https://mdm1.org/services/). If you can sync the production PWA files first, I can open a clean PR within a day of assignment.»
+## 1. 2026-12-31 — Basic website needed by January 1 (small commitment site)
+- الرابط: https://iamfreelancer.ru/zakaz/248181-do-i-have-any-contacts-on-here-that-can-get-a-website-up-and
+- الميزانية: غير محددة (المنشور يقول "I can pay")؛ منشور 2026-12-31 (Threads عبر iamfreelancer)؛ نافذة الرد مفتوحة.
+- طريقة التقديم: زر/رابط `Откликнуться` في صفحة الطلب يفتح بوت Telegram (`t.me/iam_freelance_bot`)؛ قد يتطلب ذلك التواصل عبر Telegram مع صاحب الطلب/الوسيط.
+- الحساب/التحقق: يتطلب حساب Telegram لاستخدام البوت؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build a clean, mobile-friendly one-page/basic small website and have it ready by January 1. I’ll keep it simple (clear sections, contact button, fast loading) and hand over the files/access so you can edit later. My services start at $49 (https://mdm1.org/services/). If you share the text, logo/photos, and preferred domain/hosting, I can start right away and deliver a ready-to-publish version today.»
+
+## 2. 2026-12-30 — Wix website needs fixing/improvements
+- الرابط: https://iamfreelancer.ru/zakaz/247828-if-i-wanted-to-invest-in-fixing-my-own-website-wix-hosted-wh
+- الميزانية: غير محددة (طلب استثمار/إصلاح موقع Wix قائم)؛ منشور 2026-12-30 (Threads عبر iamfreelancer)؛ نافذة الرد مفتوحة.
+- طريقة التقديم: زر/رابط `Откликнуться` في صفحة الطلب يفتح بوت Telegram (`t.me/iam_freelance_bot`).
+- الحساب/التحقق: يتطلب حساب Telegram لاستخدام البوت؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can audit and fix your existing Wix site (layout issues, mobile responsiveness, broken sections/links, speed/SEO basics) without rebuilding what already works. I’ll start with a short prioritized fix list, then apply the agreed improvements and test on desktop/mobile. My services start at $49 (https://mdm1.org/services/). Share your site URL and the top 3 issues you want fixed first, and I’ll confirm scope and turnaround.»
+
+## 3. 2026-12-30 — Need a modern website developer
+- الرابط: https://iamfreelancer.ru/zakaz/245106-need-a-modern-website-developer
+- الميزانية: غير محددة؛ منشور 2026-12-30 (Threads عبر iamfreelancer)؛ نافذة الرد مفتوحة.
+- طريقة التقديم: زر/رابط `Откликнуться` في صفحة الطلب يفتح بوت Telegram (`t.me/iam_freelance_bot`).
+- الحساب/التحقق: يتطلب حساب Telegram لاستخدام البوت؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (English): «Hi! I can build a modern, responsive website with a clean design, fast load times, and clear calls to action. I’ll confirm the pages/features you need (business site, portfolio, or landing page), then deliver a mobile-ready version you can easily update. My services start at $49 (https://mdm1.org/services/). If you share your niche, example sites you like, and must-have sections, I can propose a simple plan and timeline.»
+
+## 4. 2026-12-29 — In-person assistance with Rank Math SEO setup for WordPress (Alameda)
+- الرابط: https://www.craigslist.org/view/d/alameda-in-person-assistance-with/7hZucWhEpy8tP8ayCFzdoS
+- الميزانية: `compensation: Hourly` (المبلغ غير محدد)؛ نُشر 2026-12-29 على Craigslist East Bay.
+- طريقة التقديم: زر `reply` في صفحة Craigslist للتواصل مع صاحب الطلب (Craigslist relay)؛ الطلب يطلب ردًا مع أمثلة عمل/مؤهلات وسعر الساعة، والعمل حضوريًا في Alameda بجلسات ساعتين.
+- الحساب/التحقق: لا يتطلب حساب منصة خاص للرد عبر البريد المُرحَّل عادةً؛ لا يظهر تحقق هوية/اختبار/موافقة منصة. قيد حضوري محلي (Alameda).
+- مسودة العرض (English): «Hi! I can help set up Rank Math on your WordPress site (site settings, titles/meta templates, sitemap/indexing basics, Search Console connection, and a quick Claude-assisted content/SEO workflow if you want). I’ll work step-by-step, explain each change, and leave you with a simple checklist. My services start at $49 (https://mdm1.org/services/). Please share your site URL and whether this is a one-time setup so we can confirm an hourly session plan.»
+
+## 5. 2026-12-27 — Seeking WordPress Elementor professional to finish website buildout (Los Angeles)
+- الرابط: https://www.craigslist.org/view/d/universal-city-seeking-wordpress/oxRvEshqLwfxWBccMuyoqf
+- الميزانية: `$300`؛ نُشر 2026-12-27 على Craigslist Los Angeles.
+- طريقة التقديم: زر `reply` في صفحة Craigslist للتواصل مع صاحب الطلب (Craigslist relay) مع أمثلة/محفظة وخبرة Elementor/WordPress.
+- الحساب/التحقق: لا يتطلب حساب منصة خاص للرد عبر البريد المُرحَّل عادةً؛ لا يظهر تحقق هوية/اختبار/موافقة منصة. يفضّل التواجد المحلي (Studio City/LA) لكن يمكن تأكيد العمل عن بُعد.
+- مسودة العرض (English): «Hi! I can finish your WordPress + Elementor/Spectra site: clean up the remaining design glitches, complete the 6 pages, and add the blog, contact page, scheduling/appointment form, newsletter signup, and button animations. I’ll test mobile/desktop and keep the drag-and-drop structure easy for you to edit. My services start at $49 (https://mdm1.org/services/), and I can confirm a fixed plan to fit your $300 budget after reviewing the current site and reference design.»
 
 ## 2. 2026-12-30 — Site de afiliados em WordPress: funil, Telegram, WhatsApp e pixels
 - الرابط: https://www.99freelas.com.br/project/site-de-afiliados-em-wordpress-funil-telegram-whatsapp-e-pixels-808016
