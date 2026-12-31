@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حرّك تعابير دمية ثنائية الأبعاد وصدّر الوضع كصورة | MDM1</title>
+<meta name="description" content="حرّك تعابير دمية ثنائية الأبعاد بالمنزلقات أو تتبّع المؤشر، وجرّب تعابير جاهزة، ثم صدّر الوضع الحالي كصورة PNG أو أعد الضبط بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/character-puppet-controller.html">
+<meta property="og:title" content="حرّك تعابير دمية ثنائية الأبعاد وصدّر الوضع كصورة">
+<meta property="og:description" content="حرّك تعابير دمية ثنائية الأبعاد بالمنزلقات أو تتبّع المؤشر، وجرّب تعابير جاهزة، ثم صدّر الوضع الحالي كصورة PNG أو أعد الضبط بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/character-puppet-controller.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: flex; flex-direction: column; gap: 16px; }
+.app .app-intro { margin: 0; line-height: 1.9; color: var(--light); font-size: 1rem; }
+.app .app-main { padding: 16px; }
+.app .app-topbar { justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 10px; flex-wrap: wrap; }
+.app .app-hint { color: var(--gold-dim); font-size: 0.92rem; }
+.app .app-layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.app .app-preview { display: flex; flex-direction: column; gap: 12px; }
+.app .app-canvas { width: 100%; max-width: 360px; height: auto; border-radius: 16px; border: 1px solid var(--gold-dim); background: #1a1612; touch-action: none; align-self: center; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+.app .app-controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.app .app-section-title { margin: 0 0 4px 0; color: var(--gold-bright); font-size: 1.1rem; }
+.app .app-control { display: flex; flex-direction: column; gap: 6px; }
+.app .app-label-row { justify-content: space-between; align-items: center; gap: 8px; }
+.app .app-val { color: var(--gold); font-size: 0.9rem; min-width: 28px; text-align: left; direction: ltr; }
+.app input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; }
+.app .app-actions { flex-wrap: wrap; gap: 8px; }
+.app .app-presets-label { margin: 4px 0 0 0; }
+.app .app-hidden { display: none; }
+.app #statusOut { min-height: 24px; }
+@media (max-width: 860px) {
+  .app .app-layout { grid-template-columns: 1fr; }
+  .app .app-canvas { max-width: 100%; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "PuppetPose", "url": "https://mdm1.org/apps/character-puppet-controller.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف أستخدم وضع تتبّع المؤشر؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط على زر تفعيل تتبّع المؤشر ثم حرّك المؤشر فوق اللوحة، وسيتغير اتجاه النظر وميل الرأس تلقائيًا حسب موضع المؤشر."}}, {"@type": "Question", "name": "هل يمكنني حفظ النتيجة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تصدير الوضع الحالي كصورة PNG، كما يمكنك تصدير إعدادات التعبير كملف JSON واستيراده لاحقًا لمواصلة التعديل."}}, {"@type": "Question", "name": "ماذا يفعل زر إعادة الضبط؟", "acceptedAnswer": {"@type": "Answer", "text": "يعيد جميع المنزلقات والتعبير إلى الوضع الافتراضي ويوقف تتبّع المؤشر حتى تبدأ من جديد بسرعة."}}, {"@type": "Question", "name": "هل تعمل التعابير الجاهزة مع التعديل اليدوي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك اختيار تعبير جاهز ثم تعديل أي منزلق بعده للحصول على النتيجة التي تريدها مع معاينة فورية على اللوحة."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">PuppetPose</h1>
+  <p class="page-sub">حرّك تعابير دمية ثنائية الأبعاد بالمنزلقات أو تتبّع المؤشر، وجرّب تعابير جاهزة، ثم صدّر الوضع الحالي كصورة PNG أو أعد الضبط بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <div class="card">
+    <p class="app-intro">إجابة سريعة: يمكنك هنا تحريك دمية شخصية ثنائية الأبعاد وتعديل تعابير وجهها مباشرة أمامك في لحظتها. يوفّر هذا التطبيق منزلقات واضحة للتحكم في ميل الرأس واتجاه النظر وفتح العينين وشكل الفم والحاجبين، مع وضع لتتبّع المؤشر يمنحك تفاعلًا حيًا وسلسًا فوق اللوحة. يمكنك تجربة تعابير جاهزة مثل الابتسامة والدهشة والرمش، ثم معاينة النتيجة فورًا دون خطوات معقدة. وعند الوصول إلى الوضع المناسب، يمكنك حفظ الصورة بصيغة PNG أو تصدير إعدادات التعبير كملف واستيراده لاحقًا، أو إعادة الضبط بنقرة واحدة للبدء من جديد بالطريقة التي تناسبك.</p>
+  </div>
+
+  <div class="card app-main">
+    <div class="row app-topbar">
+      <span class="badge" id="previewBadge">معاينة مباشرة</span>
+      <span class="app-hint" id="trackHint">حرّك المنزلقات أو فعّل تتبّع المؤشر</span>
+    </div>
+    <div class="app-layout">
+      <div class="app-preview">
+        <canvas id="avatarCanvas" width="360" height="360" class="app-canvas"></canvas>
+        <div class="row app-actions">
+          <button id="exportPngBtn" type="button">تصدير صورة PNG</button>
+          <button id="exportJsonBtn" type="button" class="sec">تصدير الإعدادات</button>
+          <button id="importJsonBtn" type="button" class="sec">استيراد إعدادات</button>
+          <button id="resetBtn" type="button" class="sec">إعادة ضبط</button>
+        </div>
+        <input id="importJsonInput" type="file" accept=".json" class="app-hidden">
+        <div class="out" id="statusOut">جاهز. حرّك المنزلقات أو فعّل تتبّع المؤشر.</div>
+      </div>
+
+      <div class="app-controls">
+        <h3 class="app-section-title">التحكم بالتعبير</h3>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="tiltRange">ميل الرأس</label>
+            <span class="app-val" id="tiltVal">0</span>
+          </div>
+          <input id="tiltRange" type="range" min="-30" max="30" value="0">
+        </div>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="gazeXRange">اتجاه النظر الأفقي</label>
+            <span class="app-val" id="gazeXVal">0</span>
+          </div>
+          <input id="gazeXRange" type="range" min="-30" max="30" value="0">
+        </div>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="gazeYRange">اتجاه النظر العمودي</label>
+            <span class="app-val" id="gazeYVal">0</span>
+          </div>
+          <input id="gazeYRange" type="range" min="-20" max="20" value="0">
+        </div>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="eyeRange">فتح العينين</label>
+            <span class="app-val" id="eyeVal">80</span>
+          </div>
+          <input id="eyeRange" type="range" min="0" max="100" value="80">
+        </div>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="mouthRange">شكل الفم</label>
+            <span class="app-val" id="mouthVal">10</span>
+          </div>
+          <input id="mouthRange" type="range" min="-100" max="100" value="10">
+        </div>
+
+        <div class="app-control">
+          <div class="row app-label-row">
+            <label class="label" for="browRange">الحاجبان</label>
+            <span class="app-val" id="browVal">10</span>
+          </div>
+          <input id="browRange" type="range" min="-100" max="100" value="10">
+        </div>
+
+        <hr class="divider">
+        <div class="row app-actions">
+          <button id="trackBtn" type="button" class="sec" aria-pressed="false">تفعيل تتبّع المؤشر</button>
+        </div>
+
+        <p class="label app-presets-label">تعابير جاهزة</p>
+        <div class="row app-actions">
+          <button id="presetSmile" type="button" class="sec">ابتسامة</button>
+          <button id="presetSurprise" type="button" class="sec">دهشة</button>
+          <button id="presetBlink" type="button" class="sec">رمش</button>
+          <button id="presetSad" type="button" class="sec">حزن</button>
+          <button id="presetNeutral" type="button" class="sec">محايد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف أستخدم وضع تتبّع المؤشر؟</h3><p>اضغط على زر تفعيل تتبّع المؤشر ثم حرّك المؤشر فوق اللوحة، وسيتغير اتجاه النظر وميل الرأس تلقائيًا حسب موضع المؤشر.</p><h3>هل يمكنني حفظ النتيجة؟</h3><p>نعم، يمكنك تصدير الوضع الحالي كصورة PNG، كما يمكنك تصدير إعدادات التعبير كملف JSON واستيراده لاحقًا لمواصلة التعديل.</p><h3>ماذا يفعل زر إعادة الضبط؟</h3><p>يعيد جميع المنزلقات والتعبير إلى الوضع الافتراضي ويوقف تتبّع المؤشر حتى تبدأ من جديد بسرعة.</p><h3>هل تعمل التعابير الجاهزة مع التعديل اليدوي؟</h3><p>نعم، يمكنك اختيار تعبير جاهز ثم تعديل أي منزلق بعده للحصول على النتيجة التي تريدها مع معاينة فورية على اللوحة.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="design-editor.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم ثنائية الأبعاد وتحرير فيديو بسيط</a><span style="opacity:.75"> — أنشئ تصاميم رسومية ثنائية الأبعاد، أضف نصوصًا وصورًا وفكتورات، وقم بقص مقاطع فيديو بسيطة مباشرةً في المتصفح…</span></li><li style="margin:.5rem 0"><a href="atlas-canvas-studio.html" style="color:var(--gold-bright);font-weight:700">أطلس كانفاس ستوديو للمشاهد التفاعلية ثنائية وثلاثية الأبعاد</a><span style="opacity:.75"> — حوّل ملفات GeoJSON وGLTF و3D Tiles محليًا إلى مشهد تفاعلي ثنائي وثلاثي الأبعاد مع قياس وتحليل وتصدير صورة…</span></li><li style="margin:.5rem 0"><a href="cosmic-volume-atlas.html" style="color:var(--gold-bright);font-weight:700">مختبر بصري للبيانات الكونية يعرض مقاطع ثلاثية الأبعاد وتصدير…</a><span style="opacity:.75"> — أداة تفاعلية لقراءة ملفات CSV/JSON محلية وعرض مقاطع XY/XZ/YZ، إنشاء حقول مشتقة، رسم بروفايلات نصف قطرية…</span></li><li style="margin:.5rem 0"><a href="fluid-flow-visualizer.html" style="color:var(--gold-bright);font-weight:700">محاكاة تدفق السوائل ثنائي الأبعاد وتصور أنماط الموجات</a><span style="opacity:.75"> — تطبيق تفاعلي لتحليل تدفق السوائل ثنائي الأبعاد وتصور أنماط الموجات الدورانية، مع رسم العوائق وتشغيل الرسوم…</span></li><li style="margin:.5rem 0"><a href="parametric-3d-studio.html" style="color:var(--gold-bright);font-weight:700">محرر مجسمات ثلاثية الأبعاد بارامترية مع تصدير STL</a><span style="opacity:.75"> — صمّم مجسمات ثلاثية الأبعاد بارامترية في المتصفح عبر منزلقات وحقول رقمية، مع معاينة تفاعلية، عمليات دمج وطرح…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var state = {
+    tilt: 0,
+    gazeX: 0,
+    gazeY: 0,
+    eyeOpen: 80,
+    mouth: 10,
+    brow: 10,
+    track: false
+  };
+
+  function clamp(v, min, max) {
+    return Math.min(max, Math.max(min, v));
+  }
+
+  function showStatus(msg) {
+    document.getElementById('statusOut').textContent = msg;
+  }
+
+  function updateValueLabels() {
+    document.getElementById('tiltVal').textContent = String(state.tilt);
+    document.getElementById('gazeXVal').textContent = String(state.gazeX);
+    document.getElementById('gazeYVal').textContent = String(state.gazeY);
+    document.getElementById('eyeVal').textContent = String(state.eyeOpen);
+    document.getElementById('mouthVal').textContent = String(state.mouth);
+    document.getElementById('browVal').textContent = String(state.brow);
+  }
+
+  function syncInputsToState() {
+    document.getElementById('tiltRange').value = String(state.tilt);
+    document.getElementById('gazeXRange').value = String(state.gazeX);
+    document.getElementById('gazeYRange').value = String(state.gazeY);
+    document.getElementById('eyeRange').value = String(state.eyeOpen);
+    document.getElementById('mouthRange').value = String(state.mouth);
+    document.getElementById('browRange').value = String(state.brow);
+    updateValueLabels();
+  }
+
+  function syncFromInputs() {
+    state.tilt = Number(document.getElementById('tiltRange').value);
+    state.gazeX = Number(document.getElementById('gazeXRange').value);
+    state.gazeY = Number(document.getElementById('gazeYRange').value);
+    state.eyeOpen = Number(document.getElementById('eyeRange').value);
+    state.mouth = Number(document.getElementById('mouthRange').value);
+    state.brow = Number(document.getElementById('browRange').value);
+    updateValueLabels();
+    draw();
+  }
+
+  function drawEye(ctx, x, y, open, gx, gy) {
+    var w = 26;
+    var h = 18 * Math.max(0.05, open);
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x, y, w, Math.max(2, h), 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fffaf2';
+    ctx.fill();
+    ctx.strokeStyle = '#5a3e2a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.clip();
+    var px = x + gx * 8;
+    var py = y + gy * 5;
+    ctx.beginPath();
+    ctx.arc(px, py, 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#4f7a57';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px, py, 4, 0, Math.PI * 2);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(px - 2, py - 2, 1.8, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.restore();
+    if (open < 0.15) {
+      ctx.beginPath();
+      ctx.moveTo(x - w, y);
+      ctx.lineTo(x + w, y);
+      ctx.strokeStyle = '#5a3e2a';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+  }
+
+  function drawBrow(ctx, x, y, brow, side) {
+    var lift = brow * 10;
+    var tilt = brow * 6 * side;
+    ctx.beginPath();
+    ctx.moveTo(x - 22, y + tilt * 0.3);
+    ctx.quadraticCurveTo(x, y - lift, x + 22, y - tilt * 0.3);
+    ctx.strokeStyle = '#4a3422';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  function drawMouth(ctx, x, y, mouth) {
+    var curve = mouth * 28;
+    ctx.beginPath();
+    ctx.moveTo(x - 34, y);
+    ctx.quadraticCurveTo(x, y + curve, x + 34, y);
+    if (mouth > 0.15) {
+      ctx.quadraticCurveTo(x, y + curve * 0.15, x - 34, y);
+      ctx.fillStyle = '#a64b4b';
+      ctx.fill();
+    }
+    ctx.strokeStyle = '#7a3e2e';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    if (mouth > 0.35) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x - 34, y);
+      ctx.quadraticCurveTo(x, y + curve, x + 34, y);
+      ctx.quadraticCurveTo(x, y + curve * 0.15, x - 34, y);
+      ctx.clip();
+      ctx.beginPath();
+      ctx.ellipse(x, y + 18, 18, 10, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#d86a6a';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    var canvas = document.getElementById('avatarCanvas');
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#2a2318');
+    bg.addColorStop(1, '#14110d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    ctx.translate(w / 2, h / 2 + 10);
+    var tiltRad = state.tilt * Math.PI / 180;
+    ctx.rotate(tiltRad);
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 110, 125, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2c88f';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#c89a5a';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(-112, 5, 16, 22, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#eabf82';
+    ctx.fill();
+    ctx.strokeStyle = '#c89a5a';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(112, 5, 16, 22, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.ellipse(0, -58, 116, 78, 0, Math.PI, Math.PI * 2);
+    ctx.fillStyle = '#4a3422';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(-70, -55, 38, 42, -0.3, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fillStyle = '#4a3422';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(70, -55, 38, 42, 0.3, Math.PI * 0.9, Math.PI * 2.1);
+    ctx.fillStyle = '#4a3422';
+    ctx.fill();
+
+    var eyeOpen = state.eyeOpen / 100;
+    var gazeX = state.gazeX / 30;
+    var gazeY = state.gazeY / 20;
+    drawEye(ctx, -42, -10, eyeOpen, gazeX, gazeY);
+    drawEye(ctx, 42, -10, eyeOpen, gazeX, gazeY);
+
+    var brow = state.brow / 100;
+    drawBrow(ctx, -42, -48, brow, -1);
+    drawBrow(ctx, 42, -48, brow, 1);
+
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.lineTo(-6, 28);
+    ctx.lineTo(6, 28);
+    ctx.strokeStyle = '#b07a4a';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    var mouth = state.mouth / 100;
+    drawMouth(ctx, 0, 62, mouth);
+
+    ctx.beginPath();
+    ctx.ellipse(-65, 25, 14, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(230,120,120,0.25)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(65, 25, 14, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function setPose(tilt, gazeX, gazeY, eyeOpen, mouth, brow) {
+    state.tilt = tilt;
+    state.gazeX = gazeX;
+    state.gazeY = gazeY;
+    state.eyeOpen = eyeOpen;
+    state.mouth = mouth;
+    state.brow = brow;
+    syncInputsToState();
+    draw();
+  }
+
+  function presetLabel(name) {
+    if (name === 'smile') return 'ابتسامة';
+    if (name === 'surprise') return 'دهشة';
+    if (name === 'sad') return 'حزن';
+    if (name === 'neutral') return 'محايد';
+    return 'تعبير';
+  }
+
+  function applyPreset(name) {
+    if (name === 'smile') {
+      setPose(0, 0, -2, 75, 80, 20);
+    } else if (name === 'surprise') {
+      setPose(-4, 0, -5, 100, -10, 85);
+    } else if (name === 'sad') {
+      setPose(6, -10, 8, 55, -70, -60);
+    } else if (name === 'neutral') {
+      setPose(0, 0, 0, 80, 10, 10);
+    }
+    showStatus('تم تطبيق تعبير: ' + presetLabel(name) + '.');
+  }
+
+  function doBlink() {
+    var prev = state.eyeOpen;
+    state.eyeOpen = 0;
+    syncInputsToState();
+    draw();
+    showStatus('تم تنفيذ رمشة عين.');
+    setTimeout(function () {
+      state.eyeOpen = prev;
+      syncInputsToState();
+      draw();
+      showStatus('جاهز لمزيد من التعديل.');
+    }, 180);
+  }
+
+  function updateTrackBtn() {
+    var btn = document.getElementById('trackBtn');
+    btn.textContent = state.track ? 'إيقاف تتبّع المؤشر' : 'تفعيل تتبّع المؤشر';
+    btn.setAttribute('aria-pressed', state.track ? 'true' : 'false');
+  }
+
+  function toggleTrack() {
+    state.track = !state.track;
+    updateTrackBtn();
+    if (state.track) {
+      showStatus('وضع تتبّع المؤشر مفعّل. حرّك المؤشر فوق اللوحة.');
+    } else {
+      showStatus('تم إيقاف تتبّع المؤشر.');
+    }
+  }
+
+  function handlePointer(e) {
+    if (!state.track) return;
+    var canvas = document.getElementById('avatarCanvas');
+    var rect = canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    var x = (e.clientX - rect.left) / rect.width;
+    var y = (e.clientY - rect.top) / rect.height;
+    var gx = Math.round((x - 0.5) * 60);
+    var gy = Math.round((y - 0.5) * 40);
+    var tilt = Math.round((x - 0.5) * 36);
+    state.gazeX = clamp(gx, -30, 30);
+    state.gazeY = clamp(gy, -20, 20);
+    state.tilt = clamp(tilt, -30, 30);
+    syncInputsToState();
+    draw();
+  }
+
+  function exportPng() {
+    var canvas = document.getElementById('avatarCanvas');
+    var a = document.createElement('a');
+    a.download = 'avatar-pose.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+    showStatus('تم تجهيز صورة PNG للتنزيل.');
+  }
+
+  function exportJson() {
+    var data = JSON.stringify({
+      tilt: state.tilt,
+      gazeX: state.gazeX,
+      gazeY: state.gazeY,
+      eyeOpen: state.eyeOpen,
+      mouth: state.mouth,
+      brow: state.brow
+    });
+    var a = document.createElement('a');
+    a.download = 'avatar-pose.json';
+    a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
+    a.click();
+    showStatus('تم تصدير إعدادات التعبير كملف JSON.');
+  }
+
+  function applyImportedPose(obj) {
+    if (!obj || typeof obj !== 'object') {
+      showStatus('تعذر قراءة الملف. تأكد من أنه ملف إعدادات صالح.');
+      return;
+    }
+    if (typeof obj.tilt === 'number') state.tilt = clamp(Math.round(obj.tilt), -30, 30);
+    if (typeof obj.gazeX === 'number') state.gazeX = clamp(Math.round(obj.gazeX), -30, 30);
+    if (typeof obj.gazeY === 'number') state.gazeY = clamp(Math.round(obj.gazeY), -20, 20);
+    if (typeof obj.eyeOpen === 'number') state.eyeOpen = clamp(Math.round(obj.eyeOpen), 0, 100);
+    if (typeof obj.mouth === 'number') state.mouth = clamp(Math.round(obj.mouth), -100, 100);
+    if (typeof obj.brow === 'number') state.brow = clamp(Math.round(obj.brow), -100, 100);
+    syncInputsToState();
+    draw();
+    showStatus('تم استيراد الوضع بنجاح.');
+  }
+
+  function handleImport(e) {
+    var file = null;
+    if (e.target && e.target.files && e.target.files.length > 0) {
+      file = e.target.files.item(0);
+    }
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      try {
+        var obj = JSON.parse(ev.target.result);
+        applyImportedPose(obj);
+      } catch (err) {
+        showStatus('تعذر قراءة الملف. تأكد من أنه ملف إعدادات صالح.');
+      }
+    };
+    reader.readAsText(file);
+    document.getElementById('importJsonInput').value = '';
+  }
+
+  function resetPose() {
+    setPose(0, 0, 0, 80, 10, 10);
+    state.track = false;
+    updateTrackBtn();
+    showStatus('تمت إعادة الضبط إلى الوضع الافتراضي.');
+  }
+
+  function init() {
+    var ids = ['tiltRange', 'gazeXRange', 'gazeYRange', 'eyeRange', 'mouthRange', 'browRange'];
+    var i = 0;
+    for (i = 0; i < ids.length; i++) {
+      document.getElementById(ids[i]).addEventListener('input', syncFromInputs);
+    }
+
+    document.getElementById('trackBtn').addEventListener('click', toggleTrack);
+    document.getElementById('presetSmile').addEventListener('click', function () { applyPreset('smile'); });
+    document.getElementById('presetSurprise').addEventListener('click', function () { applyPreset('surprise'); });
+    document.getElementById('presetBlink').addEventListener('click', function () { doBlink(); });
+    document.getElementById('presetSad').addEventListener('click', function () { applyPreset('sad'); });
+    document.getElementById('presetNeutral').addEventListener('click', function () { applyPreset('neutral'); });
+    document.getElementById('exportPngBtn').addEventListener('click', exportPng);
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('importJsonBtn').addEventListener('click', function () {
+      document.getElementById('importJsonInput').click();
+    });
+    document.getElementById('importJsonInput').addEventListener('change', handleImport);
+    document.getElementById('resetBtn').addEventListener('click', resetPose);
+
+    var canvas = document.getElementById('avatarCanvas');
+    canvas.addEventListener('pointermove', handlePointer);
+
+    syncInputsToState();
+    updateTrackBtn();
+    draw();
+    showStatus('جاهز. حرّك المنزلقات أو فعّل تتبّع المؤشر.');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
