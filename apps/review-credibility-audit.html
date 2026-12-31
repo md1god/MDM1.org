@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>فاحص المراجعات وكشف الإفصاح لاتخاذ قرار شراء أوضح | MDM1</title>
+<meta name="description" content="ألصق مراجعات المنتج من مصادر متعددة، واكتشف عبارات الإفصاح تلقائيًا، وصنّف الاقتباسات، وشاهد ملخص الثقة ونقاط الاتفاق والاختلاف قبل الشراء بثقة أوضح.">
+<link rel="canonical" href="https://mdm1.org/apps/review-credibility-audit.html">
+<meta property="og:title" content="فاحص المراجعات وكشف الإفصاح لاتخاذ قرار شراء أوضح">
+<meta property="og:description" content="ألصق مراجعات المنتج من مصادر متعددة، واكتشف عبارات الإفصاح تلقائيًا، وصنّف الاقتباسات، وشاهد ملخص الثقة ونقاط الاتفاق والاختلاف قبل الشراء بثقة أوضح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/review-credibility-audit.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app{direction:rtl;text-align:right;color:var(--light);}
+.app-intro{line-height:1.9;margin:0 0 16px 0;color:var(--light);opacity:.95;}
+.app-card{margin-bottom:16px;}
+.app-h2{margin:0 0 12px 0;color:var(--gold-bright);font-size:1.2rem;}
+.app-h3{margin:12px 0 8px 0;color:var(--gold);font-size:1rem;}
+.app-row{gap:12px;flex-wrap:wrap;}
+.app-field{flex:1 1 220px;min-width:180px;margin-bottom:10px;}
+.app-field label{display:block;margin-bottom:6px;}
+.app-field input,.app-field textarea,.app-field select{width:100%;box-sizing:border-box;}
+.app-actions{gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px;}
+.app-msg{min-height:1.2em;margin:8px 0 0 0;color:var(--gold-bright);font-size:.95rem;}
+.app-grid-2{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:start;}
+.app-quotes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px;}
+.app-quote{border:1px solid var(--gold-dim);border-radius:10px;padding:12px;background:rgba(255,255,255,0.02);}
+.app-quote-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:8px;}
+.app-source{font-weight:700;color:var(--gold-bright);}
+.app-ref{font-size:.85rem;opacity:.8;word-break:break-word;margin-top:2px;}
+.app-quote-text{line-height:1.8;margin:8px 0;white-space:pre-wrap;}
+.app-signals{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.app-signal{font-size:.78rem;padding:3px 8px;border-radius:999px;border:1px solid var(--gold-dim);color:var(--light);}
+.app-quote-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px;}
+.app-quote-controls .app-field{margin:0;flex:1 1 160px;}
+.app-empty{padding:18px;border:1px dashed var(--gold-dim);border-radius:10px;opacity:.85;line-height:1.8;}
+.app-stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;}
+.app-stat{min-width:120px;}
+.app-badges{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;}
+.app-out{min-height:48px;line-height:1.8;}
+.app-hint{margin:0 0 8px 0;opacity:.85;line-height:1.7;font-size:.95rem;}
+.app-head-row{justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+.app-file-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;}
+.app-file-label{display:inline-flex;align-items:center;cursor:pointer;}
+.app-list{margin:0;padding-right:18px;}
+.app-list li{margin:6px 0;}
+@media (max-width:900px){.app-grid-2{grid-template-columns:1fr;}}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ReviewTruth", "url": "https://mdm1.org/apps/review-credibility-audit.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يتم إرسال المراجعات إلى أي خدمة خارجية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. يتم فحص النصوص وتصنيفها داخل المتصفح على جهازك فقط، دون إرسال البيانات إلى خوادم خارجية."}}, {"@type": "Question", "name": "كيف يحدد التطبيق نوع الاقتباس؟", "acceptedAnswer": {"@type": "Answer", "text": "يبحث التطبيق محليًا عن عبارات إفصاح شائعة مثل الإعلان أو الهدية أو رمز الخصم أو روابط الإحالة أو عبارات التجربة الشخصية، ثم يقترح تصنيفًا يمكن تعديله يدويًا."}}, {"@type": "Question", "name": "ماذا أفعل إذا كان التصنيف التلقائي غير دقيق؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تغيير التصنيف من القائمة المنسدلة داخل كل اقتباس، وسيتم تحديث لوحة الملخص فورًا بناءً على اختيارك."}}, {"@type": "Question", "name": "هل يمكنني حفظ المقارنة ومتابعتها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. يمكنك تصدير البيانات إلى ملف JSON ثم استيرادها لاحقًا، أو نسخ محتوى JSON من مربع المعاينة واستعادته يدويًا."}}, {"@type": "Question", "name": "كيف أستفيد من لوحة الاتفاق والاختلاف؟", "acceptedAnswer": {"@type": "Answer", "text": "تساعدك اللوحة على رؤية النقاط التي تكرر ذكرها بنفس الاتجاه والنقاط التي تتضارب فيها الآراء، مثل السعر أو الجودة أو الشحن، لتكوين صورة أوضح قبل اتخاذ قرار الشراء."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ReviewTruth</h1>
+  <p class="page-sub">ألصق مراجعات المنتج من مصادر متعددة، واكتشف عبارات الإفصاح تلقائيًا، وصنّف الاقتباسات، وشاهد ملخص الثقة ونقاط الاتفاق والاختلاف قبل الشراء بثقة أوضح.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="app-intro">إجابة سريعة: الصق مراجعات أي منتج من مصادر مختلفة وسيقوم هذا التطبيق بفحص النص محليًا لكشف عبارات الإفصاح مثل الإعلان أو الهدية أو رمز الخصم، ثم يصنّف كل اقتباس تلقائيًا مع إتاحة التعديل اليدوي. بهذه الطريقة ترى الصورة كاملة قبل الشراء دون الاعتماد على مصدر واحد. يجمع لك التطبيق الاقتباسات جنبًا إلى جنب مع اسم المصدر ومرجعه، ويبرز إشارات الثقة ونقاط الاتفاق والاختلاف بين الآراء. كل التحليل يتم داخل متصفحك، ويمكنك حفظ عملك في ملف واستعادته لاحقًا، لتبني قرارًا أوضح مبنيًا على مقارنة شفافة بين التجارب المختلفة.</p>
+
+  <div class="card app-card">
+    <h2 class="app-h2">إضافة مراجعة أو اقتباس</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="sourceName">اسم المصدر</label>
+        <input id="sourceName" type="text" placeholder="مثال: مدونة تقنية، متجر، مستخدم" />
+      </div>
+      <div class="app-field">
+        <label for="sourceRef">مرجع المصدر (رابط أو وصف)</label>
+        <input id="sourceRef" type="text" placeholder="مثال: اسم الصفحة أو مرجع نصي" />
+      </div>
+    </div>
+    <div class="app-field">
+      <label for="quoteText">نص المراجعة أو التعليق</label>
+      <textarea id="quoteText" rows="4" placeholder="الصق نص المراجعة هنا..."></textarea>
+    </div>
+    <div class="row app-actions">
+      <button id="addQuoteBtn" type="button">إضافة الاقتباس</button>
+      <button id="sampleBtn" type="button" class="sec">إدراج مثال</button>
+      <button id="clearBtn" type="button" class="sec">مسح الكل</button>
+    </div>
+    <p id="formMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="app-grid-2">
+    <div class="card app-card">
+      <div class="row app-head-row">
+        <h2 class="app-h2">الاقتباسات حسب المصدر</h2>
+        <span id="quoteCount" class="badge">0 اقتباس</span>
+      </div>
+      <p class="app-hint">تُعرض الاقتباسات جنبًا إلى جنب عند اتساع الشاشة، مع تصنيف قابل للتعديل لكل اقتباس.</p>
+      <div id="quotesList" class="app-quotes"></div>
+    </div>
+
+    <div class="card app-card">
+      <h2 class="app-h2">لوحة الملخص وإشارات الثقة</h2>
+      <div class="app-stats">
+        <div class="app-stat">
+          <span class="label">إجمالي الاقتباسات</span>
+          <div id="statTotal" class="big">0</div>
+        </div>
+        <div class="app-stat">
+          <span class="label">مصادر مختلفة</span>
+          <div id="statSources" class="big">0</div>
+        </div>
+      </div>
+      <div id="trustBadges" class="app-badges"></div>
+      <div class="divider"></div>
+      <h3 class="app-h3">إشارات الثقة</h3>
+      <div id="trustSignals" class="out app-out"></div>
+      <h3 class="app-h3">نقاط الاتفاق</h3>
+      <div id="agreeBox" class="out app-out"></div>
+      <h3 class="app-h3">نقاط الاختلاف</h3>
+      <div id="diffBox" class="out app-out"></div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card app-card">
+    <h2 class="app-h2">حفظ ونقل البيانات (ملف JSON)</h2>
+    <p class="app-hint">يمكنك تصدير الاقتباسات إلى ملف JSON أو استيرادها لاحقًا لمتابعة المقارنة على نفس الجهاز أو جهاز آخر.</p>
+    <div class="row app-actions">
+      <button id="exportBtn" type="button">تصدير إلى ملف</button>
+      <label for="importFile" class="app-file-label button sec">استيراد من ملف</label>
+      <input id="importFile" type="file" accept=".json,application/json" class="app-file-input" />
+    </div>
+    <div class="app-field">
+      <label for="jsonArea">معاينة البيانات (يمكنك النسخ يدويًا)</label>
+      <textarea id="jsonArea" rows="4" placeholder="ستظهر هنا بيانات JSON عند التصدير، أو الصق بيانات لاستعادتها."></textarea>
+    </div>
+    <div class="row app-actions">
+      <button id="importTextBtn" type="button" class="sec">استعادة من النص</button>
+    </div>
+    <p id="ioMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يتم إرسال المراجعات إلى أي خدمة خارجية؟</h3><p>لا. يتم فحص النصوص وتصنيفها داخل المتصفح على جهازك فقط، دون إرسال البيانات إلى خوادم خارجية.</p><h3>كيف يحدد التطبيق نوع الاقتباس؟</h3><p>يبحث التطبيق محليًا عن عبارات إفصاح شائعة مثل الإعلان أو الهدية أو رمز الخصم أو روابط الإحالة أو عبارات التجربة الشخصية، ثم يقترح تصنيفًا يمكن تعديله يدويًا.</p><h3>ماذا أفعل إذا كان التصنيف التلقائي غير دقيق؟</h3><p>يمكنك تغيير التصنيف من القائمة المنسدلة داخل كل اقتباس، وسيتم تحديث لوحة الملخص فورًا بناءً على اختيارك.</p><h3>هل يمكنني حفظ المقارنة ومتابعتها لاحقًا؟</h3><p>نعم. يمكنك تصدير البيانات إلى ملف JSON ثم استيرادها لاحقًا، أو نسخ محتوى JSON من مربع المعاينة واستعادته يدويًا.</p><h3>كيف أستفيد من لوحة الاتفاق والاختلاف؟</h3><p>تساعدك اللوحة على رؤية النقاط التي تكرر ذكرها بنفس الاتجاه والنقاط التي تتضارب فيها الآراء، مثل السعر أو الجودة أو الشحن، لتكوين صورة أوضح قبل اتخاذ قرار الشراء.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="applicant-signal-checker.html" style="color:var(--gold-bright);font-weight:700">فاحص أصالة السير الذاتية وكشف التكرار والتناقضات</a><span style="opacity:.75"> — الصق سيرة المتقدم أو ملاحظات المقابلة للحصول فورًا على تقرير يكشف العبارات النمطية والتناقضات والتكرار، مع…</span></li><li style="margin:.5rem 0"><a href="saytara-mahalli.html" style="color:var(--gold-bright);font-weight:700">فاحص الخصوصية والأجهزة</a><span style="opacity:.75"> — قائمة مراجعة محلية تساعدك على تتبع إعدادات الخصوصية والتطبيقات غير الضرورية حسب نوع الجهاز، مع حفظ التقدم…</span></li><li style="margin:.5rem 0"><a href="arabic-ai-text-lens.html" style="color:var(--gold-bright);font-weight:700">تحليل النص وكشف الكتابة الآلية</a><span style="opacity:.75"> — أداة مجانية تعمل داخل المتصفح لتحليل النص وكشف احتمال الكتابة الآلية وتنوّعه، مع تحويل النص إلى طبيعي وإنشاء…</span></li><li style="margin:.5rem 0"><a href="local-config-auditor.html" style="color:var(--gold-bright);font-weight:700">فاحص مخاطر التكوين المحلي</a><span style="opacity:.75"> — أداة لفحص وصف أو تكوين خادم محلي مقابل أنماط مخاطر مع درجة الخطر ورسم بياني وحفظ تقارير محليًا دون خوادم من…</span></li><li style="margin:.5rem 0"><a href="rihla-travel-map.html" style="color:var(--gold-bright);font-weight:700">دفتر أماكن زرتها وخطط رحلاتي</a><span style="opacity:.75"> — سجل الأماكن التي زرتها أو تنوي زيارتها، وخطط رحلات متعددة الأيام مع خريطة تفاعلية وملاحظات وصور، وحفظها كلها…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2026-12-31 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+  var quotes = [];
+  var nextId = 1;
+
+  var sourceName = document.getElementById('sourceName');
+  var sourceRef = document.getElementById('sourceRef');
+  var quoteText = document.getElementById('quoteText');
+  var addQuoteBtn = document.getElementById('addQuoteBtn');
+  var sampleBtn = document.getElementById('sampleBtn');
+  var clearBtn = document.getElementById('clearBtn');
+  var formMsg = document.getElementById('formMsg');
+  var quotesList = document.getElementById('quotesList');
+  var quoteCount = document.getElementById('quoteCount');
+  var statTotal = document.getElementById('statTotal');
+  var statSources = document.getElementById('statSources');
+  var trustBadges = document.getElementById('trustBadges');
+  var trustSignals = document.getElementById('trustSignals');
+  var agreeBox = document.getElementById('agreeBox');
+  var diffBox = document.getElementById('diffBox');
+  var exportBtn = document.getElementById('exportBtn');
+  var importFile = document.getElementById('importFile');
+  var jsonArea = document.getElementById('jsonArea');
+  var importTextBtn = document.getElementById('importTextBtn');
+  var ioMsg = document.getElementById('ioMsg');
+
+  var typeLabels = {
+    paid: 'مدفوع أو إعلان',
+    gift: 'هدية أو عينة',
+    affiliate: 'تسويقي أو إحالة',
+    store: 'من المتجر أو البائع',
+    personal: 'تجربة شخصية',
+    undisclosed: 'غير مُفصح عنه'
+  };
+
+  function uid(){ var id = nextId; nextId = nextId + 1; return id; }
+
+  function setMsg(el, text){ el.textContent = text; }
+
+  function detectSignals(text){
+    var t = (text || '').toLowerCase();
+    var rules = [
+      {type:'paid', label:'إعلان/رعاية', patterns:['إعلان','اعلان','ممول','برعاية','شراكة مدفوعة','بالتعاون مع','مدفوع','ممول']},
+      {type:'gift', label:'هدية/عينة', patterns:['هدية','عينة مجانية','منتج مجاني','مجانا','مجانًا','تم استلام','وصلني مجانا']},
+      {type:'affiliate', label:'تسويق/إحالة', patterns:['رمز خصم','كود خصم','رابط تسويقي','رابط إحالة','رابط خاص','عمولة','أفلييت','افلييت','كوبون']},
+      {type:'store', label:'من المتجر', patterns:['من المتجر','رد المتجر','ممثل المتجر','فريق المتجر','البائع','نحن البائع','خدمة العملاء']},
+      {type:'personal', label:'تجربة شخصية', patterns:['اشتريته','استخدمته','تجربتي','بعد استخدام','استخدمتها','شريته','جربته بنفسي','بعد أسبوع','بعد شهر']}
+    ];
+    var found = [];
+    for (var i=0;i<rules.length;i++){
+      var hits = [];
+      for (var j=0;j<rules[i].patterns.length;j++){
+        var p = rules[i].patterns[j].toLowerCase();
+        if (t.indexOf(p) !== -1){ hits.push(rules[i].patterns[j]); }
+      }
+      if (hits.length){ found.push({type:rules[i].type, label:rules[i].label, hits:hits}); }
+    }
+    return found;
+  }
+
+  function classifyFromSignals(signals){
+    var priority = ['paid','gift','affiliate','store','personal'];
+    for (var i=0;i<priority.length;i++){
+      for (var j=0;j<signals.length;j++){
+        if (signals[j].type === priority[i]) return priority[i];
+      }
+    }
+    return 'undisclosed';
+  }
+
+  function makeTypeSelect(id, value){
+    var sel = document.createElement('select');
+    sel.id = 'type-' + id;
+    var keys = ['undisclosed','personal','store','affiliate','gift','paid'];
+    for (var i=0;i<keys.length;i++){
+      var opt = document.createElement('option');
+      opt.value = keys[i];
+      opt.textContent = typeLabels[keys[i]];
+      if (keys[i] === value) opt.selected = true;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', function(){
+      updateType(id, sel.value);
+    });
+    return sel;
+  }
+
+  function updateType(id, value){
+    for (var i=0;i<quotes.length;i++){
+      if (quotes[i].id === id){ quotes[i].type = value; break; }
+    }
+    renderSummary();
+  }
+
+  function removeQuote(id){
+    var next = [];
+    for (var i=0;i<quotes.length;i++){
+      if (quotes[i].id !== id) next.push(quotes[i]);
+    }
+    quotes = next;
+    renderAll();
+  }
+
+  function renderQuotes(){
+    quotesList.textContent = '';
+    if (quotes.length === 0){
+      var empty = document.createElement('div');
+      empty.className = 'app-empty';
+      empty.textContent = 'لا توجد اقتباسات بعد. أضف مراجعة من مصدر مختلف لتبدأ المقارنة.';
+      quotesList.appendChild(empty);
+      return;
+    }
+    for (var i=0;i<quotes.length;i++){
+      (function(q){
+        var card = document.createElement('div');
+        card.className = 'app-quote';
+
+        var head = document.createElement('div');
+        head.className = 'app-quote-head';
+
+        var meta = document.createElement('div');
+        var src = document.createElement('div');
+        src.className = 'app-source';
+        src.textContent = q.sourceName;
+        meta.appendChild(src);
+        if (q.sourceRef){
+          var ref = document.createElement('div');
+          ref.className = 'app-ref';
+          ref.textContent = q.sourceRef;
+          meta.appendChild(ref);
+        }
+
+        var badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = typeLabels[q.type] || typeLabels.undisclosed;
+
+        head.appendChild(meta);
+        head.appendChild(badge);
+        card.appendChild(head);
+
+        var text = document.createElement('p');
+        text.className = 'app-quote-text';
+        text.textContent = q.text;
+        card.appendChild(text);
+
+        var sigWrap = document.createElement('div');
+        sigWrap.className = 'app-signals';
+        if (q.signals.length === 0){
+          var none = document.createElement('span');
+          none.className = 'app-signal';
+          none.textContent = 'لا توجد عبارات إفصاح ظاهرة';
+          sigWrap.appendChild(none);
+        } else {
+          for (var s=0;s<q.signals.length;s++){
+            var chip = document.createElement('span');
+            chip.className = 'app-signal';
+            chip.textContent = q.signals[s].label + ': ' + q.signals[s].hits.join('، ');
+            sigWrap.appendChild(chip);
+          }
+        }
+        card.appendChild(sigWrap);
+
+        var controls = document.createElement('div');
+        controls.className = 'app-quote-controls';
+
+        var field = document.createElement('div');
+        field.className = 'app-field';
+        var lab = document.createElement('label');
+        lab.setAttribute('for', 'type-' + q.id);
+        lab.textContent = 'تصنيف الاقتباس';
+        field.appendChild(lab);
+        field.appendChild(makeTypeSelect(q.id, q.type));
+        controls.appendChild(field);
+
+        var del = document.createElement('button');
+        del.id = 'del-' + q.id;
+        del.type = 'button';
+        del.className = 'sec';
+        del.textContent = 'حذف';
+        del.addEventListener('click', function(){ removeQuote(q.id); });
+        controls.appendChild(del);
+
+        card.appendChild(controls);
+        quotesList.appendChild(card);
+      })(quotes[i]);
+    }
+  }
+
+  function countByType(){
+    var counts = {paid:0,gift:0,affiliate:0,store:0,personal:0,undisclosed:0};
+    for (var i=0;i<quotes.length;i++){
+      var t = quotes[i].type;
+      if (!counts.hasOwnProperty(t)) t = 'undisclosed';
+      counts[t] = counts[t] + 1;
+    }
+    return counts;
+  }
+
+  function uniqueSources(){
+    var map = {};
+    var count = 0;
+    for (var i=0;i<quotes.length;i++){
+      var key = (quotes[i].sourceName || '').trim().toLowerCase() + '|' + (quotes[i].sourceRef || '').trim().toLowerCase();
+      if (!map[key]){ map[key] = true; count = count + 1; }
+    }
+    return count;
+  }
+
+  function appendListItem(list, text){
+    var li = document.createElement('li');
+    li.textContent = text;
+    list.appendChild(li);
+  }
+
+  function renderSummary(){
+    var total = quotes.length;
+    statTotal.textContent = String(total);
+    statSources.textContent = String(uniqueSources());
+    quoteCount.textContent = total + ' اقتباس';
+
+    trustBadges.textContent = '';
+    var counts = countByType();
+    var keys = ['personal','undisclosed','store','affiliate','gift','paid'];
+    for (var i=0;i<keys.length;i++){
+      var b = document.createElement('span');
+      b.className = 'badge';
+      b.textContent = typeLabels[keys[i]] + ': ' + counts[keys[i]];
+      trustBadges.appendChild(b);
+    }
+
+    trustSignals.textContent = '';
+    if (total === 0){
+      trustSignals.textContent = 'أضف اقتباسات لعرض إشارات الثقة.';
+      agreeBox.textContent = 'ستظهر نقاط الاتفاق هنا بعد إضافة اقتباسين أو أكثر.';
+      diffBox.textContent = 'ستظهر نقاط الاختلاف هنا عند وجود تضارب بين الآراء.';
+      return;
+    }
+
+    var ul = document.createElement('ul');
+    ul.className = 'app-list';
+    var disclosed = counts.paid + counts.gift + counts.affiliate;
+    var noDisclosure = counts.undisclosed;
+    appendListItem(ul, 'عدد الاقتباسات التي تحتوي على إشارة إفصاح (مدفوع/هدية/تسويق): ' + disclosed + ' من ' + total + '.');
+    appendListItem(ul, 'عدد الاقتباسات بدون عبارة إفصاح واضحة: ' + noDisclosure + ' من ' + total + '.');
+    appendListItem(ul, 'عدد المصادر المختلفة: ' + uniqueSources() + '.');
+    if (uniqueSources() < 2){
+      appendListItem(ul, 'تنبيه: الاعتماد على مصدر واحد يقلل وضوح المقارنة. حاول إضافة مصدر مستقل آخر.');
+    } else {
+      appendListItem(ul, 'وجود أكثر من مصدر يساعد على المقارنة واكتشاف الأنماط المتكررة.');
+    }
+    if (counts.store > 0 && (counts.personal + counts.undisclosed) === 0){
+      appendListItem(ul, 'تنبيه: كل الاقتباسات الحالية من المتجر أو تحمل طابعًا ترويجيًا، لذا يُفضّل البحث عن تجربة مستقلة.');
+    }
+    if (disclosed > 0){
+      appendListItem(ul, 'عند قراءة الاقتباسات المفصح عنها، ركّز على التفاصيل القابلة للتحقق مثل العيوب وطريقة الاستخدام والمدة.');
+    }
+    trustSignals.appendChild(ul);
+
+    renderAgreement();
+  }
+
+  function sentimentForText(text){
+    var t = (text || '').toLowerCase();
+    var pos = ['ممتاز','رائع','جيد','جيدة','سريع','سريعة','مريح','مريحة','أنصح','انصح','أحب','احب','قوي','متين','رخيص','سهل','بسيط','سعيد','راض','راقي','ثابت','عملي','ممتازة','خفيف'];
+    var neg = ['سيء','سيئة','ضعيف','ضعيفة','بطيء','بطيئة','غالي','غالية','مزعج','مزعجة','صعب','معقد','لا أنصح','رديء','تالف','انكسر','مكسور','سخونة','ساخن','يتأخر','مشكلة','مشاكل','خيب'];
+    var p = 0;
+    var n = 0;
+    for (var i=0;i<pos.length;i++){ if (t.indexOf(pos[i]) !== -1) p++; }
+    for (var j=0;j<neg.length;j++){ if (t.indexOf(neg[j]) !== -1) n++; }
+    if (p > 0 && n > 0) return 'mixed';
+    if (p > 0) return 'positive';
+    if (n > 0) return 'negative';
+    return 'neutral';
+  }
+
+  function renderAgreement(){
+    agreeBox.textContent = '';
+    diffBox.textContent = '';
+
+    if (quotes.length < 2){
+      agreeBox.textContent = 'أضف اقتباسين أو أكثر لاستخراج نقاط الاتفاق.';
+      diffBox.textContent = 'أضف اقتباسين أو أكثر لاستخراج نقاط الاختلاف.';
+      return;
+    }
+
+    var aspects = [
+      {name:'السعر والقيمة', keys:['سعر','غالي','رخيص','تكلفة','ثمن','قيمة']},
+      {name:'الجودة والخامة', keys:['جودة','خامة','متين','تصنيع','مواد','بناء']},
+      {name:'الشحن والتوصيل', keys:['شحن','توصيل','وصل','تأخر','تغليف']},
+      {name:'سهولة الاستخدام', keys:['سهل','صعب','بسيط','معقد','استخدام','تركيب','إعداد']},
+      {name:'الأداء', keys:['أداء','سريع','بطيء','بطارية','صوت','حرارة','سخونة','قوة']},
+      {name:'الخدمة والدعم', keys:['دعم','خدمة','ضمان','استبدال','رد','بائع']}
+    ];
+
+    var agree = [];
+    var diff = [];
+    var covered = 0;
+
+    for (var a=0;a<aspects.length;a++){
+      var aspect = aspects[a];
+      var posCount = 0;
+      var negCount = 0;
+      var mixedCount = 0;
+      var mentionCount = 0;
+      for (var q=0;q<quotes.length;q++){
+        var text = quotes[q].text.toLowerCase();
+        var mentioned = false;
+        for (var k=0;k<aspect.keys.length;k++){
+          if (text.indexOf(aspect.keys[k]) !== -1){ mentioned = true; break; }
+        }
+        if (mentioned){
+          mentionCount++;
+          var s = sentimentForText(quotes[q].text);
+          if (s === 'positive') posCount++;
+          if (s === 'negative') negCount++;
+          if (s === 'mixed') mixedCount++;
+        }
+      }
+      if (mentionCount >= 2){
+        covered++;
+        if (posCount >= 2 && negCount === 0){
+          agree.push('يتفق أكثر من اقتباس على انطباع إيجابي حول ' + aspect.name + '.');
+        } else if (negCount >= 2 && posCount === 0){
+          agree.push('يتفق أكثر من اقتباس على وجود ملاحظة سلبية حول ' + aspect.name + '.');
+        } else if (posCount > 0 && negCount > 0){
+          diff.push('تتضارب الآراء حول ' + aspect.name + ' (إيجابي مقابل سلبي).');
+        } else if (mixedCount > 0){
+          diff.push('توجد ملاحظات مختلطة حول ' + aspect.name + ' وتحتاج إلى قراءة التفاصيل.');
+        } else {
+          agree.push('ورد ذكر ' + aspect.name + ' في أكثر من مصدر، لكن النبرة غير واضحة بما يكفي.');
+        }
+      }
+    }
+
+    if (covered === 0){
+      var generalPos = 0;
+      var generalNeg = 0;
+      for (var g=0;g<quotes.length;g++){
+        var gs = sentimentForText(quotes[g].text);
+        if (gs === 'positive') generalPos++;
+        if (gs === 'negative') generalNeg++;
+      }
+      if (generalPos >= 2 && generalNeg === 0) agree.push('النبرة العامة في الاقتباسات تميل إلى الإيجابية.');
+      if (generalNeg >= 2 && generalPos === 0) agree.push('النبرة العامة في الاقتباسات تميل إلى السلبية.');
+      if (generalPos > 0 && generalNeg > 0) diff.push('النبرة العامة متباينة بين الإيجاب والسلب.');
+      if (agree.length === 0 && diff.length === 0){
+        agree.push('لم تظهر كلمات مشتركة كافية لاستخراج اتفاق واضح. جرّب إضافة تفاصيل أكثر في الاقتباسات.');
+      }
+    }
+
+    if (agree.length === 0){
+      agreeBox.textContent = 'لا يوجد اتفاق واضح بعد. أضف اقتباسات أكثر تفصيلاً أو من مصادر إضافية.';
+    } else {
+      var aList = document.createElement('ul');
+      aList.className = 'app-list';
+      for (var i=0;i<agree.length;i++){ appendListItem(aList, agree[i]); }
+      agreeBox.appendChild(aList);
+    }
+
+    if (diff.length === 0){
+      diffBox.textContent = 'لا يوجد تضارب واضح بعد بناءً على النصوص الحالية.';
+    } else {
+      var dList = document.createElement('ul');
+      dList.className = 'app-list';
+      for (var d=0;d<diff.length;d++){ appendListItem(dList, diff[d]); }
+      diffBox.appendChild(dList);
+    }
+  }
+
+  function renderAll(){
+    renderQuotes();
+    renderSummary();
+  }
+
+  function addQuote(){
+    var name = sourceName.value.trim();
+    var ref = sourceRef.value.trim();
+    var text = quoteText.value.trim();
+
+    if (!name){
+      setMsg(formMsg, 'يرجى إدخال اسم المصدر.');
+      return;
+    }
+    if (!text){
+      setMsg(formMsg, 'يرجى لصق نص المراجعة أو التعليق.');
+      return;
+    }
+
+    var signals = detectSignals(text);
+    var type = classifyFromSignals(signals);
+    quotes.push({
+      id: uid(),
+      sourceName: name,
+      sourceRef: ref,
+      text: text,
+      signals: signals,
+      type: type
+    });
+
+    quoteText.value = '';
+    setMsg(formMsg, 'تمت إضافة الاقتباس وفحص عبارات الإفصاح.');
+    renderAll();
+  }
+
+  function addSample(){
+    sourceName.value = 'مدونة مستقلة';
+    sourceRef.value = 'مراجعة استخدام شخصي';
+    quoteText.value = 'اشتريته بعد شهر من المقارنة. الجودة جيدة والأداء سريع، لكن السعر غالي قليلًا والتغليف كان بسيطًا.';
+    addQuote();
+    sourceName.value = 'منشور على منصة اجتماعية';
+    sourceRef.value = 'منشور برعاية';
+    quoteText.value = 'إعلان بالتعاون مع المتجر: المنتج رائع جدًا، استخدموا رمز خصم الخاص بي للحصول على عرض مميز.';
+    addQuote();
+    sourceName.value = 'صفحة المتجر';
+    sourceRef.value = 'رد البائع';
+    quoteText.value = 'نحن البائع ونؤكد أن الشحن سريع والخدمة متاحة دائمًا، والجودة ممتازة ومناسبة للجميع.';
+    addQuote();
+    setMsg(formMsg, 'تم إدراج أمثلة توضيحية. يمكنك تعديل التصنيف أو حذف أي اقتباس.');
+  }
+
+  function clearAll(){
+    quotes = [];
+    setMsg(formMsg, 'تم مسح جميع الاقتباسات.');
+    renderAll();
+  }
+
+  function exportData(){
+    var data = JSON.stringify({version:1, quotes: quotes}, null, 2);
+    jsonArea.value = data;
+    jsonArea.focus();
+    jsonArea.select();
+    var blob = new Blob([data], {type:'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'review-check-data.json';
+    a.id = 'tempExportLink';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMsg(ioMsg, 'تم تجهيز ملف JSON. إذا لم يبدأ التنزيل، يمكنك نسخ المحتوى من مربع المعاينة.');
+  }
+
+  function importFromObject(obj){
+    if (!obj || !obj.quotes || !obj.quotes.length){
+      setMsg(ioMsg, 'ملف البيانات لا يحتوي على اقتباسات صالحة.');
+      return;
+    }
+    var incoming = obj.quotes;
+    var added = 0;
+    for (var i=0;i<incoming.length;i++){
+      var item = incoming[i];
+      if (!item || !item.text || !item.sourceName) continue;
+      var text = String(item.text);
+      var sName = String(item.sourceName);
+      var sRef = item.sourceRef ? String(item.sourceRef) : '';
+      var signals = detectSignals(text);
+      var type = item.type && typeLabels[item.type] ? item.type : classifyFromSignals(signals);
+      quotes.push({
+        id: uid(),
+        sourceName: sName,
+        sourceRef: sRef,
+        text: text,
+        signals: signals,
+        type: type
+      });
+      added++;
+    }
+    if (added === 0){
+      setMsg(ioMsg, 'لم يتم العثور على اقتباسات قابلة للاستيراد.');
+      return;
+    }
+    renderAll();
+    setMsg(ioMsg, 'تم استيراد ' + added + ' اقتباس بنجاح.');
+  }
+
+  function handleFileImport(){
+    var file = importFile.files && importFile.files[0];
+    if (!file){
+      setMsg(ioMsg, 'اختر ملف JSON أولًا.');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e){
+      try {
+        var obj = JSON.parse(String(e.target.result || ''));
+        importFromObject(obj);
+      } catch (err) {
+        setMsg(ioMsg, 'تعذر قراءة الملف. تأكد أنه ملف JSON صالح.');
+      }
+    };
+    reader.onerror = function(){
+      setMsg(ioMsg, 'حدث خطأ أثناء قراءة الملف.');
+    };
+    reader.readAsText(file);
+    importFile.value = '';
+  }
+
+  function importFromText(){
+    var raw = jsonArea.value.trim();
+    if (!raw){
+      setMsg(ioMsg, 'الصق بيانات JSON في مربع المعاينة أولًا.');
+      return;
+    }
+    try {
+      var obj = JSON.parse(raw);
+      importFromObject(obj);
+    } catch (err) {
+      setMsg(ioMsg, 'النص المدخل ليس JSON صالحًا.');
+    }
+  }
+
+  addQuoteBtn.addEventListener('click', addQuote);
+  sampleBtn.addEventListener('click', addSample);
+  clearBtn.addEventListener('click', clearAll);
+  exportBtn.addEventListener('click', exportData);
+  importFile.addEventListener('change', handleFileImport);
+  importTextBtn.addEventListener('click', importFromText);
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
