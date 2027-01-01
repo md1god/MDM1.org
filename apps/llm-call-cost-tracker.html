@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>متتبع تكلفة استدعاءات الذكاء الاصطناعي | MDM1</title>
+<meta name="description" content="أضف استدعاءات الذكاء الاصطناعي واحسب تكلفتها التقديرية ورموزها وزمنها ونسبة أخطائها مع تفصيل حسب النموذج وتنزيل CSV دون حساب أو إرسال بيانات.">
+<link rel="canonical" href="https://mdm1.org/apps/llm-call-cost-tracker.html">
+<meta property="og:title" content="متتبع تكلفة استدعاءات الذكاء الاصطناعي">
+<meta property="og:description" content="أضف استدعاءات الذكاء الاصطناعي واحسب تكلفتها التقديرية ورموزها وزمنها ونسبة أخطائها مع تفصيل حسب النموذج وتنزيل CSV دون حساب أو إرسال بيانات.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/llm-call-cost-tracker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.wrap{max-width:960px;margin:0 auto;padding:16px;direction:rtl;text-align:right;font-family:system-ui,Segoe UI,Tahoma,sans-serif;color:#0f172a}.disc{background:#fff7ed;border:1px solid #fdba74;color:#7c2d12;padding:10px 12px;border-radius:10px;font-size:14px}.intro{line-height:1.9;font-size:16px;color:#1e293b}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}label{font-size:14px;color:#334155}input,select{padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;background:#fff;color:#0f172a}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}button{padding:10px 16px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-size:15px;cursor:pointer}button.ghost{background:#e2e8f0;color:#0f172a}button.mini{padding:6px 10px;font-size:13px;background:#fee2e2;color:#991b1b}.msg{color:#b45309;font-size:14px;min-height:20px}.out{margin-top:16px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}.stat-label{font-size:13px;color:#475569}.stat strong{font-size:20px;color:#0f766e}.muted{font-size:13px;color:#64748b}.models{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px}.models li{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:8px 12px;font-size:14px}.tbl{width:100%;border-collapse:collapse;margin-top:12px;background:#fff;font-size:14px}.tbl th,.tbl td{border:1px solid #e2e8f0;padding:8px;text-align:right}.tbl th{background:#f1f5f9}h2,h3{color:#0f172a}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "لوحة تقدير تكلفة استدعاءات الذكاء الاصطناعي", "url": "https://mdm1.org/apps/llm-call-cost-tracker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تُرسل بياناتي إلى أي خادم؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. كل الحسابات تجري في متصفحك فقط، ولا تُحفظ البيانات بعد إغلاق الصفحة، ولا تتصل الأداة بأي خدمة خارجية."}}, {"@type": "Question", "name": "كيف تُحسب التكلفة التقديرية؟", "acceptedAnswer": {"@type": "Answer", "text": "تُضرب رموز الإدخال في سعر كل مليون رمز إدخال ثم تُقسم على مليون، ويُضاف إليها ناتج رموز الإخراج، وتُجمع القيم لكل الاستدعاءات. الرقم تقديري ويعتمد على الأسعار التي تدخلها من مزوّدك."}}, {"@type": "Question", "name": "هل يمكنني تصدير النتائج؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر تنزيل CSV ينشئ ملفًا من جدول الاستدعاءات في جهازك لمراجعته مع فريقك."}}, {"@type": "Question", "name": "هل الأداة بديل عن منصة مراقبة كاملة؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. هي أداة تقدير ومقارنة للتدوين فقط، ولا تغني عن المختص أو عن منصة مراقبة إنتاجية، ولا تُستخدم لاتخاذ قرارات مالية."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">لوحة تقدير تكلفة استدعاءات الذكاء الاصطناعي</h1>
+  <p class="page-sub">أضف استدعاءات الذكاء الاصطناعي واحسب تكلفتها التقديرية ورموزها وزمنها ونسبة أخطائها مع تفصيل حسب النموذج وتنزيل CSV دون حساب أو إرسال بيانات.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class='wrap'><p class='disc'>للتدوين فقط، ولا يغني عن المختص، ولا تُحفظ بيانات أو تُرسل.</p><p class='intro'>نعم، يمكنك تقدير تكلفة استدعاءات الذكاء الاصطناعي وتتبع جودتها من متصفحك دون حساب أو اتصال بأي خدمة. أدخل اسم الميزة والنموذج وعدد رموز الإدخال والإخراج وزمن التنفيذ وحالة الطلب، وأضف أسعار الرموز التي يعرضها مزوّدك لكل مليون رمز، ثم أضف الاستدعاء إلى الجدول. تعرض اللوحة إجمالي التكلفة التقديرية والرموز ومتوسط الزمن ونسبة الأخطاء، مع تفصيل حسب النموذج يساعدك على مقارنة الميزات واكتشاف الاستدعاءات المكلفة أو البطيئة قبل النشر. كل الحسابات تجري داخل صفحتك، ويمكنك تنزيل النتائج كملف CSV لمراجعتها مع فريقك. النتائج تقديرية وتعتمد على الأسعار التي تدخلها بنفسك، والأداة للتدوين والمقارنة فقط.</p><section class='card'><h2>إضافة استدعاء</h2><div class='grid'><div class='field'><label for='callName'>اسم الميزة أو الاستدعاء</label><input id='callName' type='text' placeholder='مثال: تلخيص طلب' /></div><div class='field'><label for='model'>اسم النموذج</label><input id='model' type='text' placeholder='اكتب اسم النموذج' /></div><div class='field'><label for='tokensIn'>رموز الإدخال</label><input id='tokensIn' type='number' min='0' step='1' value='0' /></div><div class='field'><label for='tokensOut'>رموز الإخراج</label><input id='tokensOut' type='number' min='0' step='1' value='0' /></div><div class='field'><label for='priceIn'>سعر مليون رمز إدخال (من مزوّدك)</label><input id='priceIn' type='number' min='0' step='0.01' value='0' /></div><div class='field'><label for='priceOut'>سعر مليون رمز إخراج (من مزوّدك)</label><input id='priceOut' type='number' min='0' step='0.01' value='0' /></div><div class='field'><label for='latency'>زمن التنفيذ (مللي ثانية)</label><input id='latency' type='number' min='0' step='1' value='0' /></div><div class='field'><label for='status'>الحالة</label><select id='status'><option value='ok'>نجاح</option><option value='err'>خطأ</option></select></div></div><div class='actions'><button type='button' id='addBtn'>إضافة الاستدعاء</button><button type='button' id='csvBtn' class='ghost'>تنزيل CSV</button><button type='button' id='clearBtn' class='ghost'>مسح الكل</button></div><p id='msg' class='msg'></p></section><div class='out' id='out'></div></div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تُرسل بياناتي إلى أي خادم؟</h3><p>لا. كل الحسابات تجري في متصفحك فقط، ولا تُحفظ البيانات بعد إغلاق الصفحة، ولا تتصل الأداة بأي خدمة خارجية.</p><h3>كيف تُحسب التكلفة التقديرية؟</h3><p>تُضرب رموز الإدخال في سعر كل مليون رمز إدخال ثم تُقسم على مليون، ويُضاف إليها ناتج رموز الإخراج، وتُجمع القيم لكل الاستدعاءات. الرقم تقديري ويعتمد على الأسعار التي تدخلها من مزوّدك.</p><h3>هل يمكنني تصدير النتائج؟</h3><p>نعم، زر تنزيل CSV ينشئ ملفًا من جدول الاستدعاءات في جهازك لمراجعته مع فريقك.</p><h3>هل الأداة بديل عن منصة مراقبة كاملة؟</h3><p>لا. هي أداة تقدير ومقارنة للتدوين فقط، ولا تغني عن المختص أو عن منصة مراقبة إنتاجية، ولا تُستخدم لاتخاذ قرارات مالية.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="agent-pricing-lab.html" style="color:var(--gold-bright);font-weight:700">مصمم تسعير وكلاء الذكاء الاصطناعي: خطط وشرائح وعروض ومقارنة</a><span style="opacity:.75"> — تطبيق في المتصفح لتصميم ومقارنة تسعير وكلاء الذكاء الاصطناعي حسب الاستخدام أو الأرصدة أو النتائج، مع حاسبة…</span></li><li style="margin:.5rem 0"><a href="agent-scenario-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة وكلاء الذكاء الاصطناعي واختبار الأدوات والسياسات</a><span style="opacity:.75"> — شغّل مئات المستخدمين الاصطناعيين والخصوميين على سيناريوهات محددة، تابع استدعاءات الأدوات ومسارات المحادثة…</span></li><li style="margin:.5rem 0"><a href="ai-act-risk-classifier.html" style="color:var(--gold-bright);font-weight:700">معالج تصنيف مخاطر قانون الذكاء الاصطناعي الأوروبي</a><span style="opacity:.75"> — معالج مجاني لتصنيف أنظمة الذكاء الاصطناعي وفق قانون الاتحاد الأوروبي: أسئلة متفرعة تحدد المخاطر والمراجع…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية…</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-01 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+const rows = [];
+const el = (id) => document.getElementById(id);
+const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 });
+const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+const num = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; };
+const calc = (r) => (r.tin / 1000000) * r.pin + (r.tout / 1000000) * r.pout;
+const stat = (label, value) => {
+  const box = document.createElement('div');
+  box.className = 'stat';
+  const l = document.createElement('span');
+  l.className = 'stat-label';
+  l.textContent = label;
+  const v = document.createElement('strong');
+  v.textContent = value;
+  box.appendChild(l);
+  box.appendChild(v);
+  return box;
+};
+const render = () => {
+  const out = el('out');
+  out.textContent = '';
+  const total = rows.length;
+  if (!total) {
+    const p = document.createElement('p');
+    p.className = 'muted';
+    p.textContent = 'لا توجد استدعاءات بعد. أضف أول استدعاء لتظهر التكلفة والرموز والزمن.';
+    out.appendChild(p);
+    return;
+  }
+  let cost = 0;
+  let tin = 0;
+  let tout = 0;
+  let ms = 0;
+  let err = 0;
+  const models = new Map();
+  rows.forEach((r) => {
+    cost += r.cost;
+    tin += r.tin;
+    tout += r.tout;
+    ms += r.ms;
+    if (!r.ok) { err += 1; }
+    const key = r.model || 'غير محدد';
+    const cur = models.get(key) || { cost: 0, calls: 0, tokens: 0 };
+    cur.cost += r.cost;
+    cur.calls += 1;
+    cur.tokens += r.tin + r.tout;
+    models.set(key, cur);
+  });
+  const summary = document.createElement('div');
+  summary.className = 'stats';
+  summary.appendChild(stat('عدد الاستدعاءات', nf.format(total)));
+  summary.appendChild(stat('إجمالي الرموز', nf.format(tin + tout)));
+  summary.appendChild(stat('التكلفة التقديرية', nf2.format(cost)));
+  summary.appendChild(stat('متوسط الزمن (ms)', nf.format(ms / total)));
+  summary.appendChild(stat('نسبة الأخطاء', nf.format((err / total) * 100) + '%'));
+  out.appendChild(summary);
+  const note = document.createElement('p');
+  note.className = 'muted';
+  note.textContent = 'التكلفة تقديرية وتعتمد على الأسعار التي أدخلتها لكل مليون رمز، والنتائج للتدوين فقط.';
+  out.appendChild(note);
+  const h3 = document.createElement('h3');
+  h3.textContent = 'التفصيل حسب النموذج';
+  out.appendChild(h3);
+  const mlist = document.createElement('ul');
+  mlist.className = 'models';
+  models.forEach((v, k) => {
+    const li = document.createElement('li');
+    li.textContent = k + ' — ' + nf.format(v.calls) + ' استدعاء، ' + nf.format(v.tokens) + ' رمز، تكلفة تقديرية ' + nf2.format(v.cost);
+    mlist.appendChild(li);
+  });
+  out.appendChild(mlist);
+  const table = document.createElement('table');
+  table.className = 'tbl';
+  const thead = document.createElement('thead');
+  const hr = document.createElement('tr');
+  ['الميزة', 'النموذج', 'رموز الإدخال', 'رموز الإخراج', 'الزمن (ms)', 'الحالة', 'التكلفة التقديرية', ''].forEach((h) => {
+    const th = document.createElement('th');
+    th.textContent = h;
+    hr.appendChild(th);
+  });
+  thead.appendChild(hr);
+  table.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  rows.forEach((r, idx) => {
+    const tr = document.createElement('tr');
+    const cells = [r.name, r.model || 'غير محدد', nf.format(r.tin), nf.format(r.tout), nf.format(r.ms), r.ok ? 'نجاح' : 'خطأ', nf2.format(r.cost)];
+    cells.forEach((c) => {
+      const td = document.createElement('td');
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    const tdBtn = document.createElement('td');
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'mini';
+    del.textContent = 'حذف';
+    del.addEventListener('click', () => {
+      rows.splice(idx, 1);
+      render();
+    });
+    tdBtn.appendChild(del);
+    tr.appendChild(tdBtn);
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  out.appendChild(table);
+};
+const add = () => {
+  const name = el('callName').value.trim() || 'استدعاء';
+  const model = el('model').value.trim();
+  const tin = Math.round(num(el('tokensIn').value));
+  const tout = Math.round(num(el('tokensOut').value));
+  const pin = num(el('priceIn').value);
+  const pout = num(el('priceOut').value);
+  const ms = Math.round(num(el('latency').value));
+  const ok = el('status').value === 'ok';
+  if (!tin && !tout) {
+    el('msg').textContent = 'أدخل عدد رموز الإدخال أو الإخراج أولًا.';
+    return;
+  }
+  el('msg').textContent = '';
+  const row = { name: name, model: model, tin: tin, tout: tout, pin: pin, pout: pout, ms: ms, ok: ok, cost: 0 };
+  row.cost = calc(row);
+  rows.push(row);
+  render();
+};
+const clearAll = () => {
+  rows.length = 0;
+  el('msg').textContent = '';
+  render();
+};
+const csv = () => {
+  if (!rows.length) {
+    el('msg').textContent = 'أضف استدعاءً واحدًا على الأقل قبل التنزيل.';
+    return;
+  }
+  const nl = String.fromCharCode(10);
+  const q = (s) => '"' + String(s).replaceAll('"', '""') + '"';
+  const head = ['الميزة', 'النموذج', 'رموز الإدخال', 'رموز الإخراج', 'الزمن', 'الحالة', 'التكلفة التقديرية'].map(q).join(',');
+  const body = rows.map((r) => [r.name, r.model || 'غير محدد', r.tin, r.tout, r.ms, r.ok ? 'نجاح' : 'خطأ', r.cost.toFixed(6)].map(q).join(','));
+  const blob = new Blob([head + nl + body.join(nl)], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'llm-traces.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};
+el('addBtn').addEventListener('click', add);
+el('clearBtn').addEventListener('click', clearAll);
+el('csvBtn').addEventListener('click', csv);
+render();
+</script>
+</body>
+</html>
