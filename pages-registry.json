@@ -14837,5 +14837,11 @@
     "title": "CronClarify",
     "date": "2027-01-01T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/freelance-rate-calculator",
+    "title": "FreelanceRate",
+    "date": "2027-01-01T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
