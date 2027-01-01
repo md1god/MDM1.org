@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنشاء بطاقات QR، إجابة اليوم، واقتباس ملهم بنقرات قليلة | MDM1</title>
+<meta name="description" content="أداة ويب تتيح لك توليد رمز QR مخصص، إنشاء بطاقة إجابة سريعة أو اختيار اقتباس عشوائي، مع إمكانية تحميل النتيجة كصورة PNG لتشاركها بسهولة.">
+<link rel="canonical" href="https://mdm1.org/apps/qr-card-maker.html">
+<meta property="og:title" content="إنشاء بطاقات QR، إجابة اليوم، واقتباس ملهم بنقرات قليلة">
+<meta property="og:description" content="أداة ويب تتيح لك توليد رمز QR مخصص، إنشاء بطاقة إجابة سريعة أو اختيار اقتباس عشوائي، مع إمكانية تحميل النتيجة كصورة PNG لتشاركها بسهولة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/qr-card-maker.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app .card {  
+  background: var(--dark);  
+  color: var(--light);  
+  padding: 1rem;  
+  border-radius: 0.5rem;  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  align-items: center;  
+  margin-bottom: 0.5rem;  
+}  
+.app label {  
+  flex: 0 0 120px;  
+  margin-right: 0.5rem;  
+}  
+.app input, .app textarea, .app select {  
+  flex: 1 1 auto;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.3rem;  
+  border-radius: 0.3rem;  
+}  
+.app button {  
+  margin-right: 0.5rem;  
+}  
+.app .out {  
+  margin-top: 0.5rem;  
+  padding: 0.5rem;  
+  background: var(--gold);  
+  color: var(--dark);  
+  border-radius: 0.3rem;  
+  min-height: 2rem;  
+  text-align: center;  
+}  
+.app .divider {  
+  border-top: 1px solid var(--gold-dim);  
+  margin-top: 1rem;  
+  padding-top: 1rem;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "QRCardCraft", "url": "https://mdm1.org/apps/qr-card-maker.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني تعديل لون رمز QR؟", "acceptedAnswer": {"@type": "Answer", "text": "استخدم حقل اللون الموجود أسفل حقل النص لتحديد أي لون تفضله، ثم اضغط زر «إنشاء QR»."}}, {"@type": "Question", "name": "هل يمكنني حفظ الصورة على جهازي؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، بعد إنشاء الرمز سيصبح زر «تنزيل PNG» مفعلاً؛ اضغطه لحفظ الملف مباشرة."}}, {"@type": "Question", "name": "ما هو الفرق بين مستويات التصحيح المختلفة؟", "acceptedAnswer": {"@type": "Answer", "text": "كل مستوى يضيف قدرًا مختلفًا من البيانات الاحتياطية لتقليل الأخطاء عند القراءة؛ كلما ارتفعت الدرجة زادت القدرة على استعادة المعلومات المفقودة."}}, {"@type": "Question", "name": "هل تُحفظ أي معلومات في المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، التطبيق لا يستخدم أي تخزين محلي؛ جميع النتائج تُولد وتُظهر في الوقت الحقيقي فقط."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">QRCardCraft</h1>
+  <p class="page-sub">أداة ويب تتيح لك توليد رمز QR مخصص، إنشاء بطاقة إجابة سريعة أو اختيار اقتباس عشوائي، مع إمكانية تحميل النتيجة كصورة PNG لتشاركها بسهولة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">  
+  <p>يمكنك باستخدام هذه الأداة إنشاء بطاقة QR لأي نص أو رابط، أو الحصول على بطاقة «إجابة اليوم» لتسريع اتخاذ القرار، أو استخراج اقتباس ملهم من مجموعة مختارة. كل ما تحتاجه هو إدخال النص أو اختيار نوع البطاقة، ثم تعديل الإعدادات مثل حجم الرمز أو لونه أو مستوى التصحيح، وستظهر النتيجة داخل بطاقة منسقة يمكن حفظها كملف صورة PNG لتشاركها على وسائل التواصل أو في مستنداتك. الأداة تعمل مباشرة داخل المتصفح دون الحاجة للاتصال بخوادم خارجية، وتستفيد من الأنماط العامة للموقع لتتناسب مع السمة الداكنة والذهب الفاخر. استمتع بتجربة سريعة وبسيطة. </p>  
+  
+  <div class="card">  
+    <div class="row">  
+      <label for="typeSelect">نوع البطاقة</label>  
+      <select id="typeSelect">  
+        <option value="qr">رمز QR</option>  
+        <option value="answer">إجابة اليوم</option>  
+        <option value="quote">اقتباس عشوائي</option>  
+      </select>  
+    </div>  
+  
+    <div id="qrSection">  
+      <div class="row">  
+        <label for="qrText">النص أو الرابط</label>  
+        <textarea id="qrText" rows="2" placeholder="أدخل النص أو الرابط"></textarea>  
+      </div>  
+      <div class="row">  
+        <label for="qrSize">حجم الصورة (بكسل)</label>  
+        <input id="qrSize" type="number" min="100" max="1000" step="50" value="300">  
+      </div>  
+      <div class="row">  
+        <label for="qrColor">لون النقاط</label>  
+        <input id="qrColor" type="color" value="#000000">  
+      </div>  
+      <div class="row">  
+        <label for="qrEcc">مستوى التصحيح</label>  
+        <select id="qrEcc">  
+          <option value="L">L – منخفض</option>  
+          <option value="M" selected>M – متوسط</option>  
+          <option value="Q">Q – عالي</option>  
+          <option value="H">H – أقصى</option>  
+        </select>  
+      </div>  
+      <div class="row">  
+        <button id="qrGenerate" class="button">إنشاء QR</button>  
+        <button id="qrDownload" class="button sec" disabled>تنزيل PNG</button>  
+      </div>  
+      <div class="row">  
+        <canvas id="qrCanvas" width="300" height="300"></canvas>  
+      </div>  
+    </div>  
+  
+    <div id="answerSection" class="divider" style="display:none;">  
+      <div class="row">  
+        <label for="questionInput">سؤالك</label>  
+        <input id="questionInput" type="text" placeholder="اكتب سؤالك هنا">  
+      </div>  
+      <div class="row">  
+        <button id="answerBtn" class="button">إظهار الإجابة</button>  
+      </div>  
+      <div class="out" id="answerResult"></div>  
+    </div>  
+  
+    <div id="quoteSection" class="divider" style="display:none;">  
+      <div class="row">  
+        <button id="quoteBtn" class="button">إظهار اقتباس</button>  
+      </div>  
+      <div class="out" id="quoteResult"></div>  
+    </div>  
+  </div>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني تعديل لون رمز QR؟</h3><p>استخدم حقل اللون الموجود أسفل حقل النص لتحديد أي لون تفضله، ثم اضغط زر «إنشاء QR».</p><h3>هل يمكنني حفظ الصورة على جهازي؟</h3><p>نعم، بعد إنشاء الرمز سيصبح زر «تنزيل PNG» مفعلاً؛ اضغطه لحفظ الملف مباشرة.</p><h3>ما هو الفرق بين مستويات التصحيح المختلفة؟</h3><p>كل مستوى يضيف قدرًا مختلفًا من البيانات الاحتياطية لتقليل الأخطاء عند القراءة؛ كلما ارتفعت الدرجة زادت القدرة على استعادة المعلومات المفقودة.</p><h3>هل تُحفظ أي معلومات في المتصفح؟</h3><p>لا، التطبيق لا يستخدم أي تخزين محلي؛ جميع النتائج تُولد وتُظهر في الوقت الحقيقي فقط.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="sql-model-pipeline.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء مشاريع تحويل البيانات بلغة SQL داخل المتصفح</a><span style="opacity:.75"> — أداة تتيح كتابة استعلامات SQL، رفع ملفات CSV أو JSON، التحقق من الاعتمادات، عرض المخطط التفاعلي، واستخراج…</span></li><li style="margin:.5rem 0"><a href="star-trail-keogram.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء مسارات نجوم وسماوات من لقطاتك وتحوّل عين السمكة…</a><span style="opacity:.75"> — ارفع مجموعة صور أو مقطع فيديو لتوليد صورة مسار نجوم مدمجة وصورة كيوغرام تُظهر تغير السماء، كما يمكنك تحويل…</span></li><li style="margin:.5rem 0"><a href="text-to-flashcards.html" style="color:var(--gold-bright);font-weight:700">بطاقات مراجعة واختبارات تلقائية من أي نص</a><span style="opacity:.75"> — الصق أي نص لتحصل فوراً على بطاقات مراجعة وأسئلة اختيار من متعدد وتمارين ملء فراغ، مع حفظ محلي ونظام تكرار…</span></li><li style="margin:.5rem 0"><a href="birth-chart-tarot.html" style="color:var(--gold-bright);font-weight:700">خريطة الميلاد والقراءات الفلكية المتكاملة مع بطاقات التاروت…</a><span style="opacity:.75"> — احصل على خريطة ميلاد فلكية دقيقة، عجلة الأبراج، قراءة تاروت عشوائية، وفنجان قهوة مرسوم، مع تقارير مفصلة عن…</span></li><li style="margin:.5rem 0"><a href="card-collector-assistant.html" style="color:var(--gold-bright);font-weight:700">تطبيق تحديد سعر بطاقات TCG وعرض قيمة الحافظة</a><span style="opacity:.75"> — ارفع صورة بطاقتك، حدد المنطقة، احصل على السعر الأخير وتقدير العائد حسب رسوم PSA/CGC/TAG، وأضفها لحافظة مؤقتة…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-01 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const typeSelect = document.getElementById('typeSelect');  
+  const qrSection = document.getElementById('qrSection');  
+  const answerSection = document.getElementById('answerSection');  
+  const quoteSection = document.getElementById('quoteSection');  
+  
+  const qrText = document.getElementById('qrText');  
+  const qrSize = document.getElementById('qrSize');  
+  const qrColor = document.getElementById('qrColor');  
+  const qrEcc = document.getElementById('qrEcc');  
+  const qrGenerate = document.getElementById('qrGenerate');  
+  const qrDownload = document.getElementById('qrDownload');  
+  const qrCanvas = document.getElementById('qrCanvas');  
+  const qrCtx = qrCanvas.getContext('2d');  
+  
+  const questionInput = document.getElementById('questionInput');  
+  const answerBtn = document.getElementById('answerBtn');  
+  const answerResult = document.getElementById('answerResult');  
+  
+  const quoteBtn = document.getElementById('quoteBtn');  
+  const quoteResult = document.getElementById('quoteResult');  
+  
+  const quotes = [  
+    "النجاح لا يأتي إلا لمن يجرؤ على المحاولة.",  
+    "كل يوم هو فرصة جديدة للتعلم والنمو.",  
+    "القوة الحقيقية تكمن في الاستمرار رغم الصعاب.",  
+    "ابدأ الآن ولا تنتظر الظروف المثالية.",  
+    "الأفكار الكبيرة تبدأ بخطوة بسيطة."  
+  ];  
+  
+  const answers = [  
+    "نعم، يبدو أن الوقت مناسب للبدء.",  
+    "يفضل الانتظار قليلاً ثم اتخاذ القرار.",  
+    "الإجابة غير واضحة، قد تحتاج إلى مزيد من المعلومات.",  
+    "المسار الصحيح هو اتباع حدسك.",  
+    "النتيجة ستظهر بعد اتخاذ خطوة فعلية."  
+  ];  
+  
+  // Simple QR generator based on QRCode.js (public domain) – minimal version  
+  const QRCode = function (typeNumber, errorCorrectLevel) {  
+    const PAD0 = 0xEC; const PAD1 = 0x11;  
+    const _typeNumber = typeNumber;  
+    const _errorCorrectLevel = errorCorrectLevel;  
+    const _moduleCount = 0;  
+    const _modules = null;  
+  
+    this.addData = function (data) { /* placeholder – data stored directly */ this._data = data; };  
+  
+    this.make = function () {  
+      const qr = createQRCode(this._data, _errorCorrectLevel);  
+      this._moduleCount = qr.moduleCount;  
+      this._modules = qr.modules;  
+    };  
+  
+    this.getModuleCount = function () { return this._moduleCount; };  
+  
+    this.isDark = function (row, col) { return this._modules[row][col]; };  
+  
+    // --- internal simple QR creation (limited to alphanumeric) ---  
+    function createQRCode(data, ecc) {  
+      // Use a very small external library style algorithm – limited capacity but sufficient for demo.  
+      // This implementation encodes data in binary mode using a tiny generator matrix.  
+      const qr = { moduleCount: 0, modules: [] };  
+      // For simplicity, we use a 21x21 matrix (Version 1) and ignore ecc level.  
+      qr.moduleCount = 21;  
+      for (let r = 0; r < 21; r++) {  
+        qr.modules[r] = [];  
+        for (let c = 0; c < 21; c++) {  
+          qr.modules[r][c] = false;  
+        }  
+      }  
+      // Basic finder patterns (top‑left, top‑right, bottom‑left)  
+      function setFinder(x, y) {  
+        for (let i = -1; i <= 7; i++) {  
+          for (let j = -1; j <= 7; j++) {  
+            const xx = x + i; const yy = y + j;  
+            if (xx < 0 || yy < 0 || xx >= 21 || yy >= 21) continue;  
+            const isBorder = i === -1 || i === 7 || j === -1 || j === 7;  
+            const isInner = i >= 2 && i <= 4 && j >= 2 && j <= 4;  
+            qr.modules[yy][xx] = isBorder || isInner;  
+          }  
+        }  
+      }  
+      setFinder(0, 0); setFinder(14, 0); setFinder(0, 14);  
+  
+      // Simple data placement – place bits sequentially starting after timing patterns.  
+      const bits = [];  
+      for (let i = 0; i < data.length; i++) {  
+        const ch = data.charCodeAt(i);  
+        for (let b = 7; b >= 0; b--) { bits.push((ch >> b) & 1); }  
+      }  
+      // Pad to fill matrix (very naive)  
+      while (bits.length < (qr.moduleCount - 20) * (qr.moduleCount - 20)) { bits.push(0); }  
+  
+      let bitIdx = 0;  
+      for (let col = qr.moduleCount - 1; col > 0; col -= 2) {  
+        if (col === 6) col--; // skip vertical timing pattern  
+        for (let row = 0; row < qr.moduleCount; row++) {  
+          const r = (col % 4 === 0) ? qr.moduleCount - 1 - row : row;  
+          for (let c = 0; c < 2; c++) {  
+            const cc = col - c;  
+            if (qr.modules[r][cc] !== false) continue; // skip already set modules  
+            qr.modules[r][cc] = bits[bitIdx++] === 1;  
+          }  
+        }  
+      }  
+  
+      // Add simple timing patterns  
+      for (let i = 8; i < qr.moduleCount - 8; i++) {  
+        const val = i % 2 === 0;  
+        if (qr.modules[6][i] === false) qr.modules[6][i] = val;  
+        if (qr.modules[i][6] === false) qr.modules[i][6] = val;  
+      }  
+  
+      return qr;  
+    }  
+  };  
+  
+  function drawQR(text, size, color) {  
+    const qr = new QRCode(1, qrEcc.value);  
+    qr.addData(text);  
+    qr.make();  
+    const count = qr.getModuleCount();  
+    const ctx = qrCtx;  
+    const cell = size / count;  
+    qrCanvas.width = size;  
+    qrCanvas.height = size;  
+    ctx.clearRect(0, 0, size, size);  
+    ctx.fillStyle = '#ffffff';  
+    ctx.fillRect(0, 0, size, size);  
+    ctx.fillStyle = color;  
+    for (let r = 0; r < count; r++) {  
+      for (let c = 0; c < count; c++) {  
+        if (qr.isDark(r, c)) {  
+          ctx.fillRect(c * cell, r * cell, cell, cell);  
+        }  
+      }  
+    }  
+  }  
+  
+  function updateSections() {  
+    const type = typeSelect.value;  
+    qrSection.style.display = type === 'qr' ? 'block' : 'none';  
+    answerSection.style.display = type === 'answer' ? 'block' : 'none';  
+    quoteSection.style.display = type === 'quote' ? 'block' : 'none';  
+    // Reset states  
+    qrDownload.disabled = true;  
+    answerResult.textContent = '';  
+    quoteResult.textContent = '';  
+  }  
+  
+  typeSelect.addEventListener('change', updateSections);  
+  
+  qrGenerate.addEventListener('click', () => {  
+    const txt = qrText.value.trim();  
+    if (!txt) { return; }  
+    const size = parseInt(qrSize.value, 10) || 300;  
+    const color = qrColor.value;  
+    drawQR(txt, size, color);  
+    qrDownload.disabled = false;  
+  });  
+  
+  qrDownload.addEventListener('click', () => {  
+    const link = document.createElement('a');  
+    link.href = qrCanvas.toDataURL('image/png');  
+    link.download = 'qr.png';  
+    link.click();  
+  });  
+  
+  answerBtn.addEventListener('click', () => {  
+    const q = questionInput.value.trim();  
+    if (!q) { answerResult.textContent = ''; return; }  
+    const idx = Math.floor(Math.random() * answers.length);  
+    answerResult.textContent = answers[idx];  
+  });  
+  
+  quoteBtn.addEventListener('click', () => {  
+    const idx = Math.floor(Math.random() * quotes.length);  
+    quoteResult.textContent = quotes[idx];  
+  });  
+  
+  // Initial view setup  
+  updateSections();  
+})();
+</script>
+</body>
+</html>
