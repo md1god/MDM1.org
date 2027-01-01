@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مجمع حزم إعدادات المحرر | تصدير ومقارنة واستخراج | MDM1</title>
+<meta name="description" content="اجمع إعدادات المحرر والاختصارات والمقتطفات والإضافات في حزمة JSON واحدة، وقارن بين حزمتين واستخرج العناصر التي تحتاجها مع نقل سهل بين الأجهزة.">
+<link rel="canonical" href="https://mdm1.org/apps/config-backup-bundler.html">
+<meta property="og:title" content="مجمع حزم إعدادات المحرر | تصدير ومقارنة واستخراج">
+<meta property="og:description" content="اجمع إعدادات المحرر والاختصارات والمقتطفات والإضافات في حزمة JSON واحدة، وقارن بين حزمتين واستخرج العناصر التي تحتاجها مع نقل سهل بين الأجهزة.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/config-backup-bundler.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: block; }
+.app-intro { line-height: 1.9; margin-bottom: 16px; }
+.app-card { margin-bottom: 16px; }
+.app-row { gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.app-field { flex: 1 1 220px; min-width: 180px; display: flex; flex-direction: column; gap: 6px; }
+.app-actions { margin-top: 12px; align-items: center; }
+.app-msg { min-height: 1.4em; margin-top: 10px; color: var(--gold-bright); }
+.app-muted { opacity: 0.9; margin-bottom: 10px; }
+.app-items-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.app-item { border: 1px solid var(--gold-dim); border-radius: 8px; padding: 10px; background: rgba(255,255,255,0.02); }
+.app-item-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.app-item-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.app-item-name { font-weight: 700; }
+.app-item-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.app-small-btn { padding: 6px 10px; font-size: 0.9em; }
+.app-toggle { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+.app-content-preview { margin-top: 8px; font-size: 0.9em; opacity: 0.9; white-space: pre-wrap; word-break: break-word; max-height: 90px; overflow: auto; }
+.app-summary { min-height: 60px; }
+.app-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+.app-stat { padding: 10px; border: 1px solid var(--gold-dim); border-radius: 8px; }
+.app-stat .big { display: block; margin-bottom: 4px; }
+.app-empty { padding: 14px; border: 1px dashed var(--gold-dim); border-radius: 8px; opacity: 0.85; }
+.app-compare-summary { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.app-compare-group { margin-top: 12px; }
+.app-compare-group h4 { margin-bottom: 8px; }
+.app-compare-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.app-compare-item:last-child { border-bottom: none; }
+.app-compare-label { font-weight: 600; }
+.app-diff-same { color: #9ad39a; }
+.app-diff-diff { color: #f2c46d; }
+.app-diff-only { color: #f29b9b; }
+.app-filter-row { align-items: center; margin-top: 6px; }
+@media (max-width: 700px) { .app-row { flex-direction: column; align-items: stretch; } }</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ConfigBundle", "url": "https://mdm1.org/apps/config-backup-bundler.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "ما الذي يمكن تضمينه داخل الحزمة؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تضمين عناصر من أربع فئات: الإعدادات، والاختصارات، والمقتطفات، وقائمة الإضافات. لكل عنصر اسم ومحتوى نصي، ويمكنك تحديد ما إذا كان مشمولًا في التصدير أو مستبعدًا منه."}}, {"@type": "Question", "name": "كيف أنقل الحزمة إلى جهاز آخر؟", "acceptedAnswer": {"@type": "Answer", "text": "بعد تجهيز الحزمة اضغط على زر تنزيل الحزمة JSON لتحصل على ملف واحد. انقل هذا الملف يدويًا إلى الجهاز الآخر ثم استخدم خيار الاستيراد لفتحه واستكمال العمل عليه."}}, {"@type": "Question", "name": "هل يمكنني مقارنة حزمتين مختلفتين؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم. حمّل الحزمة (أ) والحزمة (ب) ثم اضغط على زر المقارنة. ستظهر لك حالة كل عنصر سواء كان متطابقًا أو مختلفًا أو موجودًا في حزمة واحدة فقط، مع إمكانية تحديد عناصر لاستخراجها."}}, {"@type": "Question", "name": "ماذا يحدث عند استخراج عنصر موجود مسبقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا كان هناك عنصر بنفس الاسم داخل النوع نفسه في حزمة العمل الحالية، سيتم تخطيه لتجنب الاستبدال غير المقصود، وستظهر لك رسالة توضح عدد العناصر المستخرجة والمتخطاة."}}, {"@type": "Question", "name": "هل يتم إرسال بياناتي إلى أي خدمة خارجية؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. تعمل الأداة داخل المتصفح على جهازك فقط، ويتم إنشاء ملف الحزمة محليًا دون أي إرسال للبيانات."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">ConfigBundle</h1>
+  <p class="page-sub">اجمع إعدادات المحرر والاختصارات والمقتطفات والإضافات في حزمة JSON واحدة، وقارن بين حزمتين واستخرج العناصر التي تحتاجها مع نقل سهل بين الأجهزة.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="app-intro">إجابة سريعة: يمكنك هنا تجميع إعدادات المحرر والاختصارات والمقتطفات وقائمة الإضافات في حزمة JSON واحدة قابلة للتنزيل والنقل بين الأجهزة يدويًا، مع التحكم الكامل في ما يتم تضمينه أو استبعاده. تتيح لك هذه الأداة بناء حزمة مرتبة من ملفات التهيئة ثم استعراض ملخص واضح لمحتوياتها قبل التصدير، كما تساعدك على فتح حزمتين مختلفتين ومقارنة عناصرهما جنبًا إلى جنب واستخراج العناصر التي تحتاجها من أي حزمة إلى حزمة العمل الحالية. كل ذلك يتم داخل المتصفح دون إرسال بياناتك إلى أي مكان، مما يمنحك طريقة عملية لتنظيم بيئة العمل ونقلها أو مشاركتها بسهولة ووضوح.</p>
+
+  <div class="card app-card">
+    <h2>1. بناء الحزمة</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="bundleName">اسم الحزمة</label>
+        <input id="bundleName" type="text" placeholder="مثال: حزمة عملي الأساسية" />
+      </div>
+      <div class="app-field">
+        <label for="categorySelect">نوع العنصر</label>
+        <select id="categorySelect">
+          <option value="settings">الإعدادات</option>
+          <option value="keybindings">الاختصارات</option>
+          <option value="snippets">المقتطفات</option>
+          <option value="extensions">الإضافات</option>
+        </select>
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="itemName">اسم العنصر</label>
+        <input id="itemName" type="text" placeholder="مثال: theme-settings" />
+      </div>
+    </div>
+    <div class="app-field">
+      <label for="itemContent">محتوى العنصر (نص أو JSON)</label>
+      <textarea id="itemContent" rows="5" placeholder="ألصق المحتوى هنا"></textarea>
+    </div>
+    <div class="row app-row app-actions">
+      <button id="addItemBtn" type="button">إضافة العنصر إلى الحزمة</button>
+      <button id="loadSampleBtn" type="button" class="sec">تحميل مثال توضيحي</button>
+      <button id="newBundleBtn" type="button" class="sec">حزمة جديدة</button>
+    </div>
+    <p id="buildMsg" class="app-msg" aria-live="polite"></p>
+
+    <div class="divider"></div>
+    <h3>عناصر الحزمة الحالية</h3>
+    <div class="row app-row app-filter-row">
+      <label for="filterSelect">عرض:</label>
+      <select id="filterSelect">
+        <option value="all">كل الأنواع</option>
+        <option value="settings">الإعدادات</option>
+        <option value="keybindings">الاختصارات</option>
+        <option value="snippets">المقتطفات</option>
+        <option value="extensions">الإضافات</option>
+      </select>
+      <span id="itemsCountBadge" class="badge">0 عنصر</span>
+    </div>
+    <div id="itemsList" class="app-items-list"></div>
+  </div>
+
+  <div class="card app-card">
+    <h2>2. الملخص والتصدير</h2>
+    <div id="summaryBox" class="out app-summary"></div>
+    <div class="row app-row app-actions">
+      <button id="refreshSummaryBtn" type="button" class="sec">تحديث الملخص</button>
+      <button id="downloadBtn" type="button">تنزيل الحزمة JSON</button>
+      <button id="selectAllBtn" type="button" class="sec">تحديد نص الحزمة</button>
+    </div>
+    <div class="app-field">
+      <label for="exportOutput">نص الحزمة (لنسخ يدوي أو مراجعة)</label>
+      <textarea id="exportOutput" rows="8" readonly placeholder="سيظهر هنا محتوى الحزمة بصيغة JSON"></textarea>
+    </div>
+    <div class="divider"></div>
+    <h3>استيراد حزمة إلى مساحة العمل</h3>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="importBundleInput">اختر ملف حزمة JSON</label>
+        <input id="importBundleInput" type="file" accept=".json,application/json" />
+      </div>
+      <button id="importBundleBtn" type="button" class="sec">استيراد الحزمة</button>
+    </div>
+    <p id="importMsg" class="app-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card app-card">
+    <h2>3. مقارنة حزمتين واستخراج العناصر</h2>
+    <p class="app-muted">افتح حزمتين لمعرفة العناصر المشتركة والمختلفة، ثم اختر ما تريد استخراجه إلى حزمة العمل الحالية.</p>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="compareFileA">الحزمة (أ)</label>
+        <input id="compareFileA" type="file" accept=".json,application/json" />
+      </div>
+      <div class="app-field">
+        <label for="compareFileB">الحزمة (ب)</label>
+        <input id="compareFileB" type="file" accept=".json,application/json" />
+      </div>
+    </div>
+    <div class="row app-row app-actions">
+      <button id="compareBtn" type="button">مقارنة الحزمتين</button>
+      <button id="extractBtn" type="button" class="sec">استخراج المحدد إلى حزمة العمل</button>
+    </div>
+    <p id="compareMsg" class="app-msg" aria-live="polite"></p>
+    <div id="compareSummary" class="app-compare-summary"></div>
+    <div id="compareResult" class="app-compare-result"></div>
+  </div>
+</div><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>ما الذي يمكن تضمينه داخل الحزمة؟</h3><p>يمكنك تضمين عناصر من أربع فئات: الإعدادات، والاختصارات، والمقتطفات، وقائمة الإضافات. لكل عنصر اسم ومحتوى نصي، ويمكنك تحديد ما إذا كان مشمولًا في التصدير أو مستبعدًا منه.</p><h3>كيف أنقل الحزمة إلى جهاز آخر؟</h3><p>بعد تجهيز الحزمة اضغط على زر تنزيل الحزمة JSON لتحصل على ملف واحد. انقل هذا الملف يدويًا إلى الجهاز الآخر ثم استخدم خيار الاستيراد لفتحه واستكمال العمل عليه.</p><h3>هل يمكنني مقارنة حزمتين مختلفتين؟</h3><p>نعم. حمّل الحزمة (أ) والحزمة (ب) ثم اضغط على زر المقارنة. ستظهر لك حالة كل عنصر سواء كان متطابقًا أو مختلفًا أو موجودًا في حزمة واحدة فقط، مع إمكانية تحديد عناصر لاستخراجها.</p><h3>ماذا يحدث عند استخراج عنصر موجود مسبقًا؟</h3><p>إذا كان هناك عنصر بنفس الاسم داخل النوع نفسه في حزمة العمل الحالية، سيتم تخطيه لتجنب الاستبدال غير المقصود، وستظهر لك رسالة توضح عدد العناصر المستخرجة والمتخطاة.</p><h3>هل يتم إرسال بياناتي إلى أي خدمة خارجية؟</h3><p>لا. تعمل الأداة داخل المتصفح على جهازك فقط، ويتم إنشاء ملف الحزمة محليًا دون أي إرسال للبيانات.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="cosmic-data-ledger.html" style="color:var(--gold-bright);font-weight:700">مصفح حزم البيانات العلمية</a><span style="opacity:.75"> — أداة في المتصفح لإنشاء وقراءة حزم بيانات علمية قابلة للتبادل، مع شجرة وصف وضغط مصفوفات ومخططات تحقق ومعاينة…</span></li><li style="margin:.5rem 0"><a href="minecraft-instance-manager.html" style="color:var(--gold-bright);font-weight:700">مدير إعدادات ماينكرافت</a><span style="opacity:.75"> — أداة متكاملة لإدارة تثبيتات ماينكرافت داخل المتصفح: أنشئ ملفات تعريف لكل تثبيت، اختر الإصدار والإضافات…</span></li><li style="margin:.5rem 0"><a href="minecraft-launcher-config-manager.html" style="color:var(--gold-bright);font-weight:700">مدير إعدادات مشغّل Minecraft</a><span style="opacity:.75"> — تطبيق يعمل في المتصفح لإدارة نسخ Minecraft: إنشاء ملفات نسخ، ربط إصدارات اللعبة ومسارات Java وحصص الذاكرة…</span></li><li style="margin:.5rem 0"><a href="play-session-studio.html" style="color:var(--gold-bright);font-weight:700">لوحة إعدادات لعبة محلية: ملفات شخصية وتعديلات</a><span style="opacity:.75"> — لوحة محلية لإنشاء ملفات تشغيل مخصصة للعبة: ضبط الرسومات والواجهة والأصوات والمؤشر، معاينة فورية، حفظ ملفات…</span></li><li style="margin:.5rem 0"><a href="consulting-offer-forge.html" style="color:var(--gold-bright);font-weight:700">مولّد العروض التجارية واستراتيجية التسويق</a><span style="opacity:.75"> — تطبيق يحوّل خدمة المستشار وخبرته وجمهوره وميزانيته إلى عرض تجاري كامل مع تسعير ووعود وجدول زمني واستراتيجية…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-01 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var state = {
+    name: '',
+    items: { settings: [], keybindings: [], snippets: [], extensions: [] },
+    compareA: null,
+    compareB: null,
+    compareRows: []
+  };
+
+  var catLabels = {
+    settings: 'الإعدادات',
+    keybindings: 'الاختصارات',
+    snippets: 'المقتطفات',
+    extensions: 'الإضافات'
+  };
+
+  function byId(id) { return document.getElementById(id); }
+  function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+
+  function setMsg(id, text) {
+    var el = byId(id);
+    el.textContent = text;
+  }
+
+  function clearEl(el) {
+    while (el.firstChild) { el.removeChild(el.firstChild); }
+  }
+
+  function getCategoryList(cat) {
+    if (!state.items[cat]) { state.items[cat] = []; }
+    return state.items[cat];
+  }
+
+  function readName() {
+    var v = byId('bundleName').value.trim();
+    state.name = v;
+    return v || 'حزمة-بدون-اسم';
+  }
+
+  function makeBadge(text) {
+    var s = document.createElement('span');
+    s.className = 'badge';
+    s.textContent = text;
+    return s;
+  }
+
+  function makeSmallButton(text, cls, onClick) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = text;
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function renderItems() {
+    var list = byId('itemsList');
+    clearEl(list);
+    var filter = byId('filterSelect').value;
+    var cats = filter === 'all' ? ['settings', 'keybindings', 'snippets', 'extensions'] : [filter];
+    var total = 0;
+    var shown = 0;
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (c) { total += getCategoryList(c).length; });
+
+    cats.forEach(function (cat) {
+      getCategoryList(cat).forEach(function (item) {
+        shown += 1;
+        var box = document.createElement('div');
+        box.className = 'app-item';
+
+        var head = document.createElement('div');
+        head.className = 'app-item-head';
+
+        var meta = document.createElement('div');
+        meta.className = 'app-item-meta';
+        var name = document.createElement('span');
+        name.className = 'app-item-name';
+        name.textContent = item.name;
+        meta.appendChild(name);
+        meta.appendChild(makeBadge(catLabels[cat]));
+        meta.appendChild(makeBadge(item.included ? 'مشمول' : 'مستبعد'));
+
+        var actions = document.createElement('div');
+        actions.className = 'app-item-actions';
+
+        var toggleLabel = document.createElement('label');
+        toggleLabel.className = 'app-toggle';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = item.included;
+        cb.id = 'inc_' + item.id;
+        cb.addEventListener('change', function () {
+          item.included = cb.checked;
+          renderItems();
+          renderSummary();
+        });
+        var cbText = document.createElement('span');
+        cbText.textContent = 'تضمين';
+        toggleLabel.appendChild(cb);
+        toggleLabel.appendChild(cbText);
+
+        var delBtn = makeSmallButton('حذف', 'sec app-small-btn', function () {
+          var arr = getCategoryList(cat);
+          var idx = arr.indexOf(item);
+          if (idx > -1) { arr.splice(idx, 1); }
+          renderItems();
+          renderSummary();
+          setMsg('buildMsg', 'تم حذف العنصر.');
+        });
+
+        actions.appendChild(toggleLabel);
+        actions.appendChild(delBtn);
+        head.appendChild(meta);
+        head.appendChild(actions);
+        box.appendChild(head);
+
+        var preview = document.createElement('div');
+        preview.className = 'app-content-preview';
+        var content = item.content || '';
+        preview.textContent = content.length > 220 ? content.slice(0, 220) + '...' : (content || '(بدون محتوى)');
+        box.appendChild(preview);
+        list.appendChild(box);
+      });
+    });
+
+    if (shown === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'app-empty';
+      empty.textContent = 'لا توجد عناصر للعرض. أضف عنصرًا جديدًا أو قم باستيراد حزمة.';
+      list.appendChild(empty);
+    }
+    byId('itemsCountBadge').textContent = total + ' عنصر';
+  }
+
+  function buildBundleObject() {
+    var name = readName();
+    var out = { name: name, createdAt: new Date().toISOString(), items: { settings: [], keybindings: [], snippets: [], extensions: [] } };
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      getCategoryList(cat).forEach(function (item) {
+        out.items[cat].push({ name: item.name, content: item.content, included: !!item.included });
+      });
+    });
+    return out;
+  }
+
+  function buildIncludedBundleObject() {
+    var name = readName();
+    var out = { name: name, createdAt: new Date().toISOString(), items: { settings: [], keybindings: [], snippets: [], extensions: [] } };
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      getCategoryList(cat).forEach(function (item) {
+        if (item.included) {
+          out.items[cat].push({ name: item.name, content: item.content });
+        }
+      });
+    });
+    return out;
+  }
+
+  function renderSummary() {
+    var box = byId('summaryBox');
+    clearEl(box);
+    var bundle = buildBundleObject();
+    var total = 0;
+    var included = 0;
+    var grid = document.createElement('div');
+    grid.className = 'app-summary-grid';
+
+    var title = document.createElement('p');
+    title.textContent = 'ملخص الحزمة: ' + bundle.name;
+    box.appendChild(title);
+
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      var arr = bundle.items[cat];
+      var inc = 0;
+      arr.forEach(function (it) { if (it.included) { inc += 1; } });
+      total += arr.length;
+      included += inc;
+
+      var stat = document.createElement('div');
+      stat.className = 'app-stat';
+      var num = document.createElement('span');
+      num.className = 'big';
+      num.textContent = String(arr.length);
+      var label = document.createElement('span');
+      label.textContent = catLabels[cat] + ' (مشمول: ' + inc + ')';
+      stat.appendChild(num);
+      stat.appendChild(label);
+      grid.appendChild(stat);
+    });
+
+    box.appendChild(grid);
+
+    var note = document.createElement('p');
+    note.className = 'app-muted';
+    note.textContent = 'إجمالي العناصر: ' + total + ' | المشمول في التصدير: ' + included + ' | المستبعد: ' + (total - included) + '.';
+    box.appendChild(note);
+
+    byId('exportOutput').value = JSON.stringify(buildIncludedBundleObject(), null, 2);
+  }
+
+  function addItem() {
+    var cat = byId('categorySelect').value;
+    var name = byId('itemName').value.trim();
+    var content = byId('itemContent').value;
+    if (!name) {
+      setMsg('buildMsg', 'يرجى إدخال اسم للعنصر قبل الإضافة.');
+      return;
+    }
+    var list = getCategoryList(cat);
+    var exists = false;
+    list.forEach(function (it) { if (it.name === name) { exists = true; } });
+    if (exists) {
+      setMsg('buildMsg', 'يوجد عنصر بنفس الاسم في هذا النوع. اختر اسمًا مختلفًا.');
+      return;
+    }
+    list.push({ id: uid(), name: name, content: content, included: true });
+    byId('itemName').value = '';
+    byId('itemContent').value = '';
+    setMsg('buildMsg', 'تمت إضافة العنصر بنجاح.');
+    renderItems();
+    renderSummary();
+  }
+
+  function loadSample() {
+    state.name = 'حزمة-عمل-نموذجية';
+    byId('bundleName').value = state.name;
+    state.items = {
+      settings: [
+        { id: uid(), name: 'editor-ui', content: '{\n  "fontSize": 15,\n  "wordWrap": "on",\n  "tabSize": 2\n}', included: true },
+        { id: uid(), name: 'files-behavior', content: '{\n  "autoSave": "onFocusChange",\n  "trimTrailingWhitespace": true\n}', included: true }
+      ],
+      keybindings: [
+        { id: uid(), name: 'toggle-sidebar', content: '[{ "key": "ctrl+b", "command": "workbench.action.toggleSidebarVisibility" }]', included: true }
+      ],
+      snippets: [
+        { id: uid(), name: 'log-snippet', content: '{ "Print Log": { "prefix": "log", "body": ["console.log($1);"] } }', included: false }
+      ],
+      extensions: [
+        { id: uid(), name: 'extensions-list', content: 'formatter-tool\nlint-helper\ntheme-pack', included: true }
+      ]
+    };
+    setMsg('buildMsg', 'تم تحميل مثال توضيحي. يمكنك تعديله أو تصديره.');
+    renderItems();
+    renderSummary();
+  }
+
+  function newBundle() {
+    state.name = '';
+    state.items = { settings: [], keybindings: [], snippets: [], extensions: [] };
+    byId('bundleName').value = '';
+    byId('itemName').value = '';
+    byId('itemContent').value = '';
+    byId('exportOutput').value = '';
+    setMsg('buildMsg', 'تم إنشاء حزمة جديدة فارغة.');
+    renderItems();
+    renderSummary();
+  }
+
+  function normalizeImportedBundle(obj) {
+    var out = { name: 'حزمة-مستوردة', items: { settings: [], keybindings: [], snippets: [], extensions: [] } };
+    if (!obj || typeof obj !== 'object') { return null; }
+    if (typeof obj.name === 'string' && obj.name.trim()) { out.name = obj.name.trim(); }
+    var src = obj.items && typeof obj.items === 'object' ? obj.items : obj;
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      var arr = src[cat];
+      if (Array.isArray(arr)) {
+        arr.forEach(function (it, index) {
+          if (it && typeof it === 'object') {
+            var nm = typeof it.name === 'string' && it.name.trim() ? it.name.trim() : (cat + '-' + (index + 1));
+            var content = '';
+            if (typeof it.content === 'string') { content = it.content; }
+            else if (typeof it.content !== 'undefined') { content = JSON.stringify(it.content, null, 2); }
+            out.items[cat].push({ id: uid(), name: nm, content: content, included: it.included !== false });
+          } else if (typeof it === 'string') {
+            out.items[cat].push({ id: uid(), name: cat + '-' + (index + 1), content: it, included: true });
+          }
+        });
+      }
+    });
+    return out;
+  }
+
+  function readFileAsText(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function (e) { cb(null, String(e.target.result || '')); };
+    reader.onerror = function () { cb('تعذر قراءة الملف.'); };
+    reader.readAsText(file);
+  }
+
+  function importBundle() {
+    var input = byId('importBundleInput');
+    var file = input.files && input.files[0];
+    if (!file) {
+      setMsg('importMsg', 'اختر ملف JSON أولًا.');
+      return;
+    }
+    readFileAsText(file, function (err, text) {
+      if (err) { setMsg('importMsg', err); return; }
+      var obj;
+      try { obj = JSON.parse(text); } catch (e) { setMsg('importMsg', 'ملف JSON غير صالح. تأكد من المحتوى ثم حاول مرة أخرى.'); return; }
+      var normalized = normalizeImportedBundle(obj);
+      if (!normalized) { setMsg('importMsg', 'تعذر تفسير بنية الحزمة.'); return; }
+      state.name = normalized.name;
+      state.items = normalized.items;
+      byId('bundleName').value = state.name;
+      setMsg('importMsg', 'تم استيراد الحزمة إلى مساحة العمل.');
+      setMsg('buildMsg', 'تم تحميل الحزمة المستوردة. يمكنك تعديل العناصر أو تصديرها.');
+      renderItems();
+      renderSummary();
+    });
+  }
+
+  function downloadBundle() {
+    var data = buildIncludedBundleObject();
+    var text = JSON.stringify(data, null, 2);
+    byId('exportOutput').value = text;
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = (data.name || 'bundle') + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMsg('importMsg', 'تم تجهيز ملف الحزمة للتنزيل. إذا لم يبدأ التنزيل تلقائيًا، انسخ النص من مربع التصدير.');
+  }
+
+  function selectExport() {
+    var ta = byId('exportOutput');
+    ta.focus();
+    ta.select();
+    setMsg('importMsg', 'تم تحديد نص الحزمة. يمكنك نسخه يدويًا من لوحة المفاتيح.');
+  }
+
+  function loadCompareFiles() {
+    var fileA = byId('compareFileA').files && byId('compareFileA').files[0];
+    var fileB = byId('compareFileB').files && byId('compareFileB').files[0];
+    if (!fileA || !fileB) {
+      setMsg('compareMsg', 'يرجى اختيار ملفين للحزمتين (أ) و(ب) أولًا.');
+      return;
+    }
+    readFileAsText(fileA, function (errA, textA) {
+      if (errA) { setMsg('compareMsg', 'تعذر قراءة الحزمة (أ).'); return; }
+      readFileAsText(fileB, function (errB, textB) {
+        if (errB) { setMsg('compareMsg', 'تعذر قراءة الحزمة (ب).'); return; }
+        var objA, objB;
+        try { objA = JSON.parse(textA); } catch (e) { setMsg('compareMsg', 'الحزمة (أ) تحتوي على JSON غير صالح.'); return; }
+        try { objB = JSON.parse(textB); } catch (e2) { setMsg('compareMsg', 'الحزمة (ب) تحتوي على JSON غير صالح.'); return; }
+        state.compareA = normalizeImportedBundle(objA);
+        state.compareB = normalizeImportedBundle(objB);
+        renderCompare();
+        setMsg('compareMsg', 'تمت مقارنة الحزمتين. اختر العناصر التي تريد استخراجها.');
+      });
+    });
+  }
+
+  function indexBundle(bundle) {
+    var map = {};
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      map[cat] = {};
+      getCategoryListFromBundle(bundle, cat).forEach(function (it) {
+        map[cat][it.name] = it;
+      });
+    });
+    return map;
+  }
+
+  function getCategoryListFromBundle(bundle, cat) {
+    if (!bundle || !bundle.items || !Array.isArray(bundle.items[cat])) { return []; }
+    return bundle.items[cat];
+  }
+
+  function renderCompare() {
+    var result = byId('compareResult');
+    var summary = byId('compareSummary');
+    clearEl(result);
+    clearEl(summary);
+    state.compareRows = [];
+    if (!state.compareA || !state.compareB) {
+      var empty = document.createElement('div');
+      empty.className = 'app-empty';
+      empty.textContent = 'لم يتم تحميل حزمتين بعد. اختر ملفين ثم اضغط على زر المقارنة.';
+      result.appendChild(empty);
+      return;
+    }
+    var mapA = indexBundle(state.compareA);
+    var mapB = indexBundle(state.compareB);
+    var counts = { same: 0, diff: 0, onlyA: 0, onlyB: 0 };
+
+    ['settings', 'keybindings', 'snippets', 'extensions'].forEach(function (cat) {
+      var names = {};
+      Object.keys(mapA[cat]).forEach(function (n) { names[n] = true; });
+      Object.keys(mapB[cat]).forEach(function (n) { names[n] = true; });
+      var nameList = Object.keys(names).sort();
+      if (nameList.length === 0) { return; }
+
+      var group = document.createElement('div');
+      group.className = 'app-compare-group';
+      var h4 = document.createElement('h4');
+      h4.textContent = catLabels[cat];
+      group.appendChild(h4);
+
+      nameList.forEach(function (name) {
+        var a = mapA[cat][name];
+        var b = mapB[cat][name];
+        var status = '';
+        var statusClass = '';
+        if (a && b) {
+          if ((a.content || '') === (b.content || '')) {
+            status = 'متطابق';
+            statusClass = 'app-diff-same';
+            counts.same += 1;
+          } else {
+            status = 'مختلف';
+            statusClass = 'app-diff-diff';
+            counts.diff += 1;
+          }
+        } else if (a && !b) {
+          status = 'موجود في أ فقط';
+          statusClass = 'app-diff-only';
+          counts.onlyA += 1;
+        } else {
+          status = 'موجود في ب فقط';
+          statusClass = 'app-diff-only';
+          counts.onlyB += 1;
+        }
+
+        var row = document.createElement('div');
+        row.className = 'app-compare-item';
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'cmp_' + cat + '_' + name.replace(/[^a-zA-Z0-9_-]/g, '_');
+        var rowData = { cat: cat, name: name, fromA: !!a, fromB: !!b, checked: false };
+        state.compareRows.push(rowData);
+        cb.addEventListener('change', function () { rowData.checked = cb.checked; });
+
+        var body = document.createElement('div');
+        var label = document.createElement('div');
+        label.className = 'app-compare-label';
+        label.textContent = name;
+        var statusEl = document.createElement('div');
+        statusEl.className = statusClass;
+        statusEl.textContent = status;
+
+        var detail = document.createElement('div');
+        detail.className = 'app-muted';
+        var detailText = '';
+        if (a) { detailText += 'أ: ' + (a.content ? a.content.length : 0) + ' حرف'; }
+        if (a && b) { detailText += ' | '; }
+        if (b) { detailText += 'ب: ' + (b.content ? b.content.length : 0) + ' حرف'; }
+        detail.textContent = detailText;
+
+        body.appendChild(label);
+        body.appendChild(statusEl);
+        body.appendChild(detail);
+        row.appendChild(cb);
+        row.appendChild(body);
+        group.appendChild(row);
+      });
+
+      result.appendChild(group);
+    });
+
+    if (!result.firstChild) {
+      var empty2 = document.createElement('div');
+      empty2.className = 'app-empty';
+      empty2.textContent = 'لا توجد عناصر للمقارنة داخل الحزمتين.';
+      result.appendChild(empty2);
+    }
+
+    summary.appendChild(makeBadge('متطابق: ' + counts.same));
+    summary.appendChild(makeBadge('مختلف: ' + counts.diff));
+    summary.appendChild(makeBadge('في أ فقط: ' + counts.onlyA));
+    summary.appendChild(makeBadge('في ب فقط: ' + counts.onlyB));
+  }
+
+  function extractSelected() {
+    if (!state.compareA || !state.compareB) {
+      setMsg('compareMsg', 'قم بتحميل حزمتين وإجراء المقارنة أولًا.');
+      return;
+    }
+    var mapA = indexBundle(state.compareA);
+    var mapB = indexBundle(state.compareB);
+    var added = 0;
+    var skipped = 0;
+    state.compareRows.forEach(function (row) {
+      if (!row.checked) { return; }
+      var source = null;
+      if (row.fromB && mapB[row.cat][row.name]) { source = mapB[row.cat][row.name]; }
+      if (row.fromA && mapA[row.cat][row.name]) { source = mapA[row.cat][row.name]; }
+      if (!source) { return; }
+      var list = getCategoryList(row.cat);
+      var exists = false;
+      list.forEach(function (it) { if (it.name === row.name) { exists = true; } });
+      if (exists) { skipped += 1; return; }
+      list.push({ id: uid(), name: row.name, content: source.content || '', included: true });
+      added += 1;
+    });
+    if (added === 0 && skipped === 0) {
+      setMsg('compareMsg', 'لم يتم تحديد أي عنصر للاستخراج.');
+      return;
+    }
+    renderItems();
+    renderSummary();
+    setMsg('compareMsg', 'تم استخراج ' + added + ' عنصر إلى حزمة العمل. تم تخطي ' + skipped + ' بسبب تطابق الاسم.');
+  }
+
+  byId('addItemBtn').addEventListener('click', addItem);
+  byId('loadSampleBtn').addEventListener('click', loadSample);
+  byId('newBundleBtn').addEventListener('click', newBundle);
+  byId('refreshSummaryBtn').addEventListener('click', function () { renderSummary(); setMsg('importMsg', 'تم تحديث الملخص.'); });
+  byId('downloadBtn').addEventListener('click', downloadBundle);
+  byId('selectAllBtn').addEventListener('click', selectExport);
+  byId('importBundleBtn').addEventListener('click', importBundle);
+  byId('compareBtn').addEventListener('click', loadCompareFiles);
+  byId('extractBtn').addEventListener('click', extractSelected);
+  byId('filterSelect').addEventListener('change', renderItems);
+  byId('bundleName').addEventListener('input', function () { state.name = byId('bundleName').value.trim(); });
+
+  renderItems();
+  renderSummary();
+  (function initCompareEmpty() {
+    var result = byId('compareResult');
+    clearEl(result);
+    var empty = document.createElement('div');
+    empty.className = 'app-empty';
+    empty.textContent = 'لم يتم تحميل حزمتين بعد. اختر ملفين ثم اضغط على زر المقارنة.';
+    result.appendChild(empty);
+  })();
+})();
+</script>
+</body>
+</html>
