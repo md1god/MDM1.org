@@ -1,4 +1,25 @@
-## 1. 2026-12-31 — Basic website needed by January 1 (small commitment site)
+## 1. 2026-12-31 — Ajustar site para aprovação no Google AdSense
+- الرابط: https://www.99freelas.com.br/project/ajustar-site-para-aprovacao-no-google-adsense-808126
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 18:01")؛ `Propostas: 58`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas؛ الطلب يوضح النطاق (تعديلات موقع Lovable، نشر بدومين، فهرسة Google، والعمل حتى القبول في AdSense).
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso revisar seu site feito no Lovable e aplicar os ajustes necessários para aprovação no Google AdSense: páginas obrigatórias, estrutura/SEO básico, navegação clara, publicação no domínio personalizado e indexação no Google. Trabalho por etapas, com checklist e testes até deixar o site pronto para nova análise. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Posso começar assim que você compartilhar a URL do projeto e o acesso necessário.»
+
+## 2. 2026-12-31 — Criação de site para nova empresa
+- الرابط: https://www.99freelas.com.br/project/criacao-de-site-para-nova-empresa-808101
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 13:38")؛ `Propostas: 160`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع تفاصيل التنفيذ والموعد.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso finalizar seu site de móveis planejados na hospedagem Hostgator: configurar tema/páginas, ajustar layout responsivo, criar seções principais (sobre, serviços/projetos, contato/WhatsApp) e deixar tudo pronto para publicar. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Se você enviar o acesso ao painel e as referências/textos, começo rapidamente e entrego o site pronto.»
+
+## 3. 2026-12-31 — Desenvolvimento de site de cadastro de usuários e painel administrativo
+- الرابط: https://www.99freelas.com.br/project/desenvolvimento-de-site-de-cadastro-de-usuarios-e-painel-administrativo-808055
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 01:27")؛ `Propostas: 80`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع proposta técnica/prazo.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso desenvolver o portal funcional solicitado: cadastro em 3 etapas (CPF/consulta por API autorizada, criação de senha+PIN com validação, protocolo e status de análise), regras anti-duplicidade, registro de acessos e painel administrativo protegido por login para visualizar cadastros. Entrego código-fonte, banco configurado, layout responsivo e orientação de publicação. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Na proposta detalho arquitetura, prazo e o que preciso da API de consulta autorizada.»
+
+## 4. 2026-12-31 — Basic website needed by January 1 (small commitment site)
 - الرابط: https://iamfreelancer.ru/zakaz/248181-do-i-have-any-contacts-on-here-that-can-get-a-website-up-and
 - الميزانية: غير محددة (المنشور يقول "I can pay")؛ منشور 2026-12-31 (Threads عبر iamfreelancer)؛ نافذة الرد مفتوحة.
 - طريقة التقديم: زر/رابط `Откликнуться` في صفحة الطلب يفتح بوت Telegram (`t.me/iam_freelance_bot`)؛ قد يتطلب ذلك التواصل عبر Telegram مع صاحب الطلب/الوسيط.
