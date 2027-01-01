@@ -1,3 +1,38 @@
+## 1. 2027-01-01 — Création d’un espace client (mdp unique) – Site Jamstack / Cloudflare
+- الرابط: https://www.codeur.com/projects/495188-creation-d-un-espace-client-mdp-unique-site-jamstack-cloudflare
+- الميزانية: `300 €` / `Moins de 500 €` (إرشادي)؛ منشور 2027-01-01؛ `Ouvert`؛ `76 offres`.
+- طريقة التقديم: زر/نموذج `Faire une offre` في صفحة المشروع على Codeur.com مع تأكيد الخبرة بـ Git وCloudflare Pages والمواقع الثابتة، وتوفر لإجراء مكالمة قصيرة، وملاءمة ميزانية 300 €.
+- الحساب/التحقق: يتطلب حساب Prestataire مجاني على Codeur.com للتقديم؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب (التواصل عبر المنصة).
+- مسودة العرض (Français): «Bonjour, je suis à l’aise avec Git, Cloudflare Pages et les sites statiques/Jamstack, et disponible pour un court appel. Je peux créer votre page « Espace client » dans le design existant, protégée par un mot de passe unique, avec gestion autonome des PDF, liens, textes et vidéos via Pages CMS, et intégration cohérente dans le menu, le pied de page et les pages d’accompagnement. Mes services commencent à 49 $ US (https://mdm1.org/services/). Je vous envoie un devis détaillé et un planning dès réception du cahier des charges.»
+
+## 2. 2026-12-31 — Recherche webmaster pour un prestashop boutique en version 8.2.1.
+- الرابط: https://www.codeur.com/projects/495175-recherche-webmaster-pour-un-prestashop-boutique-en-version-8-2-1
+- الميزانية: `500 € à 1 000 €` (إرشادي)؛ منشور 2026-12-31؛ `Ouvert`؛ `78 offres`.
+- طريقة التقديم: زر/نموذج `Faire une offre` في صفحة المشروع على Codeur.com مع خطة صيانة PrestaShop 8.2.1، وإدارة التحديثات/النسخ الاحتياطية/الأمان، والمساعدة في استعادة الوصول إلى الاستضافة، وسعر ومدة واضحين.
+- الحساب/التحقق: يتطلب حساب Prestataire مجاني على Codeur.com للتقديم؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب (التواصل عبر المنصة).
+- مسودة العرض (Français): «Bonjour, je peux assurer la maintenance technique de votre boutique PrestaShop 8.2.1 : sauvegardes, mises à jour, sécurité, suivi des erreurs, performances et petits correctifs, sans toucher à vos fiches produits ni au travail SEO déjà en cours. Je peux aussi vous accompagner lors de la récupération des accès d’hébergement et vous laisser un suivi clair des interventions. Mes services commencent à 49 $ US (https://mdm1.org/services/). Je vous propose un forfait mensuel ou une intervention à la carte avec planning et tarif ferme dans mon offre.»
+
+## 3. 2026-12-30 — [BUG] Install banner covers the header on Android and comes back after closing
+- الرابط: https://github.com/INDIGOAZUL/la-tanda-web/issues/450
+- الميزانية: مكافأة موضحة كـ "Rewards available in LTD tokens" (المبلغ غير محدد بالدولار/اليورو)؛ منشور 2026-12-30 (GitHub issue، مفتوح).
+- طريقة التقديم: تعليق عام على issue في GitHub أو فتح Pull Request يوضح الإصلاح؛ صاحب الطلب ذكر صراحة إمكانية إرسال PR بعد الإسناد.
+- الحساب/التحقق: يتطلب حساب GitHub للرد/فتح PR؛ لا يوجد تحقق هوية/اختبار/موافقة منصة مذكور في الطلب.
+- مسودة العرض (English): «Hi! I can fix this PWA install-banner issue: keep the header tappable on Android by repositioning the banner, and persist dismissal for 7 days by checking the stored expiry before showing the banner in both prompt paths. I’ll test on mobile/desktop and include a small regression check. My services start at $49 (https://mdm1.org/services/). If you confirm the target production revision, I can share a ready-to-review PR plan.»
+
+## 4. 2026-12-22 — Recherche prestataire e-commerce (boutique NOVARA)
+- الرابط: https://www.codeur.com/projects/494836-recherche-prestataire-e-commerce
+- الميزانية: `Moins de 500 €` (ميزانية إرشادية على Codeur)؛ منشور 2026-12-22؛ حالة المشروع `En travail` لكن الصفحة عامة ومفتوحة للعرض.
+- طريقة التقديم: زر/نموذج `Faire une offre` في صفحة المشروع على Codeur.com مع عرض مفصل، مدة، المنصة المقترحة وأمثلة متاجر.
+- الحساب/التحقق: يتطلب حساب Prestataire مجاني على Codeur.com للتقديم؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب (التواصل يتم عبر المنصة).
+- مسودة العرض (Français): «Bonjour, je peux créer votre boutique e-commerce NOVARA (4 univers, variantes, stock, paiement sécurisé, livraison, admin, pages légales, SEO de base) avec une interface moderne et mobile. Je peux aussi vous livrer une prise en main pour gérer la boutique seule. Mes services commencent à 49 $ US (https://mdm1.org/services/). Après un échange rapide sur la maquette/cahier des charges, je vous enverrai un devis détaillé, délai et plateforme recommandée.»
+
+## 5. 2026-12-18 — Recherche prestataire web (site pro + espace client/paiement)
+- الرابط: https://www.codeur.com/projects/494668-recherche-prestataire-web
+- الميزانية: `Moins de 500 €` (إرشادي)؛ منشور 2026-12-18؛ العميل يطلب عملاً بالساعة (30-50 €/h)؛ `Ouvert`.
+- طريقة التقديم: زر/نموذج `Faire une offre` في صفحة المشروع على Codeur.com مع أمثلة مشابهة وتوفر.
+- الحساب/التحقق: يتطلب حساب Prestataire مجاني على Codeur.com للتقديم؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Français): «Bonjour, je peux réaliser votre site professionnel avec espace client sécurisé (inscription/connexion), paiement en ligne, espace commandes/documents et tableau de bord admin, responsive mobile/ordinateur. Mes services commencent à 49 $ US (https://mdm1.org/services/). Je peux travailler au forfait ou sur base horaire selon votre préférence, avec exemples de réalisations similaires et planning clair dès le départ.»
+
 ## 1. 2027-01-01 — Desenvolvimento de sites para empresas de todos os tamanhos
 - الرابط: https://www.99freelas.com.br/project/desenvolvimento-de-sites-para-empresas-de-todos-os-tamanhos-808141
 - الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "hoje às 01:58")؛ `Propostas: 57`.
