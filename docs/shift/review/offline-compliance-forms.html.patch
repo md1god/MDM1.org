@@ -1,0 +1,1708 @@
+--- a/apps/offline-compliance-forms.html
++++ b/apps/offline-compliance-forms.html
+@@ -4,38 +4,74 @@
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>منشئ نماذج الامتثال والتوقيع الإلكتروني | MDM1</title>
+-<meta name="description" content="صمم نماذج مخصصة لقطاعات خاضعة للرقابة، وأنشئ قوائم تحقق للامتثال تلقائيًا، ووقّع إلكترونيًا، وصدّر PDF، واحفظ كل شيء محليًا.">
++  <meta name="description" content="أنشئ نماذج امتثال محلية داخل المتصفح: حقول مخصصة، قائمة تحقق حسب القطاع، توقيع إلكتروني، حفظ محلي، وتصدير النتائج JSON/CSV/PDF.">
+ <link rel="canonical" href="https://mdm1.org/apps/offline-compliance-forms.html">
+ <meta property="og:title" content="منشئ نماذج الامتثال والتوقيع الإلكتروني">
+-<meta property="og:description" content="صمم نماذج مخصصة لقطاعات خاضعة للرقابة، وأنشئ قوائم تحقق للامتثال تلقائيًا، ووقّع إلكترونيًا، وصدّر PDF، واحفظ كل شيء محليًا.">
++  <meta property="og:description" content="أنشئ نماذج امتثال محلية داخل المتصفح: حقول مخصصة، قائمة تحقق حسب القطاع، توقيع إلكتروني، حفظ محلي، وتصدير النتائج JSON/CSV/PDF.">
+ <meta property="og:type" content="website">
+ <meta property="og:url" content="https://mdm1.org/apps/offline-compliance-forms.html">
+ <link rel="stylesheet" href="../css/global.css">
+ <link rel="stylesheet" href="../css/pages.css">
+-<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+-.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+-.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+-.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
++<style>.tool label{display:block;margin:.75rem 0 .25rem;color:var(--gold);font-size:.95rem}
++.tool input,.tool select,.tool textarea{width:100%;padding:.72rem .75rem;border-radius:10px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit;box-sizing:border-box;min-width:0}
++.tool textarea{min-height:88px;resize:vertical}
++.tool button{margin-top:.75rem;width:100%;padding:.8rem 1rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
++.tool button:hover{filter:brightness(1.05)}
++.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05);line-height:1.75;word-break:break-word}
+ .tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+-.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+-.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
++.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.1rem}
++.app .row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:flex-start;margin:.5rem 0}.app .row>*{flex:1 1 220px;min-width:0}
++.app .row.actions>*{flex:1 1 180px}
++.app .row.compact>*{flex:1 1 160px}
++.app .field{min-width:0}
++.app .field.inline-check{display:flex;align-items:center;gap:.6rem;padding-top:1.9rem}
++.app .field.inline-check label{margin:0}
++.app .field.inline-check input[type=checkbox]{width:1.1rem;height:1.1rem;flex:0 0 auto}
+ .app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+-.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: grid; gap: 1rem; }
+-.app section { padding: .8rem; border: 1px solid var(--gold-dim); border-radius: 12px; background: rgba(0,0,0,.18); }
+-.app h2 { color: var(--gold-bright); font-size: 1.15rem; margin: .2rem 0 .6rem; }
+-.app .field-card, .app .check-item, .app .audit-item { border: 1px solid rgba(255,255,255,.08); border-radius: 10px; padding: .7rem; margin: .5rem 0; }
+-.app .field-card { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+-.app .field-meta { flex: 1 1 220px; }
+-.app .field-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+-.app .empty { color: var(--gold-dim); font-style: italic; padding: .8rem; text-align: center; }
+-.app canvas { width: 100%; max-width: 600px; height: 220px; touch-action: none; background: rgba(0,0,0,.35); }
+-.app .preview-field { margin: .6rem 0; }
+-.app .preview-field label { display: block; margin-bottom: .25rem; }
+-.app .status { min-height: 1.2rem; color: var(--gold-bright); }
+-.app .audit-log { max-height: 320px; overflow: auto; }
+-.app .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+-@media (max-width: 700px) { .app .two-col { grid-template-columns: 1fr; } }</style>
+-<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "ComplyForm", "url": "https://mdm1.org/apps/offline-compliance-forms.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يعمل التطبيق بدون إنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، جميع العمليات تتم في المتصفح وتخزن في localStorage."}}, {"@type": "Question", "name": "هل يمكن تصدير النموذج كملف PDF؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، زر تصدير PDF ينشئ ملف PDF يحتوي الحقول والتحقق والتوقيع وسجل التدقيق."}}, {"@type": "Question", "name": "هل سجل التدقيق قابل للتعديل؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، الإدخالات تُضاف فقط ولا توجد أزرار تعديل أو حذف."}}, {"@type": "Question", "name": "هل يدعم التوقيع الإلكتروني؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، ارسم توقيعك على لوحة Canvas ثم اعتمد التوقيع."}}]}]}</script>
++.app button.small{margin-top:0;padding:.45rem .8rem;width:auto;border-radius:10px;font-size:.9rem}
++.app input[type=file]{padding:.5rem}
++.app { display:grid; gap:1rem; }
++.app section { padding:1rem; border:1px solid var(--gold-dim); border-radius:12px; background:rgba(0,0,0,.18); }
++.app h2 { color:var(--gold-bright); font-size:1.12rem; margin:.1rem 0 .7rem; }
++.app .hint{font-size:.9rem;opacity:.85;margin:-.15rem 0 .7rem;line-height:1.7}
++.app .field-card, .app .check-item, .app .audit-item { border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:.75rem; margin:.55rem 0; }
++.app .field-card { display:flex; flex-wrap:wrap; gap:.7rem; align-items:flex-start; justify-content:space-between; }
++.app .field-meta { flex:1 1 240px; min-width:0; line-height:1.7 }
++.app .field-actions { display:flex; gap:.45rem; flex-wrap:wrap; align-items:flex-start }
++.app .empty { color:var(--gold-dim); padding:.9rem; text-align:center; border:1px dashed rgba(201,168,76,.25); border-radius:10px; }
++.app canvas { width:100%; max-width:100%; height:220px; touch-action:none; background:rgba(0,0,0,.35); border:1px solid var(--gold-dim); border-radius:10px; display:block; }
++.app .preview-field { margin:.7rem 0; }
++.app .preview-field label { display:block; margin-bottom:.3rem; }
++.app .preview-field .req{color:#f0c36a}
++.app .status { min-height:1.25rem; color:var(--gold-bright); margin-top:.5rem; line-height:1.7 }
++.app .status.err{color:#ffb4a8}
++.app .status.ok{color:#b7f0c2}
++.app .audit-log { max-height:320px; overflow:auto; }
++.app .check-item{display:flex;gap:.7rem;align-items:flex-start}
++.app .check-item input{width:1.1rem;height:1.1rem;margin-top:.2rem;flex:0 0 auto}
++.app .check-item label{margin:0;color:var(--light);cursor:pointer;line-height:1.7}
++.app .toolbar{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
++.app .badge{display:inline-block;padding:.35rem .7rem;border:1px solid var(--gold-dim);border-radius:999px;color:var(--gold-bright);background:rgba(201,168,76,.06);font-size:.92rem}
++.app .lang-toggle{display:flex;gap:.4rem;flex-wrap:wrap;margin:.4rem 0 0}
++.app .lang-toggle button{width:auto;margin:0;padding:.45rem .9rem}
++.app .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem;margin-top:.8rem}
++.app .summary-item{padding:.75rem;border:1px solid rgba(255,255,255,.08);border-radius:10px;background:rgba(0,0,0,.18)}
++.app .summary-item .k{font-size:.82rem;opacity:.8;margin-bottom:.25rem}
++.app .summary-item .v{color:var(--gold-bright);font-weight:700}
++.app .errors{margin-top:.7rem;padding:.75rem;border-radius:10px;border:1px solid rgba(255,120,120,.35);background:rgba(120,20,20,.12);display:none}
++.app .errors ul{margin:.4rem 0 0;padding-inline-start:1.2rem}
++.app .errors.show{display:block}
++.app .muted{opacity:.8;font-size:.88rem}
++@media (max-width:700px){
++  .app section{padding:.85rem}
++  .app .row>*{flex:1 1 100%}
++  .app .field.inline-check{padding-top:.2rem}
++  .app .field-actions{width:100%}
++  .app .field-actions button{flex:1 1 110px}
++  .app canvas{height:190px}
++  .app .toolbar{align-items:flex-start}
++}</style>
++<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"ComplyForm","url":"https://mdm1.org/apps/offline-compliance-forms.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","inLanguage":["ar","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}},{"@type":"FAQPage","mainEntity":[{"@type":"Question","name":"هل يعمل التطبيق بدون إنترنت؟","acceptedAnswer":{"@type":"Answer","text":"يعمل داخل المتصفح بعد فتح الصفحة. الحفظ المحلي يستخدم localStorage على نفس الجهاز والمتصفح."}},{"@type":"Question","name":"ما صيغ التصدير المتاحة؟","acceptedAnswer":{"@type":"Answer","text":"يمكن تصدير نسخة بيانات JSON، وملخص CSV، وملف PDF يحتوي بيانات النموذج والإدخالات والتوقيع المعتمد وسجل الإجراءات."}},{"@type":"Question","name":"هل سجل الإجراءات مقاوم للتلاعب؟","acceptedAnswer":{"@type":"Answer","text":"لا. هو سجل محلي للإجراءات داخل الجلسة/الملف المحفوظ للمراجعة الداخلية، وليس نظام تدقيق مستقلًا أو مقاومًا للتعديل."}},{"@type":"Question","name":"هل يدعم التطبيق العربية والإنجليزية؟","acceptedAnswer":{"@type":"Answer","text":"نعم، توجد واجهة عربية/إنجليزية لتسميات الأداة الأساسية مع إبقاء البيانات التي يدخلها المستخدم كما هي."}}]}]}</script>
+   <meta property="og:image" content="https://mdm1.org/images/apps/apps-offline-compliance-forms-card.png">
+   <meta name="twitter:image" content="https://mdm1.org/images/apps/apps-offline-compliance-forms-card.png">
+   <meta name="twitter:card" content="summary_large_image">
+@@ -53,117 +89,142 @@
+   <div class="page-label">MDM1 · تطبيقات مجانية</div>
+   <h1 class="page-title">ComplyForm</h1>
+ <p class="name-sub" style="margin:-4px 0 14px;opacity:.85;font-size:1.05rem">منشئ نماذج الامتثال والتوقيع الإلكتروني</p>
+-  <p class="page-sub">صمم نماذج مخصصة لقطاعات خاضعة للرقابة، وأنشئ قوائم تحقق للامتثال تلقائيًا، ووقّع إلكترونيًا، وصدّر PDF، واحفظ كل شيء محليًا.</p>
++  <p class="page-sub">أنشئ نماذج امتثال محلية داخل المتصفح: حقول مخصصة، قائمة تحقق حسب القطاع، توقيع إلكتروني، حفظ محلي، وتصدير النتائج JSON/CSV/PDF.</p>
+ </header>
+ <main class="page-content">
+-<div class="tool app"><div class="card"><p id="introText">الإجابة السريعة: هذا التطبيق يتيح تصميم نماذج مخصصة لقطاعات خاضعة للرقابة مثل الرعاية الصحية أو التعليم، من خلال محرر مرئي للحقول، وإنشاء قوائم تحقق للامتثال تلقائيًا، وتوقيع إلكتروني برسمه على لوحة Canvas، وسجل تدقيق زمني غير قابل للتعديل، وتصدير PDF، وحفظ محلي بدون خوادم أو حسابات أو اتصال. كل البيانات تبقى في متصفحك، ويمكنك تعديل الحقول ونقلها وحذفها، ومتابعة درجة الامتثال، والتحقق من النموذج قبل تصديره. استخدمه لتوثيق الإجراءات والموافقات بشكل احترافي وآمن، مع رسائل واضحة عند الخطأ أو الفراغ.</p>
+-<section id="metaSection">
+-  <h2>بيانات النموذج</h2>
+-  <div class="row">
+-    <label for="formName">اسم النموذج</label>
+-    <input id="formName" type="text" placeholder="مثال: موافقة مريض">
++<div class="tool app"><div class="card">
++  <div class="toolbar">
++    <div>
++      <p id="introText" style="margin:0;line-height:1.85">أنشئ نموذج امتثال محليًا داخل المتصفح: عرّف بيانات النموذج، أضف حقولًا، راجع قائمة تحقق مناسبة للقطاع، اجمع إدخالات المستخدم، اعتمد توقيعًا، ثم صدّر النتيجة أو احفظها على هذا الجهاز. لا يتم إرسال البيانات إلى خادم من هذا التطبيق.</p>
++      <p class="muted" id="introNote" style="margin:.5rem 0 0">ملاحظة: قائمة التحقق مساعدة تنظيمية داخل التطبيق وليست اعتمادًا قانونيًا أو بديلاً عن مراجعة مختص.</p>
++    </div>
++    <div class="lang-toggle" aria-label="Language">
++      <button type="button" id="langArBtn" class="sec small">العربية</button>
++      <button type="button" id="langEnBtn" class="sec small">English</button>
++    </div>
+   </div>
+-  <div class="row">
+-    <label for="formSector">القطاع</label>
+-    <select id="formSector">
+-      <option value="healthcare">الرعاية الصحية</option>
+-      <option value="education">التعليم</option>
+-      <option value="finance">المال والتمويل</option>
+-      <option value="general">عام</option>
+-    </select>
++
++  <div class="summary-grid" aria-live="polite">
++    <div class="summary-item"><div class="k" id="sumFieldsK">الحقول</div><div class="v" id="sumFields">0</div></div>
++    <div class="summary-item"><div class="k" id="sumChecksK">عناصر التحقق</div><div class="v" id="sumChecks">0/0</div></div>
++    <div class="summary-item"><div class="k" id="sumSignatureK">التوقيع</div><div class="v" id="sumSignature">غير معتمد</div></div>
++    <div class="summary-item"><div class="k" id="sumSavedK">آخر حفظ محلي</div><div class="v" id="sumSaved">—</div></div>
+   </div>
++
++<section id="metaSection">
++  <h2 id="metaTitle">بيانات النموذج</h2>
++  <p class="hint" id="metaHint">املأ هذه البيانات قبل مشاركة النموذج أو تصديره لتوضيح السياق ومسؤولية جمع البيانات.</p>
+   <div class="row">
+-    <label for="formPurpose">الغرض من جمع البيانات</label>
+-    <textarea id="formPurpose" placeholder="صف الغرض بوضوح"></textarea>
++    <div class="field"><label for="formName" id="formNameLabel">اسم النموذج</label><input id="formName" type="text" placeholder="مثال: نموذج موافقة" maxlength="120"></div>
++    <div class="field"><label for="formSector" id="formSectorLabel">القطاع</label>
++      <select id="formSector">
++        <option value="healthcare">الرعاية الصحية</option>
++        <option value="education">التعليم</option>
++        <option value="finance">المال والتمويل</option>
++        <option value="general">عام</option>
++      </select>
++    </div>
+   </div>
+   <div class="row">
+-    <label for="retentionDays">مدة الاحتفاظ (أيام)</label>
+-    <input id="retentionDays" type="number" min="1" value="30">
++    <div class="field"><label for="formPurpose" id="formPurposeLabel">الغرض من جمع البيانات</label><textarea id="formPurpose" placeholder="صف الغرض بوضوح" maxlength="500"></textarea></div>
+   </div>
+-  <div class="row">
+-    <button type="button" id="saveMetaBtn">حفظ البيانات</button>
++  <div class="row compact">
++    <div class="field"><label for="retentionDays" id="retentionDaysLabel">مدة الاحتفاظ (أيام)</label><input id="retentionDays" type="number" min="1" max="3650" value="30" inputmode="numeric"></div>
++    <div class="field"><label for="formOwner" id="formOwnerLabel">الجهة/المسؤول (اختياري)</label><input id="formOwner" type="text" placeholder="مثال: فريق الموارد البشرية" maxlength="120"></div>
++  </div>
++  <div class="row actions">
++    <button type="button" id="saveMetaBtn">حفظ بيانات النموذج</button>
+     <button type="button" id="resetFormBtn" class="sec">نموذج جديد</button>
+   </div>
+ </section>
++
+ <section id="builderSection">
+-  <h2>محرر الحقول</h2>
+-  <div class="row">
+-    <label for="fieldType">نوع الحقل</label>
+-    <select id="fieldType">
+-      <option value="text">نص قصير</option>
+-      <option value="textarea">نص طويل</option>
+-      <option value="email">بريد إلكتروني</option>
+-      <option value="phone">هاتف</option>
+-      <option value="number">رقم</option>
+-      <option value="date">تاريخ</option>
+-      <option value="select">قائمة منسدلة</option>
+-      <option value="radio">اختيار واحد</option>
+-      <option value="checkbox">مربع اختيار</option>
+-    </select>
+-  </div>
+-  <div class="row">
+-    <label for="fieldLabel">تسمية الحقل</label>
+-    <input id="fieldLabel" type="text" placeholder="مثال: الاسم الكامل">
+-  </div>
++  <h2 id="builderTitle">محرر الحقول</h2>
++  <p class="hint" id="builderHint">أضف الحقول التي يحتاجها النموذج. يمكن تغيير الترتيب أو الحذف لاحقًا.</p>
+   <div class="row">
+-    <label for="fieldPlaceholder">نص توضيحي</label>
+-    <input id="fieldPlaceholder" type="text" placeholder="مثال: أدخل الاسم">
++    <div class="field"><label for="fieldType" id="fieldTypeLabel">نوع الحقل</label>
++      <select id="fieldType">
++        <option value="text">نص قصير</option>
++        <option value="textarea">نص طويل</option>
++        <option value="email">بريد إلكتروني</option>
++        <option value="phone">هاتف</option>
++        <option value="number">رقم</option>
++        <option value="date">تاريخ</option>
++        <option value="select">قائمة منسدلة</option>
++        <option value="radio">اختيار واحد</option>
++        <option value="checkbox">مربع اختيار</option>
++      </select>
++    </div>
++    <div class="field"><label for="fieldLabel" id="fieldLabelLabel">تسمية الحقل</label><input id="fieldLabel" type="text" placeholder="مثال: الاسم الكامل" maxlength="80"></div>
+   </div>
+   <div class="row">
+-    <label for="fieldOptions">الخيارات (سطر لكل خيار)</label>
+-    <textarea id="fieldOptions" placeholder="خيار 1&#10;خيار 2"></textarea>
++    <div class="field"><label for="fieldPlaceholder" id="fieldPlaceholderLabel">نص توضيحي (اختياري)</label><input id="fieldPlaceholder" type="text" placeholder="مثال: أدخل الاسم كما في الهوية" maxlength="120"></div>
++    <div class="field inline-check"><input id="fieldRequired" type="checkbox"><label for="fieldRequired" id="fieldRequiredLabel">حقل مطلوب</label></div>
+   </div>
+   <div class="row">
+-    <label for="fieldRequired">مطلوب</label>
+-    <input id="fieldRequired" type="checkbox">
++    <div class="field"><label for="fieldOptions" id="fieldOptionsLabel">الخيارات (سطر لكل خيار)</label><textarea id="fieldOptions" placeholder="خيار 1&#10;خيار 2"></textarea></div>
+   </div>
+-  <div class="row">
++  <div class="row actions">
+     <button type="button" id="addFieldBtn">إضافة حقل</button>
+     <button type="button" id="clearFieldsBtn" class="sec">حذف جميع الحقول</button>
+   </div>
+   <div id="fieldsList"></div>
+ </section>
++
+ <section id="checklistSection">
+-  <h2>قائمة التحقق للامتثال</h2>
+-  <div class="row">
+-    <button type="button" id="regenerateChecklistBtn" class="sec">إعادة إنشاء القائمة</button>
+-    <span id="complianceScore" class="badge">درجة الامتثال: 0%</span>
++  <h2 id="checklistTitle">قائمة التحقق للامتثال</h2>
++  <p class="hint" id="checklistHint">تتغير العناصر بحسب القطاع والحقول. يمكنك وضع علامة على ما تم مراجعته فعليًا.</p>
++  <div class="toolbar">
++    <button type="button" id="regenerateChecklistBtn" class="sec small">إعادة إنشاء القائمة</button>
++    <span id="complianceScore" class="badge">درجة الإكمال: 0%</span>
+   </div>
+   <div id="checklist"></div>
+ </section>
++
+ <section id="previewSection">
+-  <h2>معاينة النموذج</h2>
++  <h2 id="previewTitle">معاينة النموذج وإدخال البيانات</h2>
++  <p class="hint" id="previewHint">اكتب بيانات النموذج هنا. يمكنك التحقق من الحقول المطلوبة قبل الحفظ أو التصدير.</p>
+   <div id="formPreview"></div>
+-  <div class="row">
+-    <button type="button" id="validateFormBtn">التحقق من النموذج</button>
++  <div class="row actions">
++    <button type="button" id="validateFormBtn">التحقق من الإدخالات</button>
++    <button type="button" id="clearResponsesBtn" class="sec">مسح الإدخالات</button>
+   </div>
+-  <div id="validationResult" class="out"></div>
++  <div id="validationResult" class="out" aria-live="polite">لم يتم التحقق بعد.</div>
++  <div id="validationErrors" class="errors" aria-live="polite"></div>
+ </section>
++
+ <section id="signatureSection">
+-  <h2>التوقيع الإلكتروني</h2>
+-  <canvas id="signatureCanvas" width="600" height="220"></canvas>
+-  <div class="row">
++  <h2 id="signatureTitle">التوقيع الإلكتروني</h2>
++  <p class="hint" id="signatureHint">ارسم التوقيع داخل المربع ثم اضغط «اعتماد التوقيع». يمكنك مسحه وإعادة رسمه.</p>
++  <canvas id="signatureCanvas" width="900" height="320" aria-label="لوحة التوقيع" role="img"></canvas>
++  <div class="row actions">
+     <button type="button" id="clearSignatureBtn" class="sec">مسح التوقيع</button>
+     <button type="button" id="saveSignatureBtn">اعتماد التوقيع</button>
+   </div>
+-  <img id="signaturePreview" alt="معاينة التوقيع" style="display:none;max-width:100%;border:1px solid var(--gold-dim);border-radius:8px;margin-top:.5rem;">
+-  <div id="signatureStatus" class="status"></div>
++  <img id="signaturePreview" alt="معاينة التوقيع المعتمد" style="display:none;max-width:100%;border:1px solid var(--gold-dim);border-radius:8px;margin-top:.5rem;background:#fff">
++  <div id="signatureStatus" class="status">لا يوجد توقيع معتمد.</div>
+ </section>
++
+ <section id="auditSection">
+-  <h2>سجل التدقيق</h2>
++  <h2 id="auditTitle">سجل الإجراءات</h2>
++  <p class="hint" id="auditHint">سجل محلي للإجراءات داخل الجلسة/الملف المحفوظ. لا يُعد نظام تدقيق مقاومًا للتلاعب.</p>
+   <div id="auditLog" class="audit-log"></div>
+ </section>
++
+ <section id="storageSection">
+-  <h2>الحفظ والتصدير</h2>
+-  <div class="row">
++  <h2 id="storageTitle">الحفظ والتصدير</h2>
++  <p class="hint" id="storageHint">يُحفظ محليًا في هذا المتصفح. للتصدير استخدم JSON (نسخة بيانات كاملة) أو CSV/PDF (ملخص ونتائج).</p>
++  <div class="row actions">
+     <button type="button" id="saveLocalBtn">حفظ محلي</button>
+     <button type="button" id="loadLocalBtn" class="sec">تحميل المحفوظ</button>
++    <button type="button" id="exportJsonBtn" class="sec">تصدير JSON</button>
++    <button type="button" id="exportCsvBtn" class="sec">تصدير CSV</button>
+     <button type="button" id="exportPdfBtn">تصدير PDF</button>
+   </div>
+-  <div id="storageStatus" class="status"></div>
+-  <div id="exportStatus" class="status"></div>
++  <div id="storageStatus" class="status" aria-live="polite"></div>
++  <div id="exportStatus" class="status" aria-live="polite"></div>
+ </section>
+-<div id="appMessage" class="out" aria-live="polite"></div></div><!--pro-banner--><div class="card" style="margin-top:1rem;border:1px solid rgba(224,166,64,.6);background:rgba(224,166,64,.07)"><strong style="color:#f0d08b">Pro · نسخة مخصّصة لنشاطك</strong><p style="margin:.4rem 0 .6rem;line-height:1.8">يمكنك تجربة التطبيق هنا مجانًا داخل المتصفح. إن أردته مُعدًّا لنشاطك (بياناتك وحقولك وتقاريرك وشعارك) مع تسليم وشرح ودعم، نجهّزه لك بسعر 79 USDT للمشروع، والدفع بـUSDT على Polygon بعد تأكيد النطاق.</p><a href="../pages/hub-services.html#quote-form" class="glow-gold">اطلب النسخة المخصّصة ←</a></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل التطبيق بدون إنترنت؟</h3><p>نعم، جميع العمليات تتم في المتصفح وتخزن في localStorage.</p><h3>هل يمكن تصدير النموذج كملف PDF؟</h3><p>نعم، زر تصدير PDF ينشئ ملف PDF يحتوي الحقول والتحقق والتوقيع وسجل التدقيق.</p><h3>هل سجل التدقيق قابل للتعديل؟</h3><p>لا، الإدخالات تُضاف فقط ولا توجد أزرار تعديل أو حذف.</p><h3>هل يدعم التوقيع الإلكتروني؟</h3><p>نعم، ارسم توقيعك على لوحة Canvas ثم اعتمد التوقيع.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
++<div id="appMessage" class="out" aria-live="polite">جاهز.</div></div><!--pro-banner--><div class="card" style="margin-top:1rem;border:1px solid rgba(224,166,64,.6);background:rgba(224,166,64,.07)"><strong style="color:#f0d08b">Pro · نسخة مخصّصة لنشاطك</strong><p style="margin:.4rem 0 .6rem;line-height:1.8">يمكنك تجربة التطبيق هنا مجانًا داخل المتصفح. إن أردته مُعدًّا لنشاطك (بياناتك وحقولك وتقاريرك وشعارك) مع تسليم وشرح ودعم، نجهّزه لك بسعر 79 USDT للمشروع، والدفع بـUSDT على Polygon بعد تأكيد النطاق.</p><a href="../pages/hub-services.html#quote-form" class="glow-gold">اطلب النسخة المخصّصة ←</a></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يعمل التطبيق بدون إنترنت؟</h3><p>يعمل داخل المتصفح بعد فتح الصفحة. الحفظ المحلي يستخدم localStorage على نفس الجهاز والمتصفح، لذلك لا يُفترض أن تكون البيانات متاحة من جهاز آخر.</p><h3>ما صيغ التصدير المتاحة؟</h3><p>JSON لنسخة بيانات كاملة، وCSV لملخص يمكن فتحه في جداول البيانات، وPDF لملف قابل للطباعة يتضمن البيانات والإدخالات والتوقيع المعتمد وسجل الإجراءات.</p><h3>هل سجل الإجراءات مقاوم للتلاعب؟</h3><p>لا. السجل محلي للمراجعة الداخلية داخل هذا التطبيق، ويمكن استبداله مع بيانات الملف المحفوظ. لا يقدم ضمان تدقيق قانوني أو أمانًا ضد التعديل المتعمّد.</p><h3>هل يدعم العربية والإنجليزية؟</h3><p>نعم، يمكنك تبديل لغة واجهة الأداة. المحتوى الذي يدخله المستخدم يبقى كما كتبه.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+ </main>
+ <!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="outreach-message-generator.html" style="color:var(--gold-bright);font-weight:700">مولد رسائل مخصصة للينكدإن والبريد الإلكتروني</a><span style="opacity:.75"> — أداة متكاملة لإنشاء مسودات رسائل شخصية للينكدإن والبريد الإلكتروني من ملفات CSV أو إدخال يدوي، مع قوالب…</span></li><li style="margin:.5rem 0"><a href="tender-lens-studio.html" style="color:var(--gold-bright);font-weight:700">تطبيق ويب لتحليل كراسات المناقصات وإعداد مصفوفة الامتثال</a><span style="opacity:.75"> — أداة تعمل في المتصفح تستورد ملفات RFP نصية، تستخرج البنود، تبني مصفوفة امتثال قابلة للتحرير مع إشارة المخاطر…</span></li><li style="margin:.5rem 0"><a href="tool-bin-designer.html" style="color:var(--gold-bright);font-weight:700">رفع صورة ورقة الأدوات وتصدير نماذج ثلاثية الأبعاد</a><span style="opacity:.75"> — يتيح لك التطبيق تحميل صورة للأدوات المرتبة على ورقة A4 أو A3 أو Letter أو Tabloid، تحديد أركان الورقة لتعيين…</span></li><li style="margin:.5rem 0"><a href="virtual-bricks-builder.html" style="color:var(--gold-bright);font-weight:700">بناء نماذج مكعبات تركيب ثلاثية الأبعاد في المتصفح</a><span style="opacity:.75"> — تطبيق ويب لبناء نماذج مكعبات تركيب ثلاثية الأبعاد بالسحب والإفلات، مع تدوير وتكبير وحفظ تلقائي وتصدير صور…</span></li><li style="margin:.5rem 0"><a href="agent-trace-viewer.html" style="color:var(--gold-bright);font-weight:700">تحليل سجلات نماذج اللغة والوكلاء مع حساب التكلفة والوقت</a><span style="opacity:.75"> — أداة متكاملة داخل المتصفح لتحليل سجلات استدعاءات نماذج اللغة والوكلاء، تحسب عدد التوكنات، التكلفة، الزمن…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+ <footer class="page-footer">✦ MDM1 · 2026-10-18 ✦</footer>
+@@ -173,139 +234,649 @@
+   const STORAGE_KEY = "complianceFormBuilder.v1";
+   const $ = (id) => document.getElementById(id);
+   let state = { form: null, audit: [] };
++  let signatureDirty = false;
++  let lastValidation = null;
++
++  const I18N = {
++    ar: {
++      dir: "rtl", lang: "ar",
++      intro: "أنشئ نموذج امتثال محليًا داخل المتصفح: عرّف بيانات النموذج، أضف حقولًا، راجع قائمة تحقق مناسبة للقطاع، اجمع إدخالات المستخدم، اعتمد توقيعًا، ثم صدّر النتيجة أو احفظها على هذا الجهاز. لا يتم إرسال البيانات إلى خادم من هذا التطبيق.",
++      note: "ملاحظة: قائمة التحقق مساعدة تنظيمية داخل التطبيق وليست اعتمادًا قانونيًا أو بديلاً عن مراجعة مختص.",
++      metaTitle: "بيانات النموذج", metaHint: "املأ هذه البيانات قبل مشاركة النموذج أو تصديره لتوضيح السياق ومسؤولية جمع البيانات.",
++      builderTitle: "محرر الحقول", builderHint: "أضف الحقول التي يحتاجها النموذج. يمكن تغيير الترتيب أو الحذف لاحقًا.",
++      checklistTitle: "قائمة التحقق للامتثال", checklistHint: "تتغير العناصر بحسب القطاع والحقول. يمكنك وضع علامة على ما تم مراجعته فعليًا.",
++      previewTitle: "معاينة النموذج وإدخال البيانات", previewHint: "اكتب بيانات النموذج هنا. يمكنك التحقق من الحقول المطلوبة قبل الحفظ أو التصدير.",
++      signatureTitle: "التوقيع الإلكتروني", signatureHint: "ارسم التوقيع داخل المربع ثم اضغط «اعتماد التوقيع». يمكنك مسحه وإعادة رسمه.",
++      auditTitle: "سجل الإجراءات", auditHint: "سجل محلي للإجراءات داخل الجلسة/الملف المحفوظ. لا يُعد نظام تدقيق مقاومًا للتلاعب.",
++      storageTitle: "الحفظ والتصدير", storageHint: "يُحفظ محليًا في هذا المتصفح. للتصدير استخدم JSON (نسخة بيانات كاملة) أو CSV/PDF (ملخص ونتائج).",
++      formName: "اسم النموذج", formSector: "القطاع", formPurpose: "الغرض من جمع البيانات", retentionDays: "مدة الاحتفاظ (أيام)", formOwner: "الجهة/المسؤول (اختياري)",
++      fieldType: "نوع الحقل", fieldLabel: "تسمية الحقل", fieldPlaceholder: "نص توضيحي (اختياري)", fieldRequired: "حقل مطلوب", fieldOptions: "الخيارات (سطر لكل خيار)",
++      saveMeta: "حفظ بيانات النموذج", reset: "نموذج جديد", addField: "إضافة حقل", clearFields: "حذف جميع الحقول",
++      regen: "إعادة إنشاء القائمة", validate: "التحقق من الإدخالات", clearResponses: "مسح الإدخالات",
++      clearSig: "مسح التوقيع", saveSig: "اعتماد التوقيع", saveLocal: "حفظ محلي", loadLocal: "تحميل المحفوظ",
++      exportJson: "تصدير JSON", exportCsv: "تصدير CSV", exportPdf: "تصدير PDF",
++      sumFields: "الحقول", sumChecks: "عناصر التحقق", sumSignature: "التوقيع", sumSaved: "آخر حفظ محلي",
++      noSig: "غير معتمد", sigOk: "معتمد", sigNone: "لا يوجد توقيع معتمد.", sigSaved: "تم اعتماد التوقيع.",
++      ready: "جاهز.", notValidated: "لم يتم التحقق بعد.", noFields: "لا توجد حقول بعد. أضف حقلًا من محرر الحقول.", noChecks: "لا توجد عناصر تحقق.",
++      noAudit: "لا توجد إجراءات مسجلة بعد.", noPreview: "أضف حقولًا لمعاينة النموذج.", noSaved: "لا يوجد نموذج محفوظ.",
++      required: "مطلوب", optional: "اختياري", up: "أعلى", down: "أسفل", del: "حذف",
++      score: "درجة الإكمال", checked: "مكتمل", unchecked: "غير مكتمل",
++      msgMetaSaved: "تم حفظ بيانات النموذج.", msgMetaNeedName: "يرجى إدخال اسم النموذج.", msgMetaBadRetention: "مدة الاحتفاظ يجب أن تكون رقمًا بين 1 و3650.",
++      msgFieldNeedLabel: "أدخل تسمية الحقل.", msgFieldNeedOptions: "أضف خيارين على الأقل للقائمة أو الاختيار.", msgFieldAdded: "تمت إضافة الحقل.",
++      msgNoFieldsDelete: "لا توجد حقول للحذف.", msgFieldsCleared: "تم حذف جميع الحقول.", msgChecklistRegen: "تم إعادة إنشاء قائمة التحقق.",
++      msgNeedFields: "أضف حقولًا قبل التحقق.", msgValidationOk: "تم التحقق: لا توجد أخطاء في الإدخالات الحالية.",
++      msgValidationBad: "تم العثور على مشكلات في الإدخالات. راجع القائمة أدناه.", msgResponsesCleared: "تم مسح إدخالات النموذج.",
++      msgSigCleared: "تم مسح التوقيع.", msgSigEmpty: "ارسم التوقيع أولًا قبل الاعتماد.", msgSaved: "تم الحفظ محليًا في هذا المتصفح.", msgLoaded: "تم تحميل النموذج المحفوظ.",
++      msgSaveErr: "تعذر الحفظ: ", msgLoadErr: "تعذر التحميل: ", msgExportErr: "تعذر التصدير: ", msgPdfOk: "تم تصدير PDF.", msgJsonOk: "تم تصدير JSON.", msgCsvOk: "تم تصدير CSV.",
++      msgResetConfirm: "إنشاء نموذج جديد سيمسح البيانات الحالية غير المحفوظة. هل تريد المتابعة؟",
++      msgClearFieldsConfirm: "سيتم حذف جميع الحقول. هل تريد المتابعة؟",
++      msgClearResponsesConfirm: "سيتم مسح إدخالات المعاينة. هل تريد المتابعة؟",
++      namePh: "مثال: نموذج موافقة", purposePh: "صف الغرض بوضوح", ownerPh: "مثال: فريق الموارد البشرية",
++      labelPh: "مثال: الاسم الكامل", placeholderPh: "مثال: أدخل الاسم كما في الهوية", optionsPh: "خيار 1\nخيار 2",
++      sectors: { healthcare: "الرعاية الصحية", education: "التعليم", finance: "المال والتمويل", general: "عام" },
++      types: { text: "نص قصير", textarea: "نص طويل", email: "بريد إلكتروني", phone: "هاتف", number: "رقم", date: "تاريخ", select: "قائمة منسدلة", radio: "اختيار واحد", checkbox: "مربع اختيار" },
++      exportTitle: "نموذج امتثال", exportMeta: "بيانات النموذج", exportFields: "الحقول", exportResponses: "الإدخالات", exportChecklist: "قائمة التحقق", exportSignature: "التوقيع", exportAudit: "سجل الإجراءات",
++      yes: "نعم", no: "لا", none: "لا يوجد", generatedLocally: "تم إنشاء هذا الملف محليًا داخل المتصفح.", untitled: "نموذج بدون اسم",
++      invalidEmail: "بريد إلكتروني غير صالح", invalidPhone: "رقم هاتف غير صالح", invalidNumber: "قيمة رقمية غير صالحة", invalidDate: "تاريخ غير صالح", selectOption: "اختر خيارًا",
++      missingRequired: "حقل مطلوب", duplicateOptions: "يوجد خيارات مكررة في الحقل", auditLoaded: "تم تحميل النموذج المحفوظ", auditSaved: "تم حفظ النموذج محليًا",
++      auditMeta: "تحديث بيانات النموذج", auditReset: "إعادة تعيين", auditAddField: "إضافة حقل", auditDeleteField: "حذف حقل", auditMoveField: "نقل حقل",
++      auditClearFields: "حذف جميع الحقول", auditRegen: "إعادة إنشاء القائمة", auditCheck: "تحديث تحقق", auditValidate: "التحقق من الإدخالات",
++      auditSigSave: "اعتماد التوقيع", auditSigClear: "مسح التوقيع", auditExport: "تصدير", auditClearResponses: "مسح الإدخالات",
++      results: "النتائج", summary: "الملخص", value: "القيمة", field: "الحقل", type: "النوع", status: "الحالة"
++    },
++    en: {
++      dir: "ltr", lang: "en",
++      intro: "Build a compliance form locally in your browser: define form details, add fields, review a sector checklist, capture responses, confirm a signature, then export or save on this device. This app does not send data to a server.",
++      note: "Note: the checklist is an in-app organization aid, not legal approval or a substitute for professional review.",
++      metaTitle: "Form details", metaHint: "Fill these details before sharing or exporting to clarify context and data-handling responsibility.",
++      builderTitle: "Field builder", builderHint: "Add the fields your form needs. You can reorder or delete them later.",
++      checklistTitle: "Compliance checklist", checklistHint: "Items adapt to the sector and fields. Mark only what was actually reviewed.",
++      previewTitle: "Form preview and responses", previewHint: "Enter responses here. You can validate required fields before saving or exporting.",
++      signatureTitle: "Electronic signature", signatureHint: "Draw the signature in the box, then press Confirm signature. You can clear and redraw it.",
++      auditTitle: "Activity log", auditHint: "Local activity log stored with this form/session. It is not a tamper-proof audit system.",
++      storageTitle: "Save and export", storageHint: "Saved locally in this browser. Use JSON for a full data copy, or CSV/PDF for a results summary.",
++      formName: "Form name", formSector: "Sector", formPurpose: "Purpose of data collection", retentionDays: "Retention period (days)", formOwner: "Owner/team (optional)",
++      fieldType: "Field type", fieldLabel: "Field label", fieldPlaceholder: "Placeholder (optional)", fieldRequired: "Required field", fieldOptions: "Options (one per line)",
++      saveMeta: "Save form details", reset: "New form", addField: "Add field", clearFields: "Delete all fields",
++      regen: "Regenerate checklist", validate: "Validate responses", clearResponses: "Clear responses",
++      clearSig: "Clear signature", saveSig: "Confirm signature", saveLocal: "Save locally", loadLocal: "Load saved",
++      exportJson: "Export JSON", exportCsv: "Export CSV", exportPdf: "Export PDF",
++      sumFields: "Fields", sumChecks: "Checklist", sumSignature: "Signature", sumSaved: "Last local save",
++      noSig: "Not confirmed", sigOk: "Confirmed", sigNone: "No confirmed signature.", sigSaved: "Signature confirmed.",
++      ready: "Ready.", notValidated: "Not validated yet.", noFields: "No fields yet. Add one from the field builder.", noChecks: "No checklist items.",
++      noAudit: "No activity recorded yet.", noPreview: "Add fields to preview the form.", noSaved: "No saved form found.",
++      required: "Required", optional: "Optional", up: "Up", down: "Down", del: "Delete",
++      score: "Completion", checked: "Done", unchecked: "Not done",
++      msgMetaSaved: "Form details saved.", msgMetaNeedName: "Please enter a form name.", msgMetaBadRetention: "Retention must be a number between 1 and 3650.",
++      msgFieldNeedLabel: "Enter a field label.", msgFieldNeedOptions: "Add at least two options for a select/radio field.", msgFieldAdded: "Field added.",
++      msgNoFieldsDelete: "There are no fields to delete.", msgFieldsCleared: "All fields were deleted.", msgChecklistRegen: "Checklist regenerated.",
++      msgNeedFields: "Add fields before validating.", msgValidationOk: "Validation passed: no issues found in current responses.",
++      msgValidationBad: "Issues were found in the responses. See the list below.", msgResponsesCleared: "Form responses cleared.",
++      msgSigCleared: "Signature cleared.", msgSigEmpty: "Draw a signature before confirming.", msgSaved: "Saved locally in this browser.", msgLoaded: "Saved form loaded.",
++      msgSaveErr: "Could not save: ", msgLoadErr: "Could not load: ", msgExportErr: "Could not export: ", msgPdfOk: "PDF exported.", msgJsonOk: "JSON exported.", msgCsvOk: "CSV exported.",
++      msgResetConfirm: "Creating a new form will clear current unsaved data. Continue?",
++      msgClearFieldsConfirm: "This will delete all fields. Continue?",
++      msgClearResponsesConfirm: "This will clear preview responses. Continue?",
++      namePh: "Example: Consent form", purposePh: "Describe the purpose clearly", ownerPh: "Example: HR team",
++      labelPh: "Example: Full name", placeholderPh: "Example: Enter name as shown on ID", optionsPh: "Option 1\nOption 2",
++      sectors: { healthcare: "Healthcare", education: "Education", finance: "Finance", general: "General" },
++      types: { text: "Short text", textarea: "Long text", email: "Email", phone: "Phone", number: "Number", date: "Date", select: "Dropdown", radio: "Single choice", checkbox: "Checkbox" },
++      exportTitle: "Compliance form", exportMeta: "Form details", exportFields: "Fields", exportResponses: "Responses", exportChecklist: "Checklist", exportSignature: "Signature", exportAudit: "Activity log",
++      yes: "Yes", no: "No", none: "None", generatedLocally: "This file was generated locally in the browser.", untitled: "Untitled form",
++      invalidEmail: "Invalid email address", invalidPhone: "Invalid phone number", invalidNumber: "Invalid number", invalidDate: "Invalid date", selectOption: "Choose an option",
++      missingRequired: "Required field", duplicateOptions: "Duplicate options in field", auditLoaded: "Loaded saved form", auditSaved: "Saved form locally",
++      auditMeta: "Updated form details", auditReset: "Reset form", auditAddField: "Added field", auditDeleteField: "Deleted field", auditMoveField: "Moved field",
++      auditClearFields: "Deleted all fields", auditRegen: "Regenerated checklist", auditCheck: "Updated checklist item", auditValidate: "Validated responses",
++      auditSigSave: "Confirmed signature", auditSigClear: "Cleared signature", auditExport: "Exported", auditClearResponses: "Cleared responses",
++      results: "Results", summary: "Summary", value: "Value", field: "Field", type: "Type", status: "Status"
++    }
++  };
++
++  function t(key) { const lang = state.form && state.form.uiLang === "en" ? "en" : "ar"; return (I18N[lang] && I18N[lang][key]) || I18N.ar[key] || key; }
++  function lang() { return state.form && state.form.uiLang === "en" ? "en" : "ar"; }
++  function locale() { return lang() === "en" ? "en-US" : "ar"; }
+ 
+   function uid() { return "id" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+   function now() { return new Date().toISOString(); }
+-  function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
++  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+   function hashString(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0; return h.toString(16).padStart(8, "0"); }
+-  function typeLabel(t) {
+-    return ({ text: "نص قصير", textarea: "نص طويل", email: "بريد إلكتروني", phone: "هاتف", number: "رقم", date: "تاريخ", select: "قائمة منسدلة", radio: "اختيار واحد", checkbox: "مربع اختيار" })[t] || t;
+-  }
+-  function sectorLabel(t) {
+-    return ({ healthcare: "الرعاية الصحية", education: "التعليم", finance: "المال والتمويل", general: "عام" })[t] || t;
+-  }
++  function typeLabel(type) { return (I18N[lang()].types[type] || type); }
++  function sectorLabel(s) { return (I18N[lang()].sectors[s] || s); }
++  function cleanText(v, max) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, max); }
++  function cleanMultiline(v, max) { return String(v == null ? "" : v).replace(/\r\n/g, "\n").trim().slice(0, max); }
++
+   function defaultForm() {
+-    return { id: uid(), name: "", sector: "healthcare", purpose: "", retentionDays: 30, fields: [], checklist: [], signature: null, createdAt: now(), updatedAt: now() };
++    const keepLang = state.form && state.form.uiLang ? state.form.uiLang : "ar";
++    return { id: uid(), name: "", sector: "healthcare", purpose: "", retentionDays: 30, owner: "", fields: [], checklist: [], signature: null, values: {}, uiLang: keepLang, createdAt: now(), updatedAt: now(), savedAt: null };
+   }
++
+   function addAudit(action, details) {
+     const prev = state.audit.length ? state.audit[state.audit.length - 1].hash : "GENESIS";
+     const entry = { id: uid(), timestamp: new Date().toISOString(), action: action, details: details || "", prevHash: prev };
+     entry.hash = hashString(JSON.stringify(entry) + prev);
+     state.audit.push(entry);
++    if (state.audit.length > 200) state.audit = state.audit.slice(-200);
+     renderAudit();
+   }
++
++  function normalizeForm(form) {
++    const f = defaultForm();
++    if (!form || typeof form !== "object") return f;
++    f.id = typeof form.id === "string" ? form.id : f.id;
++    f.name = cleanText(form.name, 120);
++    f.sector = ["healthcare", "education", "finance", "general"].indexOf(form.sector) >= 0 ? form.sector : "healthcare";
++    f.purpose = cleanMultiline(form.purpose, 500);
++    const rd = parseInt(form.retentionDays, 10);
++    f.retentionDays = Number.isFinite(rd) ? Math.min(3650, Math.max(1, rd)) : 30;
++    f.owner = cleanText(form.owner, 120);
++    f.signature = typeof form.signature === "string" && form.signature.indexOf("data:image/") === 0 ? form.signature : null;
++    f.createdAt = typeof form.createdAt === "string" ? form.createdAt : f.createdAt;
++    f.updatedAt = typeof form.updatedAt === "string" ? form.updatedAt : f.updatedAt;
++    f.savedAt = typeof form.savedAt === "string" ? form.savedAt : null;
++    f.uiLang = form.uiLang === "en" ? "en" : "ar";
++    f.values = (form.values && typeof form.values === "object") ? form.values : {};
++    const seen = new Set();
++    f.fields = Array.isArray(form.fields) ? form.fields.map((x) => normalizeField(x)).filter((x) => x && !seen.has(x.id) && seen.add(x.id)).slice(0, 60) : [];
++    f.checklist = Array.isArray(form.checklist) ? form.checklist.filter((x) => x && typeof x.id === "string").map((x) => ({ id: String(x.id).slice(0, 60), label: cleanText(x.label, 160), checked: x.checked === true })).slice(0, 60) : [];
++    // keep only values for known fields
++    const allowed = {};
++    f.fields.forEach((field) => { if (Object.prototype.hasOwnProperty.call(f.values, field.id)) allowed[field.id] = normalizeValue(field, f.values[field.id]); });
++    f.values = allowed;
++    return f;
++  }
++
++  function normalizeField(x) {
++    if (!x || typeof x !== "object") return null;
++    const types = ["text","textarea","email","phone","number","date","select","radio","checkbox"];
++    const type = types.indexOf(x.type) >= 0 ? x.type : "text";
++    const label = cleanText(x.label, 80);
++    if (!label) return null;
++    const options = Array.isArray(x.options) ? x.options.map((o) => cleanText(o, 80)).filter(Boolean) : [];
++    const uniq = [];
++    options.forEach((o) => { if (uniq.indexOf(o) < 0) uniq.push(o); });
++    return { id: typeof x.id === "string" && x.id ? x.id.slice(0, 40) : uid(), type, label, required: x.required === true, placeholder: cleanText(x.placeholder, 120), options: uniq.slice(0, 30) };
++  }
++
++  function normalizeValue(field, value) {
++    if (field.type === "checkbox") return value === true;
++    return cleanMultiline(value, 1000);
++  }
++
+   function generateChecklist() {
+     const old = new Map((state.form.checklist || []).map((x) => [x.id, x.checked]));
++    const l = lang();
++    const labels = {
++      ar: {
++        purpose: "تحديد الغرض من جمع البيانات وتوثيقه",
++        minimization: "جمع الحد الأدنى من البيانات اللازمة للغرض المحدد",
++        consent: "توضيح أساس المعالجة أو الموافقة المطلوبة قبل الجمع",
++        retention: "تحديد مدة الاحتفاظ بالبيانات وآلية التخلص منها",
++        access: "تحديد طريقة الوصول إلى البيانات وتصحيحها عند الحاجة",
++        security: "تطبيق ضوابط حماية مناسبة مثل الصلاحيات والنسخ الاحتياطي",
++        audit: "الاحتفاظ بسجل إجراءات داخلي للتغييرات المهمة",
++        signature: "الحصول على توقيع أو إقرار عند الحاجة",
++        accessibility: "وضوح التسميات والتعليمات وسهولة القراءة",
++        healthPrivacy: "حصر الوصول إلى بيانات صحية حساسة على من لهم حاجة",
++        healthConsent: "توثيق موافقة المريض أو ولي الأمر حسب الإجراء",
++        eduConsent: "توثيق موافقة ولي الأمر عند التعامل مع طلاب قصر",
++        eduPrivacy: "حماية بيانات الطالب وعدم مشاركتها خارج الغرض",
++        finKyc: "التحقق من هوية العميل وفق إجراءات الجهة",
++        finRecords: "الاحتفاظ بالسجلات المطلوبة للمعاملات المالية",
++        contactConsent: "توضيح الغرض من استخدام البريد أو الهاتف للتواصل",
++        requiredClear: "تمييز الحقول المطلوبة بوضوح قبل الإرسال"
++      },
++      en: {
++        purpose: "Define and document the purpose of data collection",
++        minimization: "Collect only the minimum data needed for the stated purpose",
++        consent: "Clarify the processing basis or consent needed before collection",
++        retention: "Set a retention period and a disposal process",
++        access: "Define how data can be accessed or corrected when needed",
++        security: "Apply appropriate safeguards such as access control and backups",
++        audit: "Keep an internal activity log for important changes",
++        signature: "Collect a signature or acknowledgement when needed",
++        accessibility: "Use clear labels and instructions that are easy to read",
++        healthPrivacy: "Limit access to sensitive health data to people who need it",
++        healthConsent: "Document patient/guardian consent as required by the process",
++        eduConsent: "Document guardian consent when handling minors' data",
++        eduPrivacy: "Protect student data and avoid sharing outside the purpose",
++        finKyc: "Verify customer identity according to your organization's process",
++        finRecords: "Keep records required for financial transactions",
++        contactConsent: "Explain how email/phone contact details will be used",
++        requiredClear: "Mark required fields clearly before submission"
++      }
++    }[l];
+     const items = [];
+-    const push = (id, label) => items.push({ id: id, label: label, checked: old.get(id) === true });
+-    push("purpose", "تحديد الغرض من جمع البيانات وتوثيقه");
+-    push("minimization", "جمع الحد الأدنى من البيانات الضرورية");
+-    push("consent", "الحصول على موافقة صريحة وموثقة");
+-    push("retention", "تحديد مدة الاحتفاظ بالبيانات وآلية حذفها");
+-    push("access", "ضمان حق الوصول والتصحيح للمستخدم");
+-    push("security", "حماية البيانات (تشفير، صلاحيات، نسخ احتياطي)");
+-    push("audit", "الاحتفاظ بسجل تدقيق غير قابل للتعديل");
+-    push("signature", "استخدام توقيع إلكتروني معتمد");
+-    push("accessibility", "وضوح التسميات وسهولة الاستخدام");
+-    if (state.form.sector === "healthcare") {
+-      push("health-privacy", "سرية بيانات المريض وعدم مشاركتها دون إذن");
+-      push("health-consent", "موافقة المريض على الإجراءات والعلاج");
+-    }
+-    if (state.form.sector === "education") {
+-      push("edu-consent", "موافقة ولي الأمر للطلاب القصر");
+-      push("edu-privacy", "حماية خصوصية الطالب وبياناته");
+-    }
+-    if (state.form.sector === "finance") {
+-      push("fin-kyc", "التحقق من الهوية (KYC)");
+-      push("fin-records", "الاحتفاظ بالسجلات وفق المتطلبات");
+-    }
++    const push = (id, label) => items.push({ id, label, checked: old.get(id) === true });
++    push("purpose", labels.purpose);
++    push("minimization", labels.minimization);
++    push("consent", labels.consent);
++    push("retention", labels.retention);
++    push("access", labels.access);
++    push("security", labels.security);
++    push("audit", labels.audit);
++    push("signature", labels.signature);
++    push("accessibility", labels.accessibility);
++    if (state.form.sector === "healthcare") { push("health-privacy", labels.healthPrivacy); push("health-consent", labels.healthConsent); }
++    if (state.form.sector === "education") { push("edu-consent", labels.eduConsent); push("edu-privacy", labels.eduPrivacy); }
++    if (state.form.sector === "finance") { push("fin-kyc", labels.finKyc); push("fin-records", labels.finRecords); }
+     const types = state.form.fields.map((f) => f.type);
+-    if (types.indexOf("email") >= 0 || types.indexOf("phone") >= 0) push("contact-consent", "موافقة على التواصل عبر البريد أو الهاتف");
+-    if (types.indexOf("file") >= 0) push("file-security", "فحص الملفات وتخزينها بأمان");
+-    if (state.form.fields.some((f) => f.required)) push("required-clear", "تحديد الحقول المطلوبة بوضوح");
++    if (types.indexOf("email") >= 0 || types.indexOf("phone") >= 0) push("contact-consent", labels.contactConsent);
++    if (state.form.fields.some((f) => f.required)) push("required-clear", labels.requiredClear);
+     state.form.checklist = items;
+   }
++
++  function getResponse(field) {
++    const v = state.form.values[field.id];
++    if (field.type === "checkbox") return v === true;
++    return typeof v === "string" ? v : "";
++  }
++
++  function setResponse(fieldId, value) {
++    state.form.values[fieldId] = value;
++    state.form.updatedAt = now();
++    updateSummary();
++  }
++
+   function renderFields() {
+     const el = $("fieldsList");
+-    if (!state.form.fields.length) { el.innerHTML = '<div class="empty">لا توجد حقول بعد. أضف حقلًا من النموذج أعلاه.</div>'; return; }
+-    el.innerHTML = state.form.fields.map((f) => {
+-      return '<div class="field-card" data-field-id="' + f.id + '">' +
+-        '<div class="field-meta"><strong>' + esc(f.label) + '</strong><div>' + esc(typeLabel(f.type)) + (f.required ? " · مطلوب" : "") + '</div>' +
+-        (f.placeholder ? '<div>نص توضيحي: ' + esc(f.placeholder) + '</div>' : '') + '</div>' +
++    if (!state.form.fields.length) { el.innerHTML = '<div class="empty">' + esc(t("noFields")) + '</div>'; return; }
++    el.innerHTML = state.form.fields.map((f, idx) => {
++      const meta = esc(typeLabel(f.type)) + (f.required ? ' · <span class="muted">' + esc(t("required")) + '</span>' : '');
++      const opts = (f.options && f.options.length) ? '<div class="muted">' + esc(lang() === "en" ? "Options: " : "الخيارات: ") + esc(f.options.join(lang() === "en" ? ", " : "، ")) + '</div>' : '';
++      return '<div class="field-card" data-field-id="' + esc(f.id) + '">' +
++        '<div class="field-meta"><strong>' + esc(f.label) + '</strong><div>' + meta + '</div>' +
++        (f.placeholder ? '<div class="muted">' + esc((lang() === "en" ? "Placeholder: " : "نص توضيحي: ") + f.placeholder) + '</div>' : '') + opts + '</div>' +
+         '<div class="field-actions">' +
+-        '<button type="button" id="moveUp-' + f.id + '" data-action="moveUp" data-field="' + f.id + '">↑ للأعلى</button>' +
+-        '<button type="button" id="moveDown-' + f.id + '" data-action="moveDown" data-field="' + f.id + '">↓ للأسفل</button>' +
+-        '<button type="button" id="delete-' + f.id + '" data-action="delete" data-field="' + f.id + '">حذف</button>' +
++        '<button type="button" class="small sec" data-action="moveUp" data-field="' + esc(f.id) + '"' + (idx === 0 ? ' disabled' : '') + '>' + esc(t("up")) + '</button>' +
++        '<button type="button" class="small sec" data-action="moveDown" data-field="' + esc(f.id) + '"' + (idx === state.form.fields.length - 1 ? ' disabled' : '') + '>' + esc(t("down")) + '</button>' +
++        '<button type="button" class="small sec" data-action="delete" data-field="' + esc(f.id) + '">' + esc(t("del")) + '</button>' +
+         '</div></div>';
+     }).join("");
+   }
++
+   function renderChecklist() {
+     const el = $("checklist");
+-    if (!state.form.checklist.length) { el.innerHTML = '<div class="empty">لا توجد عناصر تحقق.</div>'; return; }
++    if (!state.form.checklist.length) { el.innerHTML = '<div class="empty">' + esc(t("noChecks")) + '</div>'; updateScore(); return; }
+     el.innerHTML = state.form.checklist.map((item) => {
+-      return '<div class="check-item"><input type="checkbox" id="check-' + item.id + '" data-check="' + item.id + '"' + (item.checked ? " checked" : "") + '><label for="check-' + item.id + '">' + esc(item.label) + '</label></div>';
++      return '<div class="check-item"><input type="checkbox" id="check-' + esc(item.id) + '" data-check="' + esc(item.id) + '"' + (item.checked ? " checked" : "") + '><label for="check-' + esc(item.id) + '">' + esc(item.label) + '</label></div>';
+     }).join("");
+     updateScore();
+   }
++
+   function updateScore() {
+-    const total = state.form.checklist.length || 1;
++    const total = state.form.checklist.length;
+     const done = state.form.checklist.filter((x) => x.checked).length;
+-    $("complianceScore").textContent = "درجة الامتثال: " + Math.round(done / total * 100) + "% (" + done + "/" + state.form.checklist.length + ")";
++    const pct = total ? Math.round(done / total * 100) : 0;
++    $("complianceScore").textContent = t("score") + ": " + pct + "% (" + done + "/" + total + ")";
++    $("sumChecks").textContent = done + "/" + total;
++    $("sumFields").textContent = String(state.form.fields.length);
+   }
++
+   function renderPreview() {
+     const el = $("formPreview");
+-    if (!state.form.fields.length) { el.innerHTML = '<div class="empty">أضف حقولًا لمعاينة النموذج.</div>'; return; }
++    if (!state.form.fields.length) { el.innerHTML = '<div class="empty">' + esc(t("noPreview")) + '</div>'; return; }
+     el.innerHTML = state.form.fields.map((f) => renderFieldPreview(f)).join("");
++    // restore values
++    state.form.fields.forEach((f) => {
++      const id = "preview-" + f.id;
++      const val = getResponse(f);
++      if (f.type === "checkbox") { const node = $(id); if (node) node.checked = val === true; return; }
++      if (f.type === "radio") {
++        const radios = el.querySelectorAll('input[name="' + CSS.escape(id) + '"]');
++        radios.forEach((r) => { r.checked = (r.value === val); });
++        return;
++      }
++      const node = $(id);
++      if (node) node.value = typeof val === "string" ? val : "";
++    });
+   }
++
+   function renderFieldPreview(f) {
+-    const req = f.required ? " *" : "";
++    const req = f.required ? ' <span class="req">*</span>' : '';
+     const id = "preview-" + f.id;
+-    if (f.type === "textarea") return '<div class="preview-field"><label for="' + id + '">' + esc(f.label) + req + '</label><textarea id="' + id + '" placeholder="' + esc(f.placeholder || "") + '"' + (f.required ? " required" : "") + '></textarea></div>';
+-    if (f.type === "select") return '<div class="preview-field"><label for="' + id + '">' + esc(f.label) + req + '</label><select id="' + id + '"' + (f.required ? " required" : "") + '>' + (f.options || []).map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join("") + '</select></div>';
+-    if (f.type === "checkbox") return '<div class="preview-field"><label><input type="checkbox" id="' + id + '"> ' + esc(f.label) + req + '</label></div>';
+-    if (f.type === "radio") return '<div class="preview-field"><label>' + esc(f.label) + req + '</label>' + (f.options || []).map((o, i) => '<label><input type="radio" name="' + id + '" id="' + id + '-' + i + '" value="' + esc(o) + '"> ' + esc(o) + '</label>').join(" ") + '</div>';
+-    const inputType = f.type === "phone" ? "tel" : f.type;
+-    return '<div class="preview-field"><label for="' + id + '">' + esc(f.label) + req + '</label><input id="' + id + '" type="' + inputType + '" placeholder="' + esc(f.placeholder || "") + '"' + (f.required ? " required" : "") + '></div>';
++    const ph = esc(f.placeholder || "");
++    const label = '<label for="' + esc(id) + '">' + esc(f.label) + req + '</label>';
++    if (f.type === "textarea") return '<div class="preview-field">' + label + '<textarea id="' + esc(id) + '" data-field-input="' + esc(f.id) + '" placeholder="' + ph + '" ' + (f.required ? "required" : "") + '></textarea></div>';
++    if (f.type === "select") {
++      const opts = ['<option value="">' + esc(lang() === "en" ? "Select..." : "اختر...") + '</option>'].concat((f.options || []).map((o) => '<option value="' + esc(o) + '">' + esc(o) + '</option>')).join("");
++      return '<div class="preview-field">' + label + '<select id="' + esc(id) + '" data-field-input="' + esc(f.id) + '" ' + (f.required ? "required" : "") + '>' + opts + '</select></div>';
++    }
++    if (f.type === "checkbox") return '<div class="preview-field"><label><input type="checkbox" id="' + esc(id) + '" data-field-input="' + esc(f.id) + '"> ' + esc(f.label) + req + '</label></div>';
++    if (f.type === "radio") {
++      const radios = (f.options || []).map((o, i) => '<label style="display:flex;gap:.5rem;align-items:flex-start;margin:.35rem 0"><input type="radio" name="' + esc(id) + '" id="' + esc(id + "-" + i) + '" data-field-input="' + esc(f.id) + '" value="' + esc(o) + '"> <span>' + esc(o) + '</span></label>').join("");
++      return '<div class="preview-field"><div class="label" style="margin-bottom:.35rem;color:var(--gold)">' + esc(f.label) + req + '</div>' + (radios || '<div class="muted">' + esc(t("none")) + '</div>') + '</div>';
++    }
++    const inputType = f.type === "phone" ? "tel" : (f.type === "number" ? "number" : (f.type === "date" ? "date" : (f.type === "email" ? "email" : "text")));
++    return '<div class="preview-field">' + label + '<input id="' + esc(id) + '" data-field-input="' + esc(f.id) + '" type="' + inputType + '" placeholder="' + ph + '" ' + (f.required ? "required" : "") + '></div>';
+   }
++
++  function collectResponsesFromDom() {
++    state.form.fields.forEach((f) => {
++      const id = "preview-" + f.id;
++      if (f.type === "checkbox") {
++        const node = $(id);
++        state.form.values[f.id] = !!(node && node.checked);
++        return;
++      }
++      if (f.type === "radio") {
++        const checked = document.querySelector('input[name="' + CSS.escape(id) + '"]:checked');
++        state.form.values[f.id] = checked ? cleanMultiline(checked.value, 200) : "";
++        return;
++      }
++      const node = $(id);
++      state.form.values[f.id] = node ? cleanMultiline(node.value, 1000) : "";
++    });
++  }
++
+   function renderSignature() {
+     const img = $("signaturePreview");
+     const status = $("signatureStatus");
+-    if (state.form.signature) { img.src = state.form.signature; img.style.display = "block"; status.textContent = "تم حفظ التوقيع."; }
+-    else { img.removeAttribute("src"); img.style.display = "none"; status.textContent = "لا يوجد توقيع محفوظ."; }
++    if (state.form.signature) {
++      img.src = state.form.signature;
++      img.style.display = "block";
++      status.textContent = t("sigSaved");
++      status.className = "status ok";
++    } else {
++      img.removeAttribute("src");
++      img.style.display = "none";
++      status.textContent = t("sigNone");
++      status.className = "status";
++    }
++    updateSummary();
+   }
++
+   function renderAudit() {
+     const el = $("auditLog");
+-    if (!state.audit.length) { el.innerHTML = '<div class="empty">لا توجد إجراءات مسجلة بعد.</div>'; return; }
+-    el.innerHTML = [...state.audit].reverse().map((e) => {
+-      return '<div class="audit-item"><div><strong>' + esc(e.action) + '</strong> <span class="badge">' + new Date(e.timestamp).toLocaleString("ar") + '</span></div><div>' + esc(e.details) + '</div><div style="font-size:.75rem;opacity:.7">Hash: ' + e.hash + ' · Prev: ' + e.prevHash + '</div></div>';
++    if (!state.audit.length) { el.innerHTML = '<div class="empty">' + esc(t("noAudit")) + '</div>'; return; }
++    el.innerHTML = [...state.audit].reverse().slice(0, 100).map((e) => {
++      const ts = e.timestamp ? new Date(e.timestamp).toLocaleString(locale()) : "";
++      return '<div class="audit-item"><div><strong>' + esc(e.action) + '</strong> <span class="badge">' + esc(ts) + '</span></div><div>' + esc(e.details || "") + '</div></div>';
+     }).join("");
+   }
+-  function renderAll() { renderFields(); renderChecklist(); renderPreview(); renderSignature(); renderAudit(); }
++
++  function updateSummary() {
++    $("sumFields").textContent = String(state.form.fields.length);
++    const total = state.form.checklist.length;
++    const done = state.form.checklist.filter((x) => x.checked).length;
++    $("sumChecks").textContent = done + "/" + total;
++    $("sumSignature").textContent = state.form.signature ? t("sigOk") : t("noSig");
++    $("sumSaved").textContent = state.form.savedAt ? new Date(state.form.savedAt).toLocaleString(locale()) : "—";
++  }
++
+   function syncInputs() {
+     $("formName").value = state.form.name || "";
+     $("formSector").value = state.form.sector || "healthcare";
+     $("formPurpose").value = state.form.purpose || "";
+     $("retentionDays").value = state.form.retentionDays || 30;
++    $("formOwner").value = state.form.owner || "";
++  }
++
++  function applyLang() {
++    const l = lang();
++    const d = I18N[l];
++    document.documentElement.lang = d.lang;
++    document.documentElement.dir = d.dir;
++    $("introText").textContent = d.intro;
++    $("introNote").textContent = d.note;
++    $("metaTitle").textContent = d.metaTitle; $("metaHint").textContent = d.metaHint;
++    $("builderTitle").textContent = d.builderTitle; $("builderHint").textContent = d.builderHint;
++    $("checklistTitle").textContent = d.checklistTitle; $("checklistHint").textContent = d.checklistHint;
++    $("previewTitle").textContent = d.previewTitle; $("previewHint").textContent = d.previewHint;
++    $("signatureTitle").textContent = d.signatureTitle; $("signatureHint").textContent = d.signatureHint;
++    $("auditTitle").textContent = d.auditTitle; $("auditHint").textContent = d.auditHint;
++    $("storageTitle").textContent = d.storageTitle; $("storageHint").textContent = d.storageHint;
++    $("formNameLabel").textContent = d.formName; $("formSectorLabel").textContent = d.formSector;
++    $("formPurposeLabel").textContent = d.formPurpose; $("retentionDaysLabel").textContent = d.retentionDays; $("formOwnerLabel").textContent = d.formOwner;
++    $("fieldTypeLabel").textContent = d.fieldType; $("fieldLabelLabel").textContent = d.fieldLabel; $("fieldPlaceholderLabel").textContent = d.fieldPlaceholder;
++    $("fieldRequiredLabel").textContent = d.fieldRequired; $("fieldOptionsLabel").textContent = d.fieldOptions;
++    $("saveMetaBtn").textContent = d.saveMeta; $("resetFormBtn").textContent = d.reset; $("addFieldBtn").textContent = d.addField; $("clearFieldsBtn").textContent = d.clearFields;
++    $("regenerateChecklistBtn").textContent = d.regen; $("validateFormBtn").textContent = d.validate; $("clearResponsesBtn").textContent = d.clearResponses;
++    $("clearSignatureBtn").textContent = d.clearSig; $("saveSignatureBtn").textContent = d.saveSig;
++    $("saveLocalBtn").textContent = d.saveLocal; $("loadLocalBtn").textContent = d.loadLocal; $("exportJsonBtn").textContent = d.exportJson; $("exportCsvBtn").textContent = d.exportCsv; $("exportPdfBtn").textContent = d.exportPdf;
++    $("sumFieldsK").textContent = d.sumFields; $("sumChecksK").textContent = d.sumChecks; $("sumSignatureK").textContent = d.sumSignature; $("sumSavedK").textContent = d.sumSaved;
++    $("formName").placeholder = d.namePh; $("formPurpose").placeholder = d.purposePh; $("formOwner").placeholder = d.ownerPh;
++    $("fieldLabel").placeholder = d.labelPh; $("fieldPlaceholder").placeholder = d.placeholderPh; $("fieldOptions").placeholder = d.optionsPh;
++    // sector options
++    const sectorSel = $("formSector");
++    Array.from(sectorSel.options).forEach((o) => { o.textContent = d.sectors[o.value] || o.textContent; });
++    // field type options
++    const typeSel = $("fieldType");
++    Array.from(typeSel.options).forEach((o) => { o.textContent = d.types[o.value] || o.textContent; });
++    // language buttons
++    $("langArBtn").classList.toggle("is-active", l === "ar");
++    $("langEnBtn").classList.toggle("is-active", l === "en");
++    $("langArBtn").style.opacity = l === "ar" ? "1" : ".7";
++    $("langEnBtn").style.opacity = l === "en" ? "1" : ".7";
++    // re-render dynamic content
++    renderFields();
++    renderChecklist();
++    renderPreview();
++    renderSignature();
++    renderAudit();
++    updateSummary();
++    if (!lastValidation) $("validationResult").textContent = d.notValidated;
++  }
++
++  function showMessage(msg, type) {
++    const el = $("appMessage");
++    el.textContent = msg;
++    el.style.borderColor = type === "error" ? "rgba(255,120,120,.45)" : (type === "ok" ? "rgba(120,220,140,.35)" : "var(--gold-dim)");
++  }
++
++  function showValidation(errors, okMsg) {
++    const box = $("validationErrors");
++    const result = $("validationResult");
++    if (!errors.length) {
++      box.className = "errors";
++      box.innerHTML = "";
++      result.textContent = okMsg || t("msgValidationOk");
++      result.style.borderColor = "rgba(120,220,140,.35)";
++      return;
++    }
++    box.className = "errors show";
++    box.innerHTML = "<strong>" + esc(t("msgValidationBad")) + "</strong><ul>" + errors.map((e) => "<li>" + esc(e) + "</li>").join("") + "</ul>";
++    result.textContent = t("msgValidationBad");
++    result.style.borderColor = "rgba(255,120,120,.45)";
++  }
++
++  function validateMeta(showOk) {
++    const errors = [];
++    const name = $("formName").value.trim();
++    const purpose = $("formPurpose").value.trim();
++    const owner = $("formOwner").value.trim();
++    const retention = parseInt($("retentionDays").value, 10);
++    if (!name) errors.push(t("msgMetaNeedName"));
++    if (!Number.isFinite(retention) || retention < 1 || retention > 3650) errors.push(t("msgMetaBadRetention"));
++    if (name.length > 120) errors.push((lang() === "en" ? "Form name is too long." : "اسم النموذج طويل جدًا."));
++    if (purpose.length > 500) errors.push((lang() === "en" ? "Purpose is too long." : "نص الغرض طويل جدًا."));
++    if (owner.length > 120) errors.push((lang() === "en" ? "Owner name is too long." : "اسم الجهة/المسؤول طويل جدًا."));
++    if (showOk && !errors.length) showMessage(t("msgMetaSaved"), "ok");
++    if (errors.length) showMessage(errors[0], "error");
++    return { errors, name, purpose, owner, retention };
+   }
+-  function showMessage(msg) { $("appMessage").textContent = msg; }
++
++  function validateResponses() {
++    collectResponsesFromDom();
++    const errors = [];
++    if (!state.form.fields.length) {
++      errors.push(t("msgNeedFields"));
++      showValidation(errors);
++      lastValidation = { ok: false, errors, at: now() };
++      return lastValidation;
++    }
++    state.form.fields.forEach((f) => {
++      const val = getResponse(f);
++      if (f.type === "checkbox") {
++        if (f.required && val !== true) errors.push(f.label + ": " + t("missingRequired"));
++        return;
++      }
++      const str = String(val || "").trim();
++      if (f.required && !str) { errors.push(f.label + ": " + t("missingRequired")); return; }
++      if (!str) return;
++      if (f.type === "email") {
++        const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(str);
++        if (!ok) errors.push(f.label + ": " + t("invalidEmail"));
++      }
++      if (f.type === "phone") {
++        const ok = /^[+]?[\d\s()\-]{7,20}$/.test(str);
++        if (!ok) errors.push(f.label + ": " + t("invalidPhone"));
++      }
++      if (f.type === "number") {
++        if (!Number.isFinite(Number(str))) errors.push(f.label + ": " + t("invalidNumber"));
++      }
++      if (f.type === "date") {
++        const d = new Date(str);
++        if (Number.isNaN(d.getTime())) errors.push(f.label + ": " + t("invalidDate"));
++      }
++      if ((f.type === "select" || f.type === "radio") && f.options && f.options.length && f.options.indexOf(str) < 0) {
++        errors.push(f.label + ": " + t("selectOption"));
++      }
++    });
++    showValidation(errors);
++    lastValidation = { ok: errors.length === 0, errors, at: now() };
++    return lastValidation;
++  }
++
++  function getFormSnapshot() {
++    collectResponsesFromDom();
++    const checklist = state.form.checklist.map((x) => ({ id: x.id, label: x.label, checked: x.checked === true }));
++    const total = checklist.length;
++    const done = checklist.filter((x) => x.checked).length;
++    const responses = state.form.fields.map((f) => {
++      const raw = getResponse(f);
++      let value = "";
++      if (f.type === "checkbox") value = raw === true ? t("yes") : t("no");
++      else value = String(raw || "");
++      return { id: f.id, label: f.label, type: f.type, typeLabel: typeLabel(f.type), required: f.required === true, value, options: Array.isArray(f.options) ? f.options.slice() : [] };
++    });
++    return {
++      meta: {
++        id: state.form.id,
++        name: state.form.name || "",
++        sector: state.form.sector,
++        sectorLabel: sectorLabel(state.form.sector),
++        purpose: state.form.purpose || "",
++        retentionDays: state.form.retentionDays,
++        owner: state.form.owner || "",
++        createdAt: state.form.createdAt,
++        updatedAt: state.form.updatedAt,
++        savedAt: state.form.savedAt || null,
++        uiLang: lang()
++      },
++      checklist: { total, done, percent: total ? Math.round(done / total * 100) : 0, items: checklist },
++      responses,
++      signature: { confirmed: !!state.form.signature, dataUrl: state.form.signature || null },
++      audit: state.audit.map((e) => ({ timestamp: e.timestamp, action: e.action, details: e.details || "" })),
++      exportedAt: now(),
++      app: "offline-compliance-forms",
++      storageKey: STORAGE_KEY
++    };
++  }
++
++  function downloadBlob(blob, filename) {
++    const url = URL.createObjectURL(blob);
++    const a = document.createElement("a");
++    a.href = url;
++    a.download = filename;
++    document.body.appendChild(a);
++    a.click();
++    a.remove();
++    URL.revokeObjectURL(url);
++  }
++
++  function safeName(base, ext) {
++    const name = (base || t("untitled")).trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "form";
++    return name + "." + ext;
++  }
++
++  function exportJson() {
++    try {
++      const snap = getFormSnapshot();
++      const blob = new Blob([JSON.stringify(snap, null, 2)], { type: "application/json;charset=utf-8" });
++      downloadBlob(blob, safeName(state.form.name, "json"));
++      $("exportStatus").textContent = t("msgJsonOk");
++      $("exportStatus").className = "status ok";
++      addAudit(t("auditExport"), "JSON");
++      showMessage(t("msgJsonOk"), "ok");
++    } catch (err) {
++      $("exportStatus").textContent = t("msgExportErr") + err.message;
++      $("exportStatus").className = "status err";
++      showMessage(t("msgExportErr") + err.message, "error");
++    }
++  }
++
++  function csvCell(v) {
++    const s = String(v == null ? "" : v);
++    return '"' + s.replace(/"/g, '""').replace(/\r?\n/g, " ") + '"';
++  }
++
++  function exportCsv() {
++    try {
++      const snap = getFormSnapshot();
++      const rows = [];
++      rows.push([t("summary"), t("field"), t("value")]);
++      rows.push([t("exportMeta"), t("formName"), snap.meta.name]);
++      rows.push([t("exportMeta"), t("formSector"), snap.meta.sectorLabel]);
++      rows.push([t("exportMeta"), t("formPurpose"), snap.meta.purpose]);
++      rows.push([t("exportMeta"), t("retentionDays"), String(snap.meta.retentionDays)]);
++      rows.push([t("exportMeta"), t("formOwner"), snap.meta.owner]);
++      rows.push([t("summary"), t("score"), snap.checklist.percent + "% (" + snap.checklist.done + "/" + snap.checklist.total + ")"]);
++      rows.push([t("summary"), t("exportSignature"), snap.signature.confirmed ? t("yes") : t("no")]);
++      rows.push([]);
++      rows.push([t("exportResponses"), t("field"), t("type"), t("required"), t("value")]);
++      snap.responses.forEach((r) => rows.push([t("exportResponses"), r.label, r.typeLabel, r.required ? t("yes") : t("no"), r.value]));
++      rows.push([]);
++      rows.push([t("exportChecklist"), t("field"), t("status")]);
++      snap.checklist.items.forEach((item) => rows.push([t("exportChecklist"), item.label, item.checked ? t("checked") : t("unchecked")]));
++      const csv = "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\n");
++      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
++      downloadBlob(blob, safeName(state.form.name, "csv"));
++      $("exportStatus").textContent = t("msgCsvOk");
++      $("exportStatus").className = "status ok";
++      addAudit(t("auditExport"), "CSV");
++      showMessage(t("msgCsvOk"), "ok");
++    } catch (err) {
++      $("exportStatus").textContent = t("msgExportErr") + err.message;
++      $("exportStatus").className = "status err";
++      showMessage(t("msgExportErr") + err.message, "error");
++    }
++  }
++
+   function wrapText(ctx, text, maxWidth) {
+-    const words = String(text || "").split(/\s+/);
++    const raw = String(text || "");
++    const words = raw.split(/\s+/).filter(Boolean);
+     const lines = [];
+     let line = "";
+     for (let i = 0; i < words.length; i++) {
+       const test = line ? line + " " + words[i] : words[i];
+       if (ctx.measureText(test).width <= maxWidth) line = test;
+-      else { if (line) lines.push(line); line = words[i]; }
++      else {
++        if (line) lines.push(line);
++        // handle very long token
++        if (ctx.measureText(words[i]).width > maxWidth) {
++          let chunk = "";
++          for (const ch of words[i]) {
++            const t2 = chunk + ch;
++            if (ctx.measureText(t2).width <= maxWidth) chunk = t2;
++            else { if (chunk) lines.push(chunk); chunk = ch; }
++          }
++          line = chunk;
++        } else {
++          line = words[i];
++        }
++      }
+     }
+     if (line) lines.push(line);
+-    return lines;
++    return lines.length ? lines : [""];
+   }
++
+   function base64ToUint8(b64) {
+     const bin = atob(b64);
+     const arr = new Uint8Array(bin.length);
+     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+     return arr;
+   }
++
+   function buildPdf(jpegBytes, imgW, imgH) {
+     const enc = new TextEncoder();
+     const parts = [];
+@@ -313,13 +884,14 @@
+     const offsets = [0, 0, 0, 0, 0, 0];
+     function addText(s) { const b = enc.encode(s); parts.push(b); total += b.length; }
+     function addBytes(b) { parts.push(b); total += b.length; }
+-    const pageH = Math.round(595 * imgH / imgW);
++    const pageW = 595;
++    const pageH = Math.max(842, Math.round(pageW * imgH / imgW));
+     addText("%PDF-1.4\n");
+     offsets[1] = total; addText("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+     offsets[2] = total; addText("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+-    offsets[3] = total; addText("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 " + pageH + "] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
++    offsets[3] = total; addText("3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + pageW + " " + pageH + "] /Resources << /XObject << /Im1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n");
+     offsets[4] = total; addText("4 0 obj\n<< /Type /XObject /Subtype /Image /Width " + imgW + " /Height " + imgH + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + jpegBytes.length + " >>\nstream\n"); addBytes(jpegBytes); addText("\nendstream\nendobj\n");
+-    const content = "q 595 0 0 " + pageH + " 0 0 cm /Im1 Do Q";
++    const content = "q " + pageW + " 0 0 " + pageH + " 0 0 cm /Im1 Do Q";
+     offsets[5] = total; addText("5 0 obj\n<< /Length " + content.length + " >>\nstream\n" + content + "\nendstream\nendobj\n");
+     const xrefOffset = total;
+     addText("xref\n0 6\n0000000000 65535 f \n");
+@@ -330,57 +902,252 @@
+     for (let i = 0; i < parts.length; i++) { out.set(parts[i], pos); pos += parts[i].length; }
+     return out;
+   }
++
++  async function exportPdf() {
++    try {
++      $("exportStatus").textContent = lang() === "en" ? "Creating PDF..." : "جاري إنشاء PDF...";
++      $("exportStatus").className = "status";
++      const snap = getFormSnapshot();
++      const canvas = document.createElement("canvas");
++      const W = 1240;
++      let H = 2200;
++      canvas.width = W; canvas.height = H;
++      const c = canvas.getContext("2d");
++      const margin = 60;
++      const maxW = W - margin * 2;
++      let y = 70;
++      function setFont(size, bold, color) { c.font = (bold ? "bold " : "") + size + "px sans-serif"; c.fillStyle = color || "#f5f5f5"; }
++      function para(text, size, color, gap) {
++        setFont(size || 20, false, color || "#e8e8e8");
++        const lines = wrapText(c, text, maxW);
++        for (let i = 0; i < lines.length; i++) { c.fillText(lines[i], W - margin, y); y += (size || 20) + 8; }
++        y += (gap == null ? 6 : gap);
++      }
++      function section(title) { y += 8; setFont(28, true, "#d4af37"); c.fillText(title, W - margin, y); y += 40; }
++
++      function ensureSpace(px) {
++        if (y + px <= H - 60) return;
++        const old = canvas;
++        const newH = H + Math.max(1200, px);
++        const n = document.createElement("canvas");
++        n.width = W; n.height = newH;
++        const nc = n.getContext("2d");
++        nc.fillStyle = "#101010"; nc.fillRect(0,0,W,newH);
++        nc.drawImage(old, 0, 0);
++        canvas.width = W; canvas.height = newH;
++        // copy reference by reassigning context target via outer vars
++        c.drawImage(n, 0, 0); // won't work; easier to rebuild approach
++      }
++      // Rebuild with dynamic canvas growth helper
++      function build() {
++        // no-op placeholder
++      }
++
++      // easier: draw on oversized canvas by measuring first? We'll do dynamic growth.
++      function grow(minExtra) {
++        if (y + minExtra <= canvas.height - 60) return c;
++        const newH = canvas.height + Math.max(1200, minExtra);
++        const tmp = document.createElement("canvas");
++        tmp.width = W; tmp.height = newH;
++        const tc = tmp.getContext("2d");
++        tc.fillStyle = "#101010";
++        tc.fillRect(0, 0, W, newH);
++        tc.drawImage(canvas, 0, 0);
++        canvas.width = W; canvas.height = newH;
++        const nc = canvas.getContext("2d");
++        nc.drawImage(tmp, 0, 0);
++        return nc;
++      }
++
++      // initial paint
++      c.fillStyle = "#101010"; c.fillRect(0, 0, W, H);
++      c.textAlign = "right"; c.direction = lang() === "en" ? "ltr" : "rtl";
++      // For English align left for readability
++      function drawPara(text, size, color, gap) {
++        grow((size || 20) * 3);
++        setFont(size || 20, false, color || "#e8e8e8");
++        const lines = wrapText(c, text, maxW);
++        for (let i = 0; i < lines.length; i++) {
++          grow((size || 20) + 12);
++          if (lang() === "en") { c.textAlign = "left"; c.fillText(lines[i], margin, y); }
++          else { c.textAlign = "right"; c.fillText(lines[i], W - margin, y); }
++          y += (size || 20) + 8;
++        }
++        y += (gap == null ? 6 : gap);
++      }
++      function drawSection(title) {
++        y += 10; grow(60);
++        setFont(28, true, "#d4af37");
++        if (lang() === "en") { c.textAlign = "left"; c.fillText(title, margin, y); }
++        else { c.textAlign = "right"; c.fillText(title, W - margin, y); }
++        y += 42;
++      }
++      function drawLine() { grow(20); c.strokeStyle = "rgba(212,175,55,.25)"; c.beginPath(); c.moveTo(margin, y); c.lineTo(W-margin, y); c.stroke(); y += 18; }
++
++      setFont(40, true, "#d4af37");
++      const title = snap.meta.name || t("untitled");
++      if (lang() === "en") { c.textAlign = "left"; c.fillText(title, margin, y); }
++      else { c.textAlign = "right"; c.fillText(title, W - margin, y); }
++      y += 52;
++      drawPara(t("exportTitle") + " · " + new Date(snap.exportedAt).toLocaleString(locale()), 18, "#bfbfbf", 8);
++      drawLine();
++
++      drawSection(t("exportMeta"));
++      drawPara(t("formName") + ": " + (snap.meta.name || t("none")), 20);
++      drawPara(t("formSector") + ": " + snap.meta.sectorLabel, 20);
++      drawPara(t("formOwner") + ": " + (snap.meta.owner || t("none")), 20);
++      drawPara(t("retentionDays") + ": " + snap.meta.retentionDays, 20);
++      drawPara(t("formPurpose") + ": " + (snap.meta.purpose || t("none")), 20);
++      drawPara(t("score") + ": " + snap.checklist.percent + "% (" + snap.checklist.done + "/" + snap.checklist.total + ")", 20, "#cfcfcf");
++
++      drawSection(t("exportResponses"));
++      if (!snap.responses.length) drawPara(t("noFields"), 20, "#cfcfcf");
++      snap.responses.forEach((r, i) => {
++        drawPara((i + 1) + ". " + r.label + " (" + r.typeLabel + ")" + (r.required ? " — " + t("required") : ""), 20, "#f5f5f5", 2);
++        drawPara((lang() === "en" ? "Answer: " : "الإجابة: ") + (r.value || "—"), 18, "#d7d7d7");
++      });
++
++      drawSection(t("exportChecklist"));
++      snap.checklist.items.forEach((item) => {
++        drawPara((item.checked ? "☑ " : "☐ ") + item.label, 20, item.checked ? "#9ae6b4" : "#f5f5f5", 2);
++      });
++
++      drawSection(t("exportSignature"));
++      if (snap.signature.confirmed && snap.signature.dataUrl) {
++        try {
++          const img = new Image();
++          await new Promise((res, rej) => { img.onload = res; img.onerror = () => rej(new Error("sig")); img.src = snap.signature.dataUrl; });
++          const maxH = 240;
++          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
++          const dw = img.width * scale;
++          const dh = img.height * scale;
++          grow(dh + 30);
++          const x = lang() === "en" ? margin : (W - margin - dw);
++          c.fillStyle = "#ffffff";
++          c.fillRect(x, y, dw, dh);
++          c.drawImage(img, x, y, dw, dh);
++          y += dh + 16;
++        } catch (_) {
++          drawPara(t("sigOk"), 20, "#cfcfcf");
++        }
++      } else {
++        drawPara(t("sigNone"), 20, "#cfcfcf");
++      }
++
++      drawSection(t("exportAudit"));
++      const entries = snap.audit.slice(-60);
++      if (!entries.length) drawPara(t("noAudit"), 18, "#cfcfcf");
++      entries.forEach((e) => {
++        const ts = e.timestamp ? new Date(e.timestamp).toLocaleString(locale()) : "";
++        drawPara(ts + " — " + e.action + (e.details ? ": " + e.details : ""), 16, "#d8d8d8", 2);
++      });
++
++      y += 10;
++      drawLine();
++      drawPara(t("generatedLocally"), 15, "#9a9a9a");
++      drawPara(t("note"), 14, "#888888");
++
++      // trim canvas to used height
++      const usedH = Math.min(canvas.height, y + 60);
++      const outCanvas = document.createElement("canvas");
++      outCanvas.width = W; outCanvas.height = usedH;
++      const oc = outCanvas.getContext("2d");
++      oc.fillStyle = "#101010"; oc.fillRect(0,0,W,usedH);
++      oc.drawImage(canvas, 0, 0);
++
++      const dataUrl = outCanvas.toDataURL("image/jpeg", 0.92);
++      const bytes = base64ToUint8(dataUrl.split(",")[1]);
++      const pdfBytes = buildPdf(bytes, W, usedH);
++      const blob = new Blob([pdfBytes], { type: "application/pdf" });
++      downloadBlob(blob, safeName(state.form.name || "compliance-form", "pdf"));
++      $("exportStatus").textContent = t("msgPdfOk");
++      $("exportStatus").className = "status ok";
++      addAudit(t("auditExport"), "PDF");
++      showMessage(t("msgPdfOk"), "ok");
++    } catch (err) {
++      $("exportStatus").textContent = t("msgExportErr") + (err && err.message ? err.message : err);
++      $("exportStatus").className = "status err";
++      showMessage(t("msgExportErr") + (err && err.message ? err.message : err), "error");
++    }
++  }
++
+   function bind() {
++    $("langArBtn").addEventListener("click", () => { state.form.uiLang = "ar"; applyLang(); showMessage(t("ready")); });
++    $("langEnBtn").addEventListener("click", () => { state.form.uiLang = "en"; applyLang(); showMessage(t("ready")); });
++
+     $("saveMetaBtn").addEventListener("click", () => {
+-      state.form.name = $("formName").value.trim();
++      const v = validateMeta(true);
++      if (v.errors.length) return;
++      state.form.name = cleanText($("formName").value, 120);
+       state.form.sector = $("formSector").value;
+-      state.form.purpose = $("formPurpose").value.trim();
+-      state.form.retentionDays = parseInt($("retentionDays").value, 10) || 0;
++      state.form.purpose = cleanMultiline($("formPurpose").value, 500);
++      state.form.owner = cleanText($("formOwner").value, 120);
++      state.form.retentionDays = Math.min(3650, Math.max(1, parseInt($("retentionDays").value, 10) || 30));
++      state.form.updatedAt = now();
+       generateChecklist();
+-      renderChecklist();
+-      renderPreview();
+-      addAudit("تحديث بيانات النموذج", "تم تحديث الاسم والقطاع والغرض ومدة الاحتفاظ");
+-      showMessage("تم حفظ بيانات النموذج.");
++      applyLang();
++      addAudit(t("auditMeta"), state.form.name || sectorLabel(state.form.sector));
++      showMessage(t("msgMetaSaved"), "ok");
+     });
++
+     $("resetFormBtn").addEventListener("click", () => {
++      if (!confirm(t("msgResetConfirm"))) return;
+       state.form = defaultForm();
++      state.audit = [];
++      lastValidation = null;
++      signatureDirty = false;
+       generateChecklist();
+       syncInputs();
+-      renderAll();
+-      addAudit("إعادة تعيين", "تم إنشاء نموذج جديد");
+-      showMessage("تم إنشاء نموذج جديد.");
++      applyLang();
++      clearSignatureCanvas();
++      $("storageStatus").textContent = "";
++      $("exportStatus").textContent = "";
++      showValidation([], "");
++      $("validationResult").textContent = t("notValidated");
++      $("validationErrors").className = "errors";
++      $("validationErrors").innerHTML = "";
++      addAudit(t("auditReset"), "");
++      showMessage(t("ready"));
+     });
++
+     $("addFieldBtn").addEventListener("click", () => {
+-      const label = $("fieldLabel").value.trim();
+-      if (!label) { showMessage("أدخل تسمية الحقل."); return; }
++      const label = cleanText($("fieldLabel").value, 80);
++      if (!label) { showMessage(t("msgFieldNeedLabel"), "error"); $("fieldLabel").focus(); return; }
+       const type = $("fieldType").value;
+       const required = $("fieldRequired").checked;
+-      const placeholder = $("fieldPlaceholder").value.trim();
+-      const optionsRaw = $("fieldOptions").value.trim();
+-      const options = optionsRaw ? optionsRaw.split(/\n|,/).map((s) => s.trim()).filter(Boolean) : [];
+-      if ((type === "select" || type === "radio") && !options.length) { showMessage("أضف خيارات للقائمة أو الاختيار."); return; }
+-      state.form.fields.push({ id: uid(), type: type, label: label, required: required, placeholder: placeholder, options: options });
++      const placeholder = cleanText($("fieldPlaceholder").value, 120);
++      const optionsRaw = $("fieldOptions").value;
++      const options = optionsRaw ? optionsRaw.split(/\n/).map((s) => cleanText(s, 80)).filter(Boolean) : [];
++      const uniq = [];
++      options.forEach((o) => { if (uniq.indexOf(o) < 0) uniq.push(o); });
++      if ((type === "select" || type === "radio") && uniq.length < 2) { showMessage(t("msgFieldNeedOptions"), "error"); $("fieldOptions").focus(); return; }
++      const field = { id: uid(), type, label, required, placeholder, options: (type === "select" || type === "radio") ? uniq.slice(0, 30) : [] };
++      state.form.fields.push(field);
++      state.form.updatedAt = now();
+       generateChecklist();
+       renderFields();
+       renderChecklist();
+       renderPreview();
+-      addAudit("إضافة حقل", 'تم إضافة حقل "' + label + '" من نوع ' + typeLabel(type));
++      updateSummary();
++      addAudit(t("auditAddField"), label + " (" + typeLabel(type) + ")");
+       $("fieldLabel").value = "";
+       $("fieldPlaceholder").value = "";
+       $("fieldOptions").value = "";
+       $("fieldRequired").checked = false;
+-      showMessage("تم إضافة الحقل.");
++      showMessage(t("msgFieldAdded"), "ok");
+     });
++
+     $("clearFieldsBtn").addEventListener("click", () => {
+-      if (!state.form.fields.length) { showMessage("لا توجد حقول للحذف."); return; }
++      if (!state.form.fields.length) { showMessage(t("msgNoFieldsDelete"), "error"); return; }
++      if (!confirm(t("msgClearFieldsConfirm"))) return;
+       state.form.fields = [];
++      state.form.values = {};
+       generateChecklist();
+-      renderFields();
+-      renderChecklist();
+-      renderPreview();
+-      addAudit("حذف جميع الحقول", "تم حذف جميع حقول النموذج");
+-      showMessage("تم حذف جميع الحقول.");
++      renderFields(); renderChecklist(); renderPreview(); updateSummary();
++      addAudit(t("auditClearFields"), "");
++      showMessage(t("msgFieldsCleared"), "ok");
+     });
++
+     $("fieldsList").addEventListener("click", (e) => {
+       const btn = e.target.closest("button[data-action]");
+       if (!btn) return;
+@@ -391,210 +1158,243 @@
+       if (action === "delete") {
+         const label = state.form.fields[idx].label;
+         state.form.fields.splice(idx, 1);
+-        addAudit("حذف حقل", 'تم حذف حقل "' + label + '"');
++        delete state.form.values[id];
++        addAudit(t("auditDeleteField"), label);
+       } else if (action === "moveUp" && idx > 0) {
+-        const tmp = state.form.fields[idx - 1];
+-        state.form.fields[idx - 1] = state.form.fields[idx];
+-        state.form.fields[idx] = tmp;
+-        addAudit("نقل حقل", "تم نقل حقل للأعلى");
++        const tmp = state.form.fields[idx - 1]; state.form.fields[idx - 1] = state.form.fields[idx]; state.form.fields[idx] = tmp;
++        addAudit(t("auditMoveField"), state.form.fields[idx].label);
+       } else if (action === "moveDown" && idx < state.form.fields.length - 1) {
+-        const tmp = state.form.fields[idx + 1];
+-        state.form.fields[idx + 1] = state.form.fields[idx];
+-        state.form.fields[idx] = tmp;
+-        addAudit("نقل حقل", "تم نقل حقل للأسفل");
+-      }
++        const tmp = state.form.fields[idx + 1]; state.form.fields[idx + 1] = state.form.fields[idx]; state.form.fields[idx] = tmp;
++        addAudit(t("auditMoveField"), state.form.fields[idx].label);
++      } else { return; }
++      state.form.updatedAt = now();
+       generateChecklist();
+-      renderFields();
+-      renderChecklist();
+-      renderPreview();
++      renderFields(); renderChecklist(); renderPreview(); updateSummary();
+     });
++
+     $("regenerateChecklistBtn").addEventListener("click", () => {
+       generateChecklist();
+       renderChecklist();
+-      addAudit("إعادة إنشاء القائمة", "تم إعادة إنشاء قائمة التحقق");
+-      showMessage("تم إعادة إنشاء قائمة التحقق.");
++      updateSummary();
++      addAudit(t("auditRegen"), sectorLabel(state.form.sector));
++      showMessage(t("msgChecklistRegen"), "ok");
+     });
++
+     $("checklist").addEventListener("change", (e) => {
+       const cb = e.target.closest("input[data-check]");
+       if (!cb) return;
+       const item = state.form.checklist.find((x) => x.id === cb.dataset.check);
+-      if (item) {
+-        item.checked = cb.checked;
+-        updateScore();
+-        addAudit("تحديث تحقق", (cb.checked ? "تم تأكيد: " : "تم إلغاء: ") + item.label);
+-      }
++      if (!item) return;
++      item.checked = cb.checked;
++      updateScore();
++      updateSummary();
++      addAudit(t("auditCheck"), (item.checked ? "✓ " : "✗ ") + item.label);
++    });
++
++    $("formPreview").addEventListener("input", (e) => {
++      const node = e.target.closest("[data-field-input]");
++      if (!node) return;
++      const field = state.form.fields.find((f) => f.id === node.dataset.fieldInput);
++      if (!field) return;
++      if (field.type === "checkbox") setResponse(field.id, node.checked === true);
++      else if (field.type === "radio") { if (node.checked) setResponse(field.id, cleanMultiline(node.value, 200)); }
++      else setResponse(field.id, cleanMultiline(node.value, 1000));
+     });
++    $("formPreview").addEventListener("change", (e) => {
++      const node = e.target.closest("[data-field-input]");
++      if (!node) return;
++      const field = state.form.fields.find((f) => f.id === node.dataset.fieldInput);
++      if (!field) return;
++      if (field.type === "checkbox") setResponse(field.id, node.checked === true);
++      else if (field.type === "radio") { if (node.checked) setResponse(field.id, cleanMultiline(node.value, 200)); }
++      else setResponse(field.id, cleanMultiline(node.value, 1000));
++    });
++
+     $("validateFormBtn").addEventListener("click", () => {
+-      if (!state.form.fields.length) { showMessage("أضف حقولًا قبل التحقق."); return; }
+-      const missing = state.form.fields.filter((f) => f.required).map((f) => f.label);
+-      if (missing.length) showMessage("حقول مطلوبة: " + missing.join("، "));
+-      else showMessage("النموذج صالح: جميع الحقول المطلوبة محددة.");
+-      addAudit("التحقق من النموذج", missing.length ? "حقول مطلوبة: " + missing.join("، ") : "النموذج صالح");
++      const result = validateResponses();
++      addAudit(t("auditValidate"), result.ok ? "OK" : result.errors.length + " issue(s)");
++      showMessage(result.ok ? t("msgValidationOk") : t("msgValidationBad"), result.ok ? "ok" : "error");
++    });
++
++    $("clearResponsesBtn").addEventListener("click", () => {
++      if (!state.form.fields.length) { showMessage(t("msgNeedFields"), "error"); return; }
++      if (!confirm(t("msgClearResponsesConfirm"))) return;
++      state.form.values = {};
++      renderPreview();
++      lastValidation = null;
++      $("validationResult").textContent = t("notValidated");
++      $("validationResult").style.borderColor = "var(--gold-dim)";
++      $("validationErrors").className = "errors";
++      $("validationErrors").innerHTML = "";
++      addAudit(t("auditClearResponses"), "");
++      showMessage(t("msgResponsesCleared"), "ok");
+     });
++
++    // Signature
+     const canvas = $("signatureCanvas");
+     const ctx = canvas.getContext("2d");
+-    ctx.lineWidth = 3;
+-    ctx.lineCap = "round";
+-    ctx.strokeStyle = "#f8f8f8";
+     let drawing = false;
+     let last = null;
++    function resizeCanvasForDisplay() {
++      // keep internal resolution high for export quality, but fit width
++      const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
++      const displayW = canvas.clientWidth || 900;
++      const displayH = 220;
++      const w = Math.round(displayW * ratio);
++      const h = Math.round(displayH * ratio);
++      if (canvas.width !== w || canvas.height !== h) {
++        const prev = state.form.signature;
++        canvas.width = w; canvas.height = h;
++        ctx.lineWidth = 2.5 * ratio;
++        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#f5f5f5";
++        if (prev) {
++          const img = new Image();
++          img.onload = () => { ctx.clearRect(0,0,w,h); ctx.drawImage(img, 0, 0, w, h); };
++          img.src = prev;
++        }
++      } else {
++        ctx.lineWidth = 2.5 * ratio;
++        ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#f5f5f5";
++      }
++    }
+     function pos(e) {
+       const r = canvas.getBoundingClientRect();
+       const sx = canvas.width / r.width;
+       const sy = canvas.height / r.height;
+       return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+     }
+-    canvas.addEventListener("pointerdown", (e) => {
+-      drawing = true;
+-      last = pos(e);
+-      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+-    });
++    function isCanvasBlank() {
++      const blank = document.createElement("canvas");
++      blank.width = canvas.width; blank.height = canvas.height;
++      return canvas.toDataURL() === blank.toDataURL();
++    }
++    canvas.addEventListener("pointerdown", (e) => { drawing = true; last = pos(e); signatureDirty = true; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} });
+     canvas.addEventListener("pointermove", (e) => {
+       if (!drawing) return;
+       const p = pos(e);
+-      ctx.beginPath();
+-      ctx.moveTo(last.x, last.y);
+-      ctx.lineTo(p.x, p.y);
+-      ctx.stroke();
++      ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+       last = p;
+     });
+-    canvas.addEventListener("pointerup", () => { drawing = false; });
+-    canvas.addEventListener("pointercancel", () => { drawing = false; });
++    function endDraw() { drawing = false; last = null; }
++    canvas.addEventListener("pointerup", endDraw);
++    canvas.addEventListener("pointerleave", endDraw);
++    canvas.addEventListener("pointercancel", endDraw);
++    window.addEventListener("resize", () => { resizeCanvasForDisplay(); });
++
+     $("clearSignatureBtn").addEventListener("click", () => {
+-      ctx.clearRect(0, 0, canvas.width, canvas.height);
++      clearSignatureCanvas();
+       state.form.signature = null;
++      signatureDirty = false;
+       renderSignature();
+-      addAudit("مسح التوقيع", "تم مسح لوحة التوقيع");
+-      showMessage("تم مسح التوقيع.");
++      addAudit(t("auditSigClear"), "");
++      showMessage(t("msgSigCleared"));
+     });
++
+     $("saveSignatureBtn").addEventListener("click", () => {
++      if (isCanvasBlank()) { showMessage(t("msgSigEmpty"), "error"); return; }
+       state.form.signature = canvas.toDataURL("image/png");
++      signatureDirty = false;
++      state.form.updatedAt = now();
+       renderSignature();
+-      addAudit("حفظ التوقيع", "تم اعتماد التوقيع الإلكتروني");
+-      showMessage("تم اعتماد التوقيع.");
++      addAudit(t("auditSigSave"), "");
++      showMessage(t("msgSigSaved"), "ok");
+     });
++
+     $("saveLocalBtn").addEventListener("click", () => {
+       try {
++        collectResponsesFromDom();
+         state.form.updatedAt = now();
+-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+-        $("storageStatus").textContent = "تم الحفظ محليًا.";
+-        addAudit("حفظ محلي", "تم حفظ النموذج والتوقيع وسجل التدقيق في المتصفح");
++        state.form.savedAt = now();
++        localStorage.setItem(STORAGE_KEY, JSON.stringify({ form: state.form, audit: state.audit }));
++        $("storageStatus").textContent = t("msgSaved");
++        $("storageStatus").className = "status ok";
++        updateSummary();
++        addAudit(t("auditSaved"), "");
++        showMessage(t("msgSaved"), "ok");
+       } catch (err) {
+-        $("storageStatus").textContent = "تعذر الحفظ: " + err.message;
++        $("storageStatus").textContent = t("msgSaveErr") + (err && err.message ? err.message : err);
++        $("storageStatus").className = "status err";
++        showMessage(t("msgSaveErr") + (err && err.message ? err.message : err), "error");
+       }
+     });
++
+     $("loadLocalBtn").addEventListener("click", () => {
+       try {
+         const raw = localStorage.getItem(STORAGE_KEY);
+-        if (!raw) { $("storageStatus").textContent = "لا يوجد نموذج محفوظ."; return; }
++        if (!raw) { $("storageStatus").textContent = t("noSaved"); $("storageStatus").className = "status err"; showMessage(t("noSaved"), "error"); return; }
+         const parsed = JSON.parse(raw);
+-        if (!parsed || !parsed.form) throw new Error("بيانات غير صالحة");
+-        state.form = parsed.form;
+-        state.audit = Array.isArray(parsed.audit) ? parsed.audit : [];
+-        if (!state.form.checklist) generateChecklist();
++        if (!parsed || typeof parsed !== "object" || !parsed.form) throw new Error("Invalid data");
++        state.form = normalizeForm(parsed.form);
++        state.audit = Array.isArray(parsed.audit) ? parsed.audit.filter((e) => e && typeof e === "object").slice(-200).map((e) => ({
++          id: typeof e.id === "string" ? e.id : uid(),
++          timestamp: typeof e.timestamp === "string" ? e.timestamp : now(),
++          action: cleanText(e.action, 80),
++          details: cleanMultiline(e.details, 300),
++          prevHash: typeof e.prevHash === "string" ? e.prevHash : "",
++          hash: typeof e.hash === "string" ? e.hash : ""
++        })) : [];
++        if (!state.form.checklist.length) generateChecklist();
+         syncInputs();
+-        renderAll();
+-        $("storageStatus").textContent = "تم التحميل.";
+-        addAudit("تحميل محلي", "تم تحميل النموذج المحفوظ");
+-      } catch (err) {
+-        $("storageStatus").textContent = "تعذر التحميل: " + err.message;
+-      }
+-    });
+-    $("exportPdfBtn").addEventListener("click", async () => {
+-      try {
+-        $("exportStatus").textContent = "جاري إنشاء PDF...";
+-        const outCanvas = document.createElement("canvas");
+-        const W = 1180;
+-        const H = 3200;
+-        outCanvas.width = W;
+-        outCanvas.height = H;
+-        const c = outCanvas.getContext("2d");
+-        c.fillStyle = "#101010";
+-        c.fillRect(0, 0, W, H);
+-        c.textAlign = "right";
+-        c.direction = "rtl";
+-        const margin = 60;
+-        const maxW = W - margin * 2;
+-        let y = 70;
+-        function setFont(size, bold, color) { c.font = (bold ? "bold " : "") + size + "px sans-serif"; c.fillStyle = color || "#f5f5f5"; }
+-        function para(text, size, color) {
+-          setFont(size || 20, false, color || "#e8e8e8");
+-          const lines = wrapText(c, text, maxW);
+-          for (let i = 0; i < lines.length; i++) { c.fillText(lines[i], W - margin, y); y += (size || 20) + 8; }
+-          y += 6;
+-        }
+-        function section(title) { y += 8; setFont(28, true, "#d4af37"); c.fillText(title, W - margin, y); y += 38; }
+-        setFont(40, true, "#d4af37");
+-        c.fillText(state.form.name || "نموذج الامتثال", W - margin, y);
+-        y += 56;
+-        para("القطاع: " + sectorLabel(state.form.sector) + " · مدة الاحتفاظ: " + (state.form.retentionDays || 0) + " يومًا", 20, "#cfcfcf");
+-        if (state.form.purpose) para("الغرض: " + state.form.purpose, 20, "#cfcfcf");
+-        section("الحقول");
+-        if (!state.form.fields.length) para("لا توجد حقول.", 20, "#cfcfcf");
+-        else state.form.fields.forEach((f, i) => {
+-          para((i + 1) + ". " + f.label + " (" + typeLabel(f.type) + ")" + (f.required ? " - مطلوب" : ""), 20, "#f5f5f5");
+-          if (f.placeholder) para("   نص توضيحي: " + f.placeholder, 18, "#bfbfbf");
+-          if (f.options && f.options.length) para("   الخيارات: " + f.options.join("، "), 18, "#bfbfbf");
+-        });
+-        section("قائمة التحقق للامتثال");
+-        const total = state.form.checklist.length || 1;
+-        const done = state.form.checklist.filter((x) => x.checked).length;
+-        para("درجة الامتثال: " + Math.round(done / total * 100) + "%", 20, "#cfcfcf");
+-        state.form.checklist.forEach((item) => {
+-          para((item.checked ? "☑ " : "☐ ") + item.label, 20, item.checked ? "#9ae6b4" : "#f5f5f5");
+-        });
+-        section("التوقيع الإلكتروني");
+-        if (state.form.signature) {
+-          const img = new Image();
+-          await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = state.form.signature; });
+-          const maxH = 260;
+-          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+-          const dw = img.width * scale;
+-          const dh = img.height * scale;
+-          c.drawImage(img, W - margin - dw, y, dw, dh);
+-          y += dh + 12;
+-        } else {
+-          para("لا يوجد توقيع محفوظ.", 20, "#cfcfcf");
+-        }
+-        section("سجل التدقيق");
+-        const entries = state.audit.slice(-40);
+-        if (!entries.length) para("لا توجد إجراءات.", 20, "#cfcfcf");
+-        for (let i = 0; i < entries.length; i++) {
+-          const e = entries[i];
+-          para(new Date(e.timestamp).toLocaleString("ar") + " - " + e.action + ": " + e.details, 18, "#f5f5f5");
+-          para("Hash: " + e.hash, 14, "#888888");
+-        }
+-        para("تم إنشاء هذا الملف محليًا. سجل التدقيق غير قابل للتعديل.", 16, "#888888");
+-        const dataUrl = outCanvas.toDataURL("image/jpeg", 0.9);
+-        const bytes = base64ToUint8(dataUrl.split(",")[1]);
+-        const pdfBytes = buildPdf(bytes, W, H);
+-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+-        const url = URL.createObjectURL(blob);
+-        const a = document.createElement("a");
+-        a.href = url;
+-        a.download = (state.form.name || "compliance-form") + ".pdf";
+-        document.body.appendChild(a);
+-        a.click();
+-        a.remove();
+-        URL.revokeObjectURL(url);
+-        $("exportStatus").textContent = "تم تصدير PDF.";
+-        addAudit("تصدير PDF", "تم تصدير النموذج والتوقيع وسجل التدقيق كملف PDF");
++        applyLang();
++        drawSignatureFromState();
++        lastValidation = null;
++        $("validationResult").textContent = t("notValidated");
++        $("validationErrors").className = "errors";
++        $("validationErrors").innerHTML = "";
++        $("storageStatus").textContent = t("msgLoaded");
++        $("storageStatus").className = "status ok";
++        addAudit(t("auditLoaded"), "");
++        showMessage(t("msgLoaded"), "ok");
+       } catch (err) {
+-        $("exportStatus").textContent = "تعذر التصدير: " + err.message;
++        $("storageStatus").textContent = t("msgLoadErr") + (err && err.message ? err.message : err);
++        $("storageStatus").className = "status err";
++        showMessage(t("msgLoadErr") + (err && err.message ? err.message : err), "error");
+       }
+     });
++
++    $("exportJsonBtn").addEventListener("click", exportJson);
++    $("exportCsvBtn").addEventListener("click", exportCsv);
++    $("exportPdfBtn").addEventListener("click", exportPdf);
++
++    // expose for resize redraw
++    bind._resizeCanvas = resizeCanvasForDisplay;
+   }
++
++  function clearSignatureCanvas() {
++    const canvas = $("signatureCanvas");
++    const ctx = canvas.getContext("2d");
++    ctx.clearRect(0, 0, canvas.width, canvas.height);
++  }
++
++  function drawSignatureFromState() {
++    const canvas = $("signatureCanvas");
++    const ctx = canvas.getContext("2d");
++    const ratio = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
++    const displayW = canvas.clientWidth || 900;
++    const displayH = 220;
++    canvas.width = Math.round(displayW * ratio);
++    canvas.height = Math.round(displayH * ratio);
++    ctx.lineWidth = 2.5 * ratio;
++    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#f5f5f5";
++    ctx.clearRect(0, 0, canvas.width, canvas.height);
++    if (state.form.signature) {
++      const img = new Image();
++      img.onload = () => { ctx.clearRect(0,0,canvas.width,canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
++      img.src = state.form.signature;
++    }
++  }
++
+   function init() {
+     state.form = defaultForm();
+     generateChecklist();
+     syncInputs();
+-    renderAll();
++    applyLang();
+     bind();
+-    addAudit("إنشاء تطبيق", "تم تهيئة منشئ النماذج");
+-    const canvas = $("signatureCanvas");
+-    canvas.width = 600;
+-    canvas.height = 220;
++    drawSignatureFromState();
++    addAudit(lang() === "en" ? "Initialized" : "تهيئة", lang() === "en" ? "Form builder ready" : "جاهز منشئ النماذج");
++    updateSummary();
+   }
++
+   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+   else init();
+ })();
