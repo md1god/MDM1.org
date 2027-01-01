@@ -2847,6 +2847,190 @@
    "detail": "no model answer",
    "date": "2026-12-31",
    "title": "AtmoSim — خطة مشروع كاملة"
+  },
+  "207": {
+   "status": "skipped",
+   "detail": "الفكرة الأساسية تتطلب خوادم وحسابات مستخدمين ودفعًا وبنية بريد إلكتروني (IMAP/SMTP) وواجهة API وإدارة مفاتيح، لذلك لا يمكن تنفيذها كتطبيق يعمل بالكامل داخل المتصفح من دون خادم أو بيانات للآخرين.",
+   "date": "2027-01-01",
+   "title": "CipherPost — خطة مشروع كاملة"
+  },
+  "432": {
+   "status": "skipped",
+   "detail": "Core requires a server-side/local model runtime, private REST endpoints, accounts, deployment and paid subscriptions, and touches regulated medical/legal/financial workflows; it cannot run as a standa",
+   "date": "2027-01-01",
+   "title": "EnclaveMind — خطة مشروع كاملة"
+  },
+  "527": {
+   "status": "skipped",
+   "detail": "الفكرة الأساسية تعتمد على إضافة متصفح وخادم وجمع أسعار وكوبونات من متاجر متعددة وحسابات وتنبيهات بريدية، ولا يمكن تنفيذ جوهرها كصفحة عميل واحدة دون اتصالات خارجية.",
+   "date": "2027-01-01",
+   "title": "PriceTruth — خطة مشروع كاملة"
+  },
+  "549": {
+   "status": "rejected",
+   "detail": "unsafe html: tag <h1> is not allowed",
+   "date": "2027-01-01",
+   "title": "NebulaRoute — خطة مشروع كاملة"
+  },
+  "562": {
+   "status": "built",
+   "detail": "",
+   "date": "2027-01-01",
+   "title": "Nimbla — خطة مشروع كاملة",
+   "slug": "sound-snip-studio",
+   "published": "0be14cf7e26d0ba091d95f20c5e39f2d6f2260e9"
+  },
+  "573": {
+   "status": "skipped",
+   "detail": "The plan's core requires server-side calls to external AI services plus accounts and payments, which cannot run as a single client-side page.",
+   "date": "2027-01-01",
+   "title": "Marqab — خطة مشروع كاملة"
+  },
+  "628": {
+   "status": "skipped",
+   "detail": "الفكرة الأساسية تعتمد على ربط حسابات بريد حقيقية عبر خوادم وواجهات OAuth ومعالجة رسائل شخصية ومزامنة، ولا يمكن تنفيذ جوهرها كتطبيق يعمل داخل المتصفح فقط دون خادم أو حسابات.",
+   "date": "2027-01-01",
+   "title": "PrivateInbox — خطة مشروع كاملة"
+  },
+  "632": {
+   "status": "skipped",
+   "detail": "يحتاج جوهر المشروع إلى خادم وحسابات للعملاء ومزود دفع خارجي لجمع أحداث الاستخدام وإصدار الفواتير وتحصيلها، لذا لا يعمل كصفحة محلية مستقلة.",
+   "date": "2027-01-01",
+   "title": "UsagePricing — خطة مشروع كاملة"
+  },
+  "634": {
+   "status": "skipped",
+   "detail": "The core requires a server for OpenTelemetry ingestion, persistent telemetry storage, tenant isolation, authentication, alerts and billing; it cannot run as a client-side page.",
+   "date": "2027-01-01",
+   "title": "Tabsira — خطة مشروع كاملة"
+  },
+  "652": {
+   "status": "skipped",
+   "detail": "The core of ReleaseSafe is a self-hosted deployment server: it connects to Git, builds container images, runs environments and manages secrets — none of which can run as a client-side-only page withou",
+   "date": "2027-01-01",
+   "title": "ReleaseSafe — خطة مشروع كاملة"
+  },
+  "660": {
+   "status": "skipped",
+   "detail": "جوهر الخطة منصة خزائن مشتركة للفرق تعتمد على خادم وحسابات وتسجيل دخول بمصادقة ثنائية وأدوار وصلاحيات وروابط مشاركة مؤقتة وسجل تدقيق واستضافة ذاتية عبر Docker، وكلها وظائف لا يمكن تشغيلها بصفحة تعمل با",
+   "date": "2027-01-01",
+   "title": "TeamCoffer — خطة مشروع كاملة"
+  },
+  "670": {
+   "status": "skipped",
+   "detail": "المشروع محاكٍ كامل لأمِيغا بتقنية JIT وبرامج أصلية لأجهزة متعددة مع نسخ احتياطي سحابي وخطط مدفوعة، ولا يمكن تشغيل جوهره كصفحة تعمل بالكامل على المتصفح دون خادم أو حسابات أو تطبيقات أصلية.",
+   "date": "2027-01-01",
+   "title": "RetroFlow — خطة مشروع كاملة"
+  },
+  "847": {
+   "status": "skipped",
+   "detail": "المشروع يتطلب خادمًا واتصالًا مباشرًا بأجهزة العواكس عبر Modbus وMQTT وحسابات ومزامنة سحابية، لذلك لا يمكن تشغيل جوهره كصفحة تعمل بالكامل داخل المتصفح.",
+   "date": "2027-01-01",
+   "title": "SolarWatch — خطة مشروع كاملة"
+  },
+  "887": {
+   "status": "rejected",
+   "detail": "unsafe html: tag <main> is not allowed",
+   "date": "2027-01-01",
+   "title": "VaultSeek — خطة مشروع كاملة"
+  },
+  "909": {
+   "status": "built",
+   "detail": "",
+   "date": "2027-01-01",
+   "title": "CallGauge — خطة مشروع كاملة",
+   "slug": "llm-call-cost-tracker",
+   "published": "fc7da029e323328137f4b293ca4302d544f488e6"
+  },
+  "915": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "SnapDrawer — خطة مشروع كاملة"
+  },
+  "107": {
+   "status": "skipped",
+   "detail": "المشروع طبقة توافق وسDK لنظام أندرويد يحتاج كوداً أصلياً (native)، خوادم، حسابات ودفعات، ولا يمكن أن يعمل كصفحة عميل واحد.",
+   "date": "2027-01-01",
+   "title": "GeoBridge — خطة مشروع كاملة"
+  },
+  "123": {
+   "status": "skipped",
+   "detail": "الخطة تحتاج إلى خادم وقاعدة بيانات وحسابات مطوّرين وتوقيع وتخزين إضافات وبنية تحتية حقيقية للنشر والفحص الأمني، ولا يمكن أن تعمل كصفحة واحدة من جانب العميل دون استدعاءات شبكة أو تخزين بيانات شخصية.",
+   "date": "2027-01-01",
+   "title": "ExtensionBay — خطة مشروع كاملة"
+  },
+  "129": {
+   "status": "skipped",
+   "detail": "لا يمكن nuclei-running client-side: الأداة تدير مجمعات Kubernetes مباشرة وتحتاج وصولاً للكتلة وملفات اعتماد kubectl، بالإضافة إلى حسابات وخطط مدفوعة.",
+   "date": "2027-01-01",
+   "title": "Navora — خطة مشروع كاملة"
+  },
+  "151": {
+   "status": "skipped",
+   "detail": "المنتج يحتاج لخادم وقاعدة بيانات وحسابات ونماذج دفع — لا يمكن تشغيله كصفحة جانب عميل فقط.",
+   "date": "2027-01-01",
+   "title": "KayanDB — خطة مشروع كاملة"
+  },
+  "159": {
+   "status": "skipped",
+   "detail": "لا يمكن تنفيذ الخطة كمشهد متصفح واحد من جهة العميل: تحتاج المنصة إلى خوادم وRunners لتنفيذ Ansible/Terraform/PowerShell، وحسابات وصلاحيات (RBAC)، وربط بمزودي أسرار خارجيين، وهو ما يتطلب backend ولا يع",
+   "date": "2027-01-01",
+   "title": "DeployPath — خطة مشروع كاملة"
+  },
+  "160": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم للاتصال بعناقيد Kubernetes وقراءة مستودعات Git وإدارة بيانات الاعتماد والتأثير على بيئات إنتاج حقيقية، ولا يمكن تنفيذه كصفحة جهة عميل فقط دون استدعاءات شبكية أو تخزين بيانات شخص",
+   "date": "2027-01-01",
+   "title": "Syncraft — خطة مشروع كاملة"
+  },
+  "163": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "EvidenceScan — خطة مشروع كاملة"
+  },
+  "200": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "GameShelf — خطة مشروع كاملة"
+  },
+  "230": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "TransitLog — خطة مشروع كاملة"
+  },
+  "233": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "SpotVault — خطة مشروع كاملة"
+  },
+  "235": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "Qayd — خطة مشروع كاملة"
+  },
+  "238": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "Clipora — خطة مشروع كاملة"
+  },
+  "247": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "SubTally — خطة مشروع كاملة"
+  },
+  "248": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-01",
+   "title": "CivicLedger — خطة مشروع كاملة"
   }
  },
  "failed": {
