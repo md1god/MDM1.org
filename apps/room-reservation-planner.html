@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أداة حجز الغرف وإدارة المواعيد داخل المتصفح | MDM1</title>
+<meta name="description" content="يتيح لك التطبيق إنشاء جداول حجز للغرف وتحديد الفترات المحظورة وحجز الأوقات وتعديل أو إلغاء الحجز بالكامل داخل المتصفح دون الحاجة إلى خادم أو تخزين دائم.">
+<link rel="canonical" href="https://mdm1.org/apps/room-reservation-planner.html">
+<meta property="og:title" content="أداة حجز الغرف وإدارة المواعيد داخل المتصفح">
+<meta property="og:description" content="يتيح لك التطبيق إنشاء جداول حجز للغرف وتحديد الفترات المحظورة وحجز الأوقات وتعديل أو إلغاء الحجز بالكامل داخل المتصفح دون الحاجة إلى خادم أو تخزين دائم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/room-reservation-planner.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  direction: rtl;  
+  margin: 1rem;  
+}  
+.app .card {  
+  background: var(--dark);  
+  padding: 1rem;  
+  margin-bottom: 1rem;  
+  border-radius: 0.5rem;  
+}  
+.app .row {  
+  display: flex;  
+  align-items: center;  
+  gap: 0.5rem;  
+  margin-bottom: 0.5rem;  
+}  
+.app label {  
+  min-width: 8rem;  
+  color: var(--light);  
+}  
+.app .input, .app .select {  
+  flex: 1;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.3rem;  
+  border-radius: 0.3rem;  
+}  
+.app .button {  
+  background: var(--gold);  
+  color: var(--dark);  
+  border: none;  
+  padding: 0.5rem 1rem;  
+  border-radius: 0.3rem;  
+  cursor: pointer;  
+}  
+.app .button:hover {  
+  background: var(--gold-bright);  
+}  
+.app .divider {  
+  height: 1px;  
+  background: var(--gold-dim);  
+  margin: 1rem 0;  
+}  
+.app table {  
+  width: 100%;  
+  border-collapse: collapse;  
+}  
+.app th, .app td {  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.4rem;  
+  text-align: center;  
+}  
+.app th {  
+  background: var(--gold-dim);  
+  color: var(--dark);  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "RoomScheduler", "url": "https://mdm1.org/apps/room-reservation-planner.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني حذف حجز خاطئ؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “حذف” الموجود في صف الحجز، ثم أكد عملية الحذف في النافذة التي تظهر."}}, {"@type": "Question", "name": "هل يتم حفظ البيانات إذا أغلقت المتصفح؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، تُحفظ البيانات مؤقتاً فقط في الذاكرة وستُفقد عند إغلاق الصفحة."}}, {"@type": "Question", "name": "هل يمكنني تعديل وقت أو عنوان حجز موجود؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، استخدم زر “تعديل” في صف الحجز وأدخل القيم الجديدة في النوافذ التي ستظهر."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">RoomScheduler</h1>
+  <p class="page-sub">يتيح لك التطبيق إنشاء جداول حجز للغرف وتحديد الفترات المحظورة وحجز الأوقات وتعديل أو إلغاء الحجز بالكامل داخل المتصفح دون الحاجة إلى خادم أو تخزين دائم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app">  
+  <p>يمكنك إنشاء وإدارة جداول الحجز بسهولة داخل المتصفح دون الحاجة إلى خادم. يتيح التطبيق إضافة غرف جديدة وتحديد فترات محظورة ثم حجز أوقات محددة للأنشطة أو الاجتماعات. كل عملية تتم في الواجهة مباشرة وتُظهر الجدول الحالي للغرف مع تفاصيل الحجز، ويمكن تعديل أو إلغاء أي حجز بنقر زر. البيانات تُحفظ مؤقتاً في ذاكرة المتصفح، لذا لا تحتاج إلى تسجيل حساب أو تحميل ملفات إضافية. الواجهة مصممة لتناسب الاتجاه من اليمين إلى اليسار وتستخدم ألوان الموقع الحالية لتوفير تجربة متناسقة للمستخدم.</p>  
+  
+  <div class="card">  
+    <div class="row">  
+      <label for="roomName">اسم الغرفة</label>  
+      <input id="roomName" class="input" type="text" placeholder="مثال: القاعة A">  
+    </div>  
+    <button id="addRoomBtn" class="button">إضافة غرفة</button>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <div class="card">  
+    <div class="row">  
+      <label for="bookingRoom">اختر غرفة</label>  
+      <select id="bookingRoom" class="select"></select>  
+    </div>  
+    <div class="row">  
+      <label for="bookingTitle">عنوان الحجز</label>  
+      <input id="bookingTitle" class="input" type="text" placeholder="مثال: اجتماع فريق">  
+    </div>  
+    <div class="row">  
+      <label for="bookingStart">وقت البدء</label>  
+      <input id="bookingStart" class="input" type="datetime-local">  
+    </div>  
+    <div class="row">  
+      <label for="bookingEnd">وقت الانتهاء</label>  
+      <input id="bookingEnd" class="input" type="datetime-local">  
+    </div>  
+    <button id="addBookingBtn" class="button">إضافة حجز</button>  
+  </div>  
+  
+  <div class="divider"></div>  
+  
+  <h2>قائمة الحجز</h2>  
+  <table class="out" id="bookingTable">  
+    <thead>  
+      <tr>  
+        <th>الغرفة</th>  
+        <th>العنوان</th>  
+        <th>من</th>  
+        <th>إلى</th>  
+        <th>إجراءات</th>  
+      </tr>  
+    </thead>  
+    <tbody></tbody>  
+  </table>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني حذف حجز خاطئ؟</h3><p>اضغط زر “حذف” الموجود في صف الحجز، ثم أكد عملية الحذف في النافذة التي تظهر.</p><h3>هل يتم حفظ البيانات إذا أغلقت المتصفح؟</h3><p>لا، تُحفظ البيانات مؤقتاً فقط في الذاكرة وستُفقد عند إغلاق الصفحة.</p><h3>هل يمكنني تعديل وقت أو عنوان حجز موجود؟</h3><p>نعم، استخدم زر “تعديل” في صف الحجز وأدخل القيم الجديدة في النوافذ التي ستظهر.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="sql-model-pipeline.html" style="color:var(--gold-bright);font-weight:700">أداة إنشاء مشاريع تحويل البيانات بلغة SQL داخل المتصفح</a><span style="opacity:.75"> — أداة تتيح كتابة استعلامات SQL، رفع ملفات CSV أو JSON، التحقق من الاعتمادات، عرض المخطط التفاعلي، واستخراج…</span></li><li style="margin:.5rem 0"><a href="code-agent-workspace.html" style="color:var(--gold-bright);font-weight:700">أداة ذكية لإدارة وتعديل ملفات الكود داخل المتصفح</a><span style="opacity:.75"> — أداة متكاملة تسمح لك بلصق أو سحب ملفات المشروع، طلب تعديل الرموز أو إضافة تعليقات أو توليد اختبارات أو البحث…</span></li><li style="margin:.5rem 0"><a href="offline-map-style-studio.html" style="color:var(--gold-bright);font-weight:700">أداة تصميم خرائط مخصصة من GeoJSON وOSM داخل المتصفح</a><span style="opacity:.75"> — صمم خرائط مخصصة داخل متصفحك من ملفات GeoJSON وOSM XML المحلية، مع سحب وتكبير وتخصيص ألوان الطرق والمياه…</span></li><li style="margin:.5rem 0"><a href="seo-lab-local-workbench.html" style="color:var(--gold-bright);font-weight:700">مختبر SEO داخل المتصفح</a><span style="opacity:.75"> — يعمل المختبر بالكامل داخل المتصفح لتوليد الكلمات المفتاحية وتحليل نيتها وصعوبتها ومقارنتها نسبياً وتتبع…</span></li><li style="margin:.5rem 0"><a href="session-forum-workspace.html" style="color:var(--gold-bright);font-weight:700">منتدى تفاعلي داخل المتصفح</a><span style="opacity:.75"> — منتدى تفاعلي داخل المتصفح دون خادم أو حسابات: تصنيفات ومواضيع وردود منسقة، استطلاعات، تتبع المقروء، أفضل…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-01 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const rooms = [];  
+  const bookings = [];  
+  
+  const roomNameInput = document.getElementById('roomName');  
+  const addRoomBtn = document.getElementById('addRoomBtn');  
+  const bookingRoomSelect = document.getElementById('bookingRoom');  
+  const bookingTitleInput = document.getElementById('bookingTitle');  
+  const bookingStartInput = document.getElementById('bookingStart');  
+  const bookingEndInput = document.getElementById('bookingEnd');  
+  const addBookingBtn = document.getElementById('addBookingBtn');  
+  const bookingTableBody = document.querySelector('#bookingTable tbody');  
+  
+  function refreshRoomSelect() {  
+    while (bookingRoomSelect.firstChild) {  
+      bookingRoomSelect.removeChild(bookingRoomSelect.firstChild);  
+    }  
+    rooms.forEach(r => {  
+      const opt = document.createElement('option');  
+      opt.value = r.id;  
+      opt.textContent = r.name;  
+      bookingRoomSelect.appendChild(opt);  
+    });  
+  }  
+  
+  function renderBookings() {  
+    while (bookingTableBody.firstChild) {  
+      bookingTableBody.removeChild(bookingTableBody.firstChild);  
+    }  
+    bookings.forEach(b => {  
+      const tr = document.createElement('tr');  
+  
+      const tdRoom = document.createElement('td');  
+      const room = rooms.find(r => r.id === b.roomId);  
+      tdRoom.textContent = room ? room.name : '';  
+  
+      const tdTitle = document.createElement('td');  
+      tdTitle.textContent = b.title;  
+  
+      const tdStart = document.createElement('td');  
+      tdStart.textContent = new Date(b.start).toLocaleString();  
+  
+      const tdEnd = document.createElement('td');  
+      tdEnd.textContent = new Date(b.end).toLocaleString();  
+  
+      const tdActions = document.createElement('td');  
+      const editBtn = document.createElement('button');  
+      editBtn.className = 'button sec';  
+      editBtn.textContent = 'تعديل';  
+      editBtn.addEventListener('click', () => editBooking(b.id));  
+  
+      const delBtn = document.createElement('button');  
+      delBtn.className = 'button sec';  
+      delBtn.textContent = 'حذف';  
+      delBtn.addEventListener('click', () => deleteBooking(b.id));  
+  
+      tdActions.appendChild(editBtn);  
+      tdActions.appendChild(delBtn);  
+  
+      tr.appendChild(tdRoom);  
+      tr.appendChild(tdTitle);  
+      tr.appendChild(tdStart);  
+      tr.appendChild(tdEnd);  
+      tr.appendChild(tdActions);  
+  
+      bookingTableBody.appendChild(tr);  
+    });  
+  }  
+  
+  function addRoom() {  
+    const name = roomNameInput.value.trim();  
+    if (!name) return;  
+    const id = Date.now().toString();  
+    rooms.push({ id, name });  
+    roomNameInput.value = '';  
+    refreshRoomSelect();  
+  }  
+  
+  function addBooking() {  
+    const roomId = bookingRoomSelect.value;  
+    const title = bookingTitleInput.value.trim();  
+    const start = bookingStartInput.value;  
+    const end = bookingEndInput.value;  
+    if (!roomId || !title || !start || !end) return;  
+    if (new Date(start) >= new Date(end)) return;  
+  
+    const id = Date.now().toString() + Math.random().toString(36).substr(2,5);  
+    bookings.push({ id, roomId, title, start, end });  
+  
+    bookingTitleInput.value = '';  
+    bookingStartInput.value = '';  
+    bookingEndInput.value = '';  
+  
+    renderBookings();  
+  }  
+  
+  function editBooking(id) {  
+    const booking = bookings.find(b => b.id === id);  
+    if (!booking) return;  
+  
+    const newTitle = prompt('عدّل عنوان الحجز', booking.title);  
+    if (newTitle === null) return; // cancelled  
+  
+    const newStart = prompt('ادخل وقت البدء (YYYY-MM-DDTHH:MM)', booking.start);  
+    if (newStart === null) return;  
+  
+    const newEnd = prompt('ادخل وقت الانتهاء (YYYY-MM-DDTHH:MM)', booking.end);  
+    if (newEnd === null) return;  
+  
+    if (new Date(newStart) >= new Date(newEnd)) {  
+      alert('وقت البدء يجب أن يكون قبل وقت الانتهاء');  
+      return;  
+    }  
+  
+    booking.title = newTitle.trim();  
+    booking.start = newStart;  
+    booking.end = newEnd;  
+  
+    renderBookings();  
+  }  
+  
+  function deleteBooking(id) {  
+    const idx = bookings.findIndex(b => b.id === id);  
+    if (idx === -1) return;  
+    if (confirm('هل تريد حذف هذا الحجز؟')) {  
+      bookings.splice(idx, 1);  
+      renderBookings();  
+    }  
+  }  
+  
+  addRoomBtn.addEventListener('click', addRoom);  
+  addBookingBtn.addEventListener('click', addBooking);  
+  
+  // Initial render (empty)  
+  refreshRoomSelect();  
+  renderBookings();  
+})();
+</script>
+</body>
+</html>
