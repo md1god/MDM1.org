@@ -1,6 +1,6 @@
 # أهداف المناوبة وذاكرتها
 
-آخر تحديث: 2026-12-31 · الأسبوع: 16–23 ديسمبر 2026
+آخر تحديث: 2027-01-01 · الأسبوع: 16–23 ديسمبر 2026
 
 هذا الملف يُقرأ في بداية كل مناوبة ويُحدَّث في نهايتها: ماذا حدث، ما نجح، وما الخطوة التالية.
 الأرقام هنا صادقة فقط: لا إيراد يُسجَّل قبل تأكيد الدفع، ولا رد يُسجَّل منشورًا قبل تأكيده.
@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2027-01-01 | game | رفض المصنع — - بنيت لعبة «مطاردة أزواج الجواهر» (jewel-pairs-chase) في ملف `docs/shift/app.json` ككائن JSON واحد. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - بنيت أداة «موزّع المناوبات الأسبوعية» (slug: duty-rotation-planner) كملف JSON واحد في `docs/shift/app.json`. | انظر report.md | انظر report.md |
 | 2026-12-31 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «موزّع المناوبات الأسبوعية» (slug: duty-rotation-planner) كملف JSON واحد في `docs/shift/app.json`. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - فحصت مصادر البداية (HN Algolia، GitHub bounty issues، Reddit r/forhire JSON) ومصادر عامة إضافية (iamfreelancer، Craigslist مدن متعددة). | انظر report.md | انظر report.md |
 | 2026-12-31 | tool | رفض المصنع — - بنيت أداة «مخطط وقت أجندة الاجتماع» (meeting-agenda-timer) كملف JSON واحد في docs/shift/app.json. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - فحصت HN Algolia (آخر "seeking freelancer" قديم: 2026-11-03)، وGitHub bounty issues، وReddit/Upwork عبر البحث (حُجب Reddit القديم/Upwork بـ403 عند ا | انظر report.md | انظر report.md |
 | 2026-12-30 | improvement | مسودة تحسين للمراجعة — - حسّنت `apps/pocket-microfinance-ledger.html`: إصلاح تجاوز استحقاق نهاية الشهر، فحص وتعقيم البيانات المحفوظة والمستوردة، تفادي حقن HTML، | انظر report.md | انظر report.md |
-| 2026-12-30 | scout | لا تغيير — - فحصت HN Algolia وGitHub bounty search وFreelancer وWorkana وPeoplePerHour؛ Reddit /r/forhire أعاد 403 فلم أقرأه. | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 
