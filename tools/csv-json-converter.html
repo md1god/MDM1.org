@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محول CSV إلى JSON والعكس مع معاينة فورية وتنزيل | MDM1</title>
+<meta name="description" content="حوّل بيانات CSV إلى JSON أو JSON إلى CSV داخل متصفحك مع معاينة النتيجة، واكتشاف الفواصل تلقائياً، وتنزيل الملف الناتج دون رفع بياناتك إلى أي خادم.">
+<link rel="canonical" href="https://mdm1.org/tools/csv-json-converter.html">
+<meta property="og:title" content="محول CSV إلى JSON والعكس مع معاينة فورية وتنزيل">
+<meta property="og:description" content="حوّل بيانات CSV إلى JSON أو JSON إلى CSV داخل متصفحك مع معاينة النتيجة، واكتشاف الفواصل تلقائياً، وتنزيل الملف الناتج دون رفع بياناتك إلى أي خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/tools/csv-json-converter.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "CsvJsonBridge", "url": "https://mdm1.org/tools/csv-json-converter.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل تُرفع ملفاتي إلى خادم أثناء التحويل؟", "acceptedAnswer": {"@type": "Answer", "text": "لا. يجري التحويل بالكامل داخل متصفحك باستخدام JavaScript، ولا يُرسل النص أو الملف إلى أي مكان، لذلك يمكنك استخدام الأداة حتى دون اتصال بالشبكة."}}, {"@type": "Question", "name": "كيف أتعامل مع الفواصل المختلفة مثل الفاصلة المنقوطة أو الجدولة؟", "acceptedAnswer": {"@type": "Answer", "text": "اختر الفاصل من القائمة، أو اتركه على الاكتشاف التلقائي ليفحص المحول الصف العلوي ويحدد الفاصل الأنسب تلقائياً."}}, {"@type": "Question", "name": "ماذا يحدث إذا كان الصف العلوي يحتوي على أسماء الأعمدة؟", "acceptedAnswer": {"@type": "Answer", "text": "أبقِ خيار الصف العلوي مفعلاً ليصبح كل عنوان مفتاحاً في كائنات JSON، وإن ألغيت التفعيل تُسمّى المفاتيح column1 و column2 وهكذا."}}, {"@type": "Question", "name": "هل يمكنني تحويل JSON يحتوي على كائنات متداخلة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، تُحوَّل الكائنات والمصفوفات المتداخلة إلى نص JSON داخل الخلية مع تغليفها بعلامات تنصيص عند الحاجة، بحيث يبقى الناتج صالحاً."}}, {"@type": "Question", "name": "لماذا تظهر رسالة خطأ عند تحويل JSON؟", "acceptedAnswer": {"@type": "Answer", "text": "غالباً بسبب فاصلة زائدة أو قوس ناقص أو استخدام علامات تنصيص مفردة. صحّح تركيب JSON ثم أعد المحاولة؛ ستظهر لك رسالة توضح السبب."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/tools/" class="nav-back">كل الأدوات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · أدوات مجانية</div>
+  <h1 class="page-title">CsvJsonBridge</h1>
+  <p class="page-sub">حوّل بيانات CSV إلى JSON أو JSON إلى CSV داخل متصفحك مع معاينة النتيجة، واكتشاف الفواصل تلقائياً، وتنزيل الملف الناتج دون رفع بياناتك إلى أي خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool"><div class="card"><p id="intro">الإجابة السريعة: هذا المحول يحوّل بيانات CSV إلى JSON أو يحوّل JSON إلى CSV مباشرة داخل متصفحك، دون رفع أي شيء إلى خادم. الصق النص في المربع أدناه أو اختر ملف CSV أو JSON من جهازك، ثم حدد نوع التحويل والفاصل المناسب، واضغط زر التحويل لتظهر النتيجة فوراً في مربع المعاينة. يمكنك بعد ذلك نسخ الناتج أو تنزيله كملف جاهز للاستخدام في تطبيقك أو قاعدة بياناتك. يعالج المحول علامات التنصيص المزدوجة والأسطر الجديدة داخل الخلايا، ويكتشف الفاصل تلقائياً عند اختيار الوضع التلقائي، ويتيح استنتاج الأرقام والقيم المنطقية عند بناء JSON. كل العمليات تجري على جهازك، لذا تبقى ملفاتك وبياناتك تحت سيطرتك طوال الوقت.</p>
+<div id="controls">
+<label id="modeLabel" for="mode">نوع التحويل</label>
+<select id="mode">
+<option id="modeAuto" value="auto">اكتشاف تلقائي</option>
+<option id="modeC2J" value="csv2json">CSV إلى JSON</option>
+<option id="modeJ2C" value="json2csv">JSON إلى CSV</option>
+</select>
+<label id="delimLabel" for="delimiter">فاصل الحقول</label>
+<select id="delimiter">
+<option id="dAuto" value="auto">اكتشاف تلقائي</option>
+<option id="dComma" value=",">فاصلة (,)</option>
+<option id="dSemi" value=";">فاصلة منقوطة (;)</option>
+<option id="dTab" value="tab">جدولة (Tab)</option>
+<option id="dPipe" value="|">خط عمودي (|)</option>
+</select>
+<label id="headerLabel" for="hasHeader"><input id="hasHeader" type="checkbox" checked="checked"> الصف العلوي يحتوي على أسماء الأعمدة</label>
+<label id="typesLabel" for="inferTypes"><input id="inferTypes" type="checkbox"> استنتاج الأرقام والقيم المنطقية عند إنشاء JSON</label>
+</div>
+<label id="inputLabel" for="input">النص المدخل (CSV أو JSON)</label>
+<textarea id="input" rows="8" placeholder="الصق بيانات CSV أو JSON هنا..."></textarea>
+<div id="actions">
+<button id="convertBtn" type="button">تحويل</button>
+<button id="fileBtn" type="button">اختيار ملف</button>
+<input id="fileInput" type="file" accept=".csv,.json,.txt,text/csv,application/json">
+<button id="clearBtn" type="button">مسح</button>
+</div>
+<p id="status"></p>
+<div class="out" id="out" style="display:none">
+<label id="outputLabel" for="output">النتيجة</label>
+<textarea id="output" rows="10" readonly="readonly"></textarea>
+<div id="outActions">
+<button id="downloadBtn" type="button">تنزيل الملف الناتج</button>
+<button id="copyBtn" type="button">نسخ النتيجة</button>
+</div>
+<p id="summary"></p>
+</div>
+<small id="privacyNote">يعمل هذا المحول بالكامل داخل المتصفح؛ لا تُرفع بياناتك إلى أي خادم ولا تُرسل عبر الشبكة، وتبقى النتيجة جاهزة للنسخ أو التنزيل.</small></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل تُرفع ملفاتي إلى خادم أثناء التحويل؟</h3><p>لا. يجري التحويل بالكامل داخل متصفحك باستخدام JavaScript، ولا يُرسل النص أو الملف إلى أي مكان، لذلك يمكنك استخدام الأداة حتى دون اتصال بالشبكة.</p><h3>كيف أتعامل مع الفواصل المختلفة مثل الفاصلة المنقوطة أو الجدولة؟</h3><p>اختر الفاصل من القائمة، أو اتركه على الاكتشاف التلقائي ليفحص المحول الصف العلوي ويحدد الفاصل الأنسب تلقائياً.</p><h3>ماذا يحدث إذا كان الصف العلوي يحتوي على أسماء الأعمدة؟</h3><p>أبقِ خيار الصف العلوي مفعلاً ليصبح كل عنوان مفتاحاً في كائنات JSON، وإن ألغيت التفعيل تُسمّى المفاتيح column1 و column2 وهكذا.</p><h3>هل يمكنني تحويل JSON يحتوي على كائنات متداخلة؟</h3><p>نعم، تُحوَّل الكائنات والمصفوفات المتداخلة إلى نص JSON داخل الخلية مع تغليفها بعلامات تنصيص عند الحاجة، بحيث يبقى الناتج صالحاً.</p><h3>لماذا تظهر رسالة خطأ عند تحويل JSON؟</h3><p>غالباً بسبب فاصلة زائدة أو قوس ناقص أو استخدام علامات تنصيص مفردة. صحّح تركيب JSON ثم أعد المحاولة؛ ستظهر لك رسالة توضح السبب.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل الأدوات</a> · <a href="/pages/index.html" class="glow-gold">كل الصفحات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">أدوات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="roman-numeral-converter.html" style="color:var(--gold-bright);font-weight:700">محول الأرقام الرومانية إلى أعداد عادية والعكس</a><span style="opacity:.75"> — أداة مجانية لتحويل الأعداد من 1 إلى 3999 إلى الصيغة الرومانية والعكس بسهولة، مع شرح خطوات التحويل وإعلامك…</span></li><li style="margin:.5rem 0"><a href="color-converter-contrast.html" style="color:var(--gold-bright);font-weight:700">محول الألوان HEX RGB HSL ومدقق تباين WCAG مع معاينة حية</a><span style="opacity:.75"> — حوّل الألوان بين HEX وRGB وHSL مع معاينة حية، وافحص تباين النص والخلفية وفق WCAG بنتيجة نجاح أو فشل لكل…</span></li><li style="margin:.5rem 0"><a href="hijri-gregorian-converter.html" style="color:var(--gold-bright);font-weight:700">محول التاريخ الميلادي وتقويم أم القرى</a><span style="opacity:.75"> — حوّل التواريخ بين التقويم الميلادي وتقويم أم القرى في المتصفح، مع إدخال اليوم والشهر والسنة، عرض النتيجة…</span></li><li style="margin:.5rem 0"><a href="json-check-formatter.html" style="color:var(--gold-bright);font-weight:700">فاحص JSON ومنسّق المستندات النصية</a><span style="opacity:.75"> — أداة مجانية للتحقق الصارم من صيغة JSON وتنسيقها فوراً داخل المتصفح، مع تشخيص أول خطأ وموضعه والحفاظ على…</span></li><li style="margin:.5rem 0"><a href="json-response-validator.html" style="color:var(--gold-bright);font-weight:700">تحقق من استجابة JSON ومخطط JSON Schema بسهولة</a><span style="opacity:.75"> — أداة مجانية بالكامل على جانب العميل تسمح لك بلصق استجابة JSON ومخطط JSON Schema للتحقق من التوافق، مع عرض…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل الأدوات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-01 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function(){
+var byId=function(id){return document.getElementById(id);};
+var modeEl=byId('mode');
+var delimEl=byId('delimiter');
+var headerEl=byId('hasHeader');
+var typesEl=byId('inferTypes');
+var inputEl=byId('input');
+var outEl=byId('out');
+var outputEl=byId('output');
+var statusEl=byId('status');
+var summaryEl=byId('summary');
+var fileInputEl=byId('fileInput');
+var currentExt='json';
+function showStatus(msg,isError){
+statusEl.textContent=msg;
+statusEl.style.color=isError?'#b00020':'#0a5c2a';
+}
+function detectDelimiter(text){
+var firstLine=text.split(/\r?\n/)[0]||'';
+var cands=[',',';','\t','|'];
+var best=',';var bestCount=0;var i,j;
+for(i=0;i<cands.length;i++){
+var c=cands[i];var count=0;var inQ=false;
+for(j=0;j<firstLine.length;j++){
+var ch=firstLine.charAt(j);
+if(ch==='"'){
+if(inQ&&firstLine.charAt(j+1)==='"'){j++;}
+else{inQ=!inQ;}
+} else if(!inQ&&ch===c){count++;}
+}
+if(count>bestCount){bestCount=count;best=c;}
+}
+return best;
+}
+function parseCSV(text,delim){
+var rows=[];var row=[];var field='';var inQ=false;var i=0;var n=text.length;var ch;
+while(i<n){
+ch=text.charAt(i);
+if(inQ){
+if(ch==='"'){
+if(text.charAt(i+1)==='"'){field+='"';i+=2;continue;}
+inQ=false;i++;continue;
+}
+field+=ch;i++;continue;
+}
+if(ch==='"'){inQ=true;i++;continue;}
+if(ch===delim){row.push(field);field='';i++;continue;}
+if(ch==='\r'){
+if(text.charAt(i+1)==='\n'){i++;}
+row.push(field);field='';rows.push(row);row=[];i++;continue;
+}
+if(ch==='\n'){
+row.push(field);field='';rows.push(row);row=[];i++;continue;
+}
+field+=ch;i++;
+}
+if(field!==''||row.length>0){row.push(field);rows.push(row);}
+var clean=[];var k;
+for(k=0;k<rows.length;k++){
+var r=rows[k];
+if(r.length===1&&r[0].trim()===''){continue;}
+clean.push(r);
+}
+return {rows:clean,unclosed:inQ};
+}
+function dedupe(names){
+var used={};var out=[];var i;
+for(i=0;i<names.length;i++){
+var base=(names[i]||('column'+(i+1)));
+var name=base;var k=1;
+while(used[name]){name=base+'_'+k;k++;}
+used[name]=true;
+out.push(name);
+}
+return out;
+}
+function castVal(v){
+if(v===''){return '';}
+var t=v.trim();
+if(/^-?\d+(\.\d+)?$/.test(t)&&isFinite(Number(t))){return Number(t);}
+if(/^(true|false)$/i.test(t)){return t.toLowerCase()==='true';}
+if(/^null$/i.test(t)){return null;}
+return v;
+}
+function csvToJson(text,delim,useHeader,infer){
+var parsed=parseCSV(text,delim);
+var rows=parsed.rows;
+if(rows.length===0){throw new Error('لا يحتوي النص على أي صف يمكن تحويله.');}
+var headers=[];var start=0;var i,j;
+if(useHeader){
+headers=dedupe(rows[0].map(function(h){return String(h).trim();}));
+start=1;
+} else {
+var maxCols=0;
+for(i=0;i<rows.length;i++){if(rows[i].length>maxCols){maxCols=rows[i].length;}}
+for(i=0;i<maxCols;i++){headers.push('column'+(i+1));}
+}
+var data=[];
+for(i=start;i<rows.length;i++){
+var obj={};
+for(j=0;j<headers.length;j++){
+var raw=j<rows[i].length?rows[i][j]:'';
+obj[headers[j]]=infer?castVal(raw):raw;
+}
+if(rows[i].length>headers.length){
+for(j=headers.length;j<rows[i].length;j++){
+obj['column'+(j+1)]=infer?castVal(rows[i][j]):rows[i][j];
+}
+}
+data.push(obj);
+}
+if(data.length===0){throw new Error('لا توجد صفوف بيانات بعد صف العناوين. ألغِ تفعيل خيار العناوين أو أضف صفوفاً.');}
+var warn=parsed.unclosed?' توجد علامة تنصيص غير مغلقة، تحقق من صحة النص.':'';
+return {json:JSON.stringify(data,null,2),rows:data.length,cols:headers.length,warn:warn};
+}
+function cell(v,delim){
+if(v===null||v===undefined){return '';}
+var s;
+if(typeof v==='object'){s=JSON.stringify(v);}else{s=String(v);}
+var need=false;
+if(s.indexOf('"')>=0||s.indexOf('\n')>=0||s.indexOf('\r')>=0||s.indexOf(delim)>=0){need=true;}
+if(need){return '"'+s.replace(/"/g,'""')+'"';}
+return s;
+}
+function jsonToCsv(text,delim,useHeader){
+var data;
+try{data=JSON.parse(text);}catch(e){throw new Error('تعذر قراءة JSON: '+e.message);}
+var arr=null;var i,j;
+if(Array.isArray(data)){arr=data;}
+else if(data&&typeof data==='object'){
+var keys=Object.keys(data);
+for(i=0;i<keys.length;i++){
+var cand=data[keys[i]];
+if(Array.isArray(cand)&&cand.length>0&&typeof cand[0]==='object'&&cand[0]!==null){arr=cand;break;}
+}
+if(arr===null){arr=[data];}
+} else {
+throw new Error('المحتوى ليس كائناً أو مصفوفة JSON صالحة.');
+}
+if(arr.length===0){throw new Error('مصفوفة JSON فارغة، لا يوجد ما يمكن تحويله.');}
+var rows=[];
+var isMatrix=Array.isArray(arr[0]);
+var cols=[];
+if(isMatrix){
+var maxLen=0;
+for(i=0;i<arr.length;i++){
+if(!Array.isArray(arr[i])){arr[i]=[arr[i]];}
+if(arr[i].length>maxLen){maxLen=arr[i].length;}
+}
+for(i=0;i<maxLen;i++){cols.push('column'+(i+1));}
+if(useHeader){rows.push(cols.join(delim));}
+for(i=0;i<arr.length;i++){
+var rowCells=[];
+for(j=0;j<maxLen;j++){
+var v=j<arr[i].length?arr[i][j]:'';
+rowCells.push(cell(v,delim));
+}
+rows.push(rowCells.join(delim));
+}
+} else {
+var seen={};
+for(i=0;i<arr.length;i++){
+var item=arr[i];
+if(item&&typeof item==='object'&&!Array.isArray(item)){
+var ks=Object.keys(item);
+for(j=0;j<ks.length;j++){
+if(!seen[ks[j]]){seen[ks[j]]=true;cols.push(ks[j]);}
+}
+}
+}
+if(cols.length===0){cols.push('value');}
+if(useHeader){rows.push(cols.map(function(c){return cell(c,delim);}).join(delim));}
+for(i=0;i<arr.length;i++){
+var it=arr[i];
+var outCells=[];
+for(j=0;j<cols.length;j++){
+var val=(it&&typeof it==='object'&&!Array.isArray(it))?it[cols[j]]:(j===0?it:'');
+outCells.push(cell(val,delim));
+}
+rows.push(outCells.join(delim));
+}
+}
+return {csv:rows.join('\r\n'),rows:arr.length,cols:(isMatrix?cols.length:cols.length)};
+}
+function delimLabel(d){
+if(d==='\t'){return 'جدولة';}
+if(d===','){return 'فاصلة';}
+if(d===';'){return 'فاصلة منقوطة';}
+if(d==='|'){return 'خط عمودي';}
+return String(d);
+}
+function convert(){
+var text=inputEl.value.replace(/^\uFEFF/,'');
+if(!text.trim()){showStatus('الصق بيانات CSV أو JSON أو اختر ملفاً قبل التحويل.',true);return;}
+var mode=modeEl.value;
+var delimChoice=delimEl.value;
+var delim=',';
+if(delimChoice==='tab'){delim='\t';}
+else if(delimChoice!=='auto'){delim=delimChoice;}
+var first=text.trim().charAt(0);
+if(mode==='auto'){mode=(first==='{'||first==='[')?'json2csv':'csv2json';}
+try{
+if(mode==='csv2json'){
+if(delimChoice==='auto'){delim=detectDelimiter(text);}
+var res=csvToJson(text,delim,headerEl.checked,typesEl.checked);
+outputEl.value=res.json;
+currentExt='json';
+summaryEl.textContent='عدد الصفوف: '+res.rows+' | عدد الأعمدة: '+res.cols+' | الفاصل: '+delimLabel(delim)+(res.warn?(' | تنبيه:'+res.warn):'');
+showStatus('تم تحويل CSV إلى JSON بنجاح.',false);
+} else {
+if(delimChoice==='auto'){delim=',';}
+var res2=jsonToCsv(text,delim,headerEl.checked);
+outputEl.value=res2.csv;
+currentExt='csv';
+summaryEl.textContent='عدد الصفوف: '+res2.rows+' | عدد الأعمدة: '+res2.cols+' | الفاصل: '+delimLabel(delim);
+showStatus('تم تحويل JSON إلى CSV بنجاح.',false);
+}
+outEl.style.display='block';
+}catch(err){
+outEl.style.display='none';
+outputEl.value='';
+showStatus((err&&err.message)?err.message:'تعذر إكمال التحويل. تحقق من صحة البيانات المدخلة.',true);
+}
+}
+byId('convertBtn').addEventListener('click',convert);
+byId('clearBtn').addEventListener('click',function(){
+inputEl.value='';outputEl.value='';outEl.style.display='none';summaryEl.textContent='';statusEl.textContent='';statusEl.style.color='';fileInputEl.value='';
+});
+byId('fileBtn').addEventListener('click',function(){fileInputEl.click();});
+fileInputEl.addEventListener('change',function(){
+var f=fileInputEl.files&&fileInputEl.files[0];
+if(!f){return;}
+var reader=new FileReader();
+reader.onload=function(){
+inputEl.value=String(reader.result||'');
+showStatus('تم تحميل الملف: '+f.name+' — اضغط زر التحويل.',false);
+};
+reader.onerror=function(){showStatus('تعذر قراءة الملف المحدد.',true);};
+reader.readAsText(f,'utf-8');
+});
+byId('downloadBtn').addEventListener('click',function(){
+var text=outputEl.value;
+if(!text){showStatus('لا يوجد ناتج للتنزيل بعد.',true);return;}
+var mime=currentExt==='json'?'application/json;charset=utf-8':'text/csv;charset=utf-8';
+var blob=new Blob([text],{type:mime});
+var url=URL.createObjectURL(blob);
+var a=document.createElement('a');
+a.setAttribute('href',url);
+a.download='converted.'+currentExt;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(function(){URL.revokeObjectURL(url);},1500);
+showStatus('تم بدء تنزيل الملف الناتج.',false);
+});
+function fallbackCopy(){
+outputEl.focus();
+outputEl.select();
+var ok=false;
+try{ok=document.execCommand('copy');}catch(e){ok=false;}
+showStatus(ok?'تم نسخ الناتج إلى الحافظة.':'تعذر النسخ تلقائياً؛ حدد النص وانسخه يدوياً.',!ok);
+}
+byId('copyBtn').addEventListener('click',function(){
+var text=outputEl.value;
+if(!text){showStatus('لا يوجد ناتج لنسخه.',true);return;}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){showStatus('تم نسخ الناتج إلى الحافظة.',false);},fallbackCopy);
+} else {
+fallbackCopy();
+}
+});
+})();
+</script>
+</body>
+</html>

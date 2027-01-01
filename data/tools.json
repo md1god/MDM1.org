@@ -909,6 +909,15 @@
    "date": "2026-12-31",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "csv-json-converter",
+   "title": "محول CSV إلى JSON والعكس مع معاينة فورية وتنزيل",
+   "h1": "CsvJsonBridge",
+   "description": "حوّل بيانات CSV إلى JSON أو JSON إلى CSV داخل متصفحك مع معاينة النتيجة، واكتشاف الفواصل تلقائياً، وتنزيل الملف الناتج دون رفع بياناتك إلى أي خادم.",
+   "date": "2027-01-01",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [

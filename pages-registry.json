@@ -14825,5 +14825,11 @@
     "title": "WordTally",
     "date": "2026-12-31T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/csv-json-converter",
+    "title": "CsvJsonBridge",
+    "date": "2027-01-01T07:00:00.000Z",
+    "kind": "tool"
   }
 ]
