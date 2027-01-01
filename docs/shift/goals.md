@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2027-01-01 | scout | لا تغيير — - 2027-01-01: فُحصت مصادر عامة (HN Algolia، GitHub bounty issues API، Reddit r/forhire، 99Freelas، Workana، RemoteOK). HN: أحدث "seeking freelancer"  | انظر report.md | انظر report.md |
 | 2027-01-01 | scout | لا تغيير — - 2027-01-01: تم فحص مصادر الطلبات (HN/Reddit/GitHub/99Freelas/Workana/Freelancer/Craigslist/iamfreelancer). | انظر report.md | انظر report.md |
 | 2027-01-01 | game | رفض المصنع — - بنيت لعبة «مطاردة أزواج الجواهر» (jewel-pairs-chase) في ملف `docs/shift/app.json` ككائن JSON واحد. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - بنيت أداة «موزّع المناوبات الأسبوعية» (slug: duty-rotation-planner) كملف JSON واحد في `docs/shift/app.json`. | انظر report.md | انظر report.md |
 | 2026-12-31 | tool | مسودة تطبيق للمراجعة — - بنيت أداة «موزّع المناوبات الأسبوعية» (slug: duty-rotation-planner) كملف JSON واحد في `docs/shift/app.json`. | انظر report.md | انظر report.md |
 | 2026-12-31 | scout | لا تغيير — - فحصت مصادر البداية (HN Algolia، GitHub bounty issues، Reddit r/forhire JSON) ومصادر عامة إضافية (iamfreelancer، Craigslist مدن متعددة). | انظر report.md | انظر report.md |
 | 2026-12-31 | tool | رفض المصنع — - بنيت أداة «مخطط وقت أجندة الاجتماع» (meeting-agenda-timer) كملف JSON واحد في docs/shift/app.json. | انظر report.md | انظر report.md |
-| 2026-12-31 | scout | لا تغيير — - فحصت HN Algolia (آخر "seeking freelancer" قديم: 2026-11-03)، وGitHub bounty issues، وReddit/Upwork عبر البحث (حُجب Reddit القديم/Upwork بـ403 عند ا | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 

@@ -1,7 +1,4 @@
-- 2027-01-01: تم فحص مصادر الطلبات (HN/Reddit/GitHub/99Freelas/Workana/Freelancer/Craigslist/iamfreelancer).
-- تمت إضافة 3 طلبات جديدة مؤهلة (<=14 يوم، مفتوحة، مدفوعة/بميزانية ظاهرة) من 99Freelas إلى `docs/shift/opportunities.md`.
-- الطلبات المضافة: 808126، 808101، 808055 (تتطلب حساب 99Freelas لإرسال العرض؛ لا تحقق هوية/اختبار ظاهر).
-- تعذر قراءة Reddit (403): `reddit.com/r/forhire/new.json`، `old.reddit.com/r/forhire/new/`، `reddit.com/r/Jobs4Bitcoins/new.json`.
-- تعذر/مقيّد الوصول: Upwork أعاد 403؛ صفحات Freelancer.com فُتحت لكن المحتوى غير قابل للقراءة (base64/غير واضح).
-- منصات تتطلب حساب/تدفق منصة: 99Freelas (حساب لإرسال العرض)، Workana (حساب)، Freelancer/Upwork.
-- HN "seeking freelancer" القديم كان أقدم من 14 يومًا/غير مباشر مناسب؛ لم يتم إرسال أي شيء لأي جهة.
+- 2027-01-01: فُحصت مصادر عامة (HN Algolia، GitHub bounty issues API، Reddit r/forhire، 99Freelas، Workana، RemoteOK). HN: أحدث "seeking freelancer" قديم (>14 يوم)؛ GitHub: نتائج bounty معظمها آلية/غير مناسبة لعمل ويب صغير. RemoteOK API: لا عقود ويب صغيرة حديثة مناسبة.
+- أُضيفت 3 طلبات جديدة (<=14 يوم، مفتوحة، مناسبة لمطور ويب منفرد) بأعلى `docs/shift/opportunities.md`: 99Freelas 808141 (2027-01-01)، 808105 (2026-12-31)، 808125 (2026-12-31). تم فتح روابطها والتحقق من تاريخها/نطاقها.
+- طريقة التقديم: 99Freelas زر `Enviar proposta` داخل صفحة المشروع؛ يلزم حساب 99Freelas مجاني. لا يظهر تحقق هوية/اختبار/موافقة منصة في الصفحات المقروءة.
+- Reddit محجوب (403): `r/forhire/new.json` و`old.reddit.com/r/forhire/new/`؛ Truelancer أعاد 429. لم تُرسل أي رسائل.

@@ -1,11 +1,32 @@
-## 1. 2026-12-31 — Ajustar site para aprovação no Google AdSense
+## 1. 2027-01-01 — Desenvolvimento de sites para empresas de todos os tamanhos
+- الرابط: https://www.99freelas.com.br/project/desenvolvimento-de-sites-para-empresas-de-todos-os-tamanhos-808141
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "hoje às 01:58")؛ `Propostas: 57`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas (أو `Faça uma pergunta`).
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso criar sites profissionais e responsivos para diferentes tipos de empresa, com layout moderno, páginas essenciais, contato/WhatsApp e SEO básico. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Se compartilhar o segmento, referências e número de páginas por site, envio proposta com prazo e valor fechado.»
+
+## 2. 2026-12-31 — MVP de serviço online: landing page, pagamento, agenda e WhatsApp
+- الرابط: https://www.99freelas.com.br/project/mvp-de-servico-online-landing-page-pagamento-agenda-e-whatsapp-808105
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 14:55")؛ `Propostas: 90`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso montar esse MVP no-code com landing page, checkout Asaas, formulário pós-pagamento, agenda multi-profissional (Cal.com/Google Meet) e automações de WhatsApp/e-mail/planilha, testado ponta a ponta. Trabalho com contas no seu nome e passo a passo de operação. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Posso enviar proposta fechada por marcos, prazo e custo mensal das ferramentas.»
+
+## 3. 2026-12-31 — Automação de atendimento 24h com n8n, IA, WhatsApp e Google Agenda
+- الرابط: https://www.99freelas.com.br/project/automacao-de-atendimento-24h-com-n8n-ia-whatsapp-e-google-agenda-808125
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 17:42")؛ `Propostas: 82`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso implementar a automação com n8n, WhatsApp Business API, Google Agenda e agente de IA com base de conhecimento, regras de atendimento, confirmação/lembretes e encaminhamento para humano quando necessário. Entrego fluxo testado, painel básico e documentação. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Na proposta detalho arquitetura, prazo, custo mensal estimado e etapas de implantação.»
+
+## 4. 2026-12-31 — Ajustar site para aprovação no Google AdSense
 - الرابط: https://www.99freelas.com.br/project/ajustar-site-para-aprovacao-no-google-adsense-808126
 - الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 18:01")؛ `Propostas: 58`.
 - طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas؛ الطلب يوضح النطاق (تعديلات موقع Lovable، نشر بدومين، فهرسة Google، والعمل حتى القبول في AdSense).
 - الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
 - مسودة العرض (Português): «Olá! Posso revisar seu site feito no Lovable e aplicar os ajustes necessários para aprovação no Google AdSense: páginas obrigatórias, estrutura/SEO básico, navegação clara, publicação no domínio personalizado e indexação no Google. Trabalho por etapas, com checklist e testes até deixar o site pronto para nova análise. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Posso começar assim que você compartilhar a URL do projeto e o acesso necessário.»
 
-## 2. 2026-12-31 — Criação de site para nova empresa
+## 5. 2026-12-31 — Criação de site para nova empresa
 - الرابط: https://www.99freelas.com.br/project/criacao-de-site-para-nova-empresa-808101
 - الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2026-12-31 (99Freelas، "ontem às 13:38")؛ `Propostas: 160`.
 - طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع تفاصيل التنفيذ والموعد.
