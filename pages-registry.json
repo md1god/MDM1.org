@@ -14831,5 +14831,11 @@
     "title": "CsvJsonBridge",
     "date": "2027-01-01T07:00:00.000Z",
     "kind": "tool"
+  },
+  {
+    "slug": "../tools/cron-schedule-explainer",
+    "title": "CronClarify",
+    "date": "2027-01-01T07:00:00.000Z",
+    "kind": "tool"
   }
 ]

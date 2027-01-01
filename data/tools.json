@@ -918,6 +918,15 @@
    "date": "2027-01-01",
    "source": null,
    "source_url": null
+  },
+  {
+   "slug": "cron-schedule-explainer",
+   "title": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة",
+   "h1": "CronClarify",
+   "description": "أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.",
+   "date": "2027-01-01",
+   "source": null,
+   "source_url": null
   }
  ],
  "seen": [
