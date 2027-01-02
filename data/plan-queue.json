@@ -3031,6 +3031,190 @@
    "detail": "no model answer",
    "date": "2027-01-01",
    "title": "CivicLedger — خطة مشروع كاملة"
+  },
+  "250": {
+   "status": "built",
+   "detail": "",
+   "date": "2027-01-02",
+   "title": "StaffDock — خطة مشروع كاملة",
+   "slug": "team-pay-estimator",
+   "published": "a628571a7b32daf6cfc122dfb8e87b0690bb5e71"
+  },
+  "252": {
+   "status": "skipped",
+   "detail": "الجوهر يتطلب خادمًا وحسابات المستخدمين ومصادقة ومدفوعات وواجهة صلاحيات وويب هوكس، ولا يمكن تشغيله كصفحة عميل مستقلة دون خدمة خلفية.",
+   "date": "2027-01-02",
+   "title": "AuthSeal — خطة مشروع كاملة"
+  },
+  "255": {
+   "status": "skipped",
+   "detail": "Core product (blockchain smart-contract language/toolchain and cross-chain deployment) requires servers/compilation infrastructure and blockchain interaction; it cannot be delivered as a single client",
+   "date": "2027-01-02",
+   "title": "ChainPact — خطة مشروع كاملة"
+  },
+  "259": {
+   "status": "skipped",
+   "detail": "الفكرة الأساسية تعتمد على أتمتة إنتاج فيديوهات يوتيوب طويلة (بحث، كتابة سكربت، تعليق صوتي، مشاهد، مزامنة، تصدير ورفع ليوتيوب) وهي عمليات تتطلب خدمات سحابية وخوادم وتكاملات خارجية لا يمكن تنفيذها كصفحة",
+   "date": "2027-01-02",
+   "title": "LongCast Studio — خطة مشروع كاملة"
+  },
+  "262": {
+   "status": "skipped",
+   "detail": "جوهر المشروع بنية تحتية خادمية لتشغيل وكلاء المتصفح عبر API مع مجمع متصفحات ومفاتيح وحصص واستضافة معزولة، ولا يعمل كصفحة عميل مستقلة.",
+   "date": "2027-01-02",
+   "title": "Rasid — خطة مشروع كاملة"
+  },
+  "272": {
+   "status": "skipped",
+   "detail": "The core is a production e-commerce platform requiring a server and Headless API, merchant/customer accounts, persistent orders, and payment gateway integration, so it cannot run as a client-only page",
+   "date": "2027-01-02",
+   "title": "StorefrontOne — خطة مشروع كاملة"
+  },
+  "275": {
+   "status": "skipped",
+   "detail": "Core requires server-side event ingestion, storage, accounts, and alerting; it cannot run as a client-only page.",
+   "date": "2027-01-02",
+   "title": "Raqib — خطة مشروع كاملة"
+  },
+  "292": {
+   "status": "skipped",
+   "detail": "يتطلب وكيلًا محليًا وخادمًا وسيطًا لتلقي الأحداث والفروقات، إضافة إلى حسابات واشتراكات وإشعارات، فلا يعمل كصفحة مستقلة في المتصفح.",
+   "date": "2027-01-02",
+   "title": "Raaed Console — خطة مشروع كاملة"
+  },
+  "294": {
+   "status": "skipped",
+   "detail": "الخطة تعتمد على حسابات مستخدمين وخادم وروابط مشاركة وتخزين وردود، فلا يمكن تنفيذ جوهرها كصفحة عميل فقط.",
+   "date": "2027-01-02",
+   "title": "FeelTap — خطة مشروع كاملة"
+  },
+  "306": {
+   "status": "skipped",
+   "detail": "The plan's core is an AI image-generation service that turns sketches and floor plans into photorealistic renders, which requires hosted AI models, heavy server-side compute, user accounts, cloud proj",
+   "date": "2027-01-02",
+   "title": "SketchScene — خطة مشروع كاملة"
+  },
+  "309": {
+   "status": "skipped",
+   "detail": "الخطة نظام سحابي لإدارة العيادات يتطلب خادمًا وحسابات وبيانات مرضى حساسة وتذكيرات ودفعًا ومزامنة، ولا يمكن تشغيل جوهرها كتطبيق يعمل بالكامل في المتصفح.",
+   "date": "2027-01-02",
+   "title": "PracticeHub — خطة مشروع كاملة"
+  },
+  "314": {
+   "status": "skipped",
+   "detail": "الخطة تتطلب خادمًا واستضافة ذاتية وحسابات ومزامنة وتشفيرًا على الخادم، ولا يمكن تنفيذ جوهرها كتطبيق يعمل بالكامل على جهاز العميل.",
+   "date": "2027-01-02",
+   "title": "FileHaven — خطة مشروع كاملة"
+  },
+  "323": {
+   "status": "rejected",
+   "detail": "no model answer",
+   "date": "2027-01-02",
+   "title": "OrderDesk — خطة مشروع كاملة"
+  },
+  "330": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم، حسابات مستخدمين، دفع، بيانات شخصية وشهادات، ولا يمكن تشغيل 핵ه كصفحة جانب عميل واحدة.",
+   "date": "2027-01-02",
+   "title": "StructFlow — خطة مشروع كاملة"
+  },
+  "332": {
+   "status": "skipped",
+   "detail": "core requires server-side LLM API calls, user accounts, payments, and stored personal prompt data, which cannot run as a client-side page",
+   "date": "2027-01-02",
+   "title": "PromptBastion — خطة مشروع كاملة"
+  },
+  "336": {
+   "status": "built",
+   "detail": "",
+   "date": "2027-01-02",
+   "title": "MeshStart — خطة مشروع كاملة",
+   "slug": "free-3d-cad-exporter",
+   "published": "c410cce1805711af82d6d5bd28b02b14ae058817"
+  },
+  "337": {
+   "status": "skipped",
+   "detail": "الميزات الأساسية تتطلب خادماً للكشف عن الطابعات في الشبكة وإدارة مهام الطباعة عبر بروتوكول IPP، ولا يمكن تشغيلها من صفحة جانب عميل فقط بدون شبكة أو خادم.",
+   "date": "2027-01-02",
+   "title": "PrintSafe — خطة مشروع كاملة"
+  },
+  "341": {
+   "status": "skipped",
+   "detail": "لا يمكن التشغيل كصفحة جهة عميل فقط: يحتاج المشروع إلى خادم، حسابات، مدفوعات، تخزين مستندات وبيانات شخصية، واتصالات الشبكة.",
+   "date": "2027-01-02",
+   "title": "PaySign — خطة مشروع كاملة"
+  },
+  "343": {
+   "status": "skipped",
+   "detail": "يحتاج المشروع إلى خادم، حسابات مستخدمين، مدفوعات، واستدعاءات شبكة لمنصات التواصل الاجتماعي ونماذج الذكاء الاصطناعي، فلا يمكن إنجازه كصفحة عميل واحدة بدون شبكة.",
+   "date": "2027-01-02",
+   "title": "AccountBloom — خطة مشروع كاملة"
+  },
+  "344": {
+   "status": "skipped",
+   "detail": "الأساس يحتاج إلى حسابات مستخدمين وتوثيق بريد إلكتروني وربط بمنصات بيع خارجية عبر واجهات برمجية وخادم لإدارة والمزامنة والدفع وتخزين بيانات شخصية، وكل ذلك لا يمكن تنفيذه كصفحة جهة عميل فقط.",
+   "date": "2027-01-02",
+   "title": "SellEverywhere — خطة مشروع كاملة"
+  },
+  "348": {
+   "status": "skipped",
+   "detail": "الخطة تحتاج خادم خلفي وحسابات مستخدمين ونموذج ربحي وتجمع بيانات زوار مواقع آخرين، فلا يمكن تنفيذها كصفحة جهة عميل فقط.",
+   "date": "2027-01-02",
+   "title": "Qubix — خطة مشروع كاملة"
+  },
+  "366": {
+   "status": "skipped",
+   "detail": "the plan requires user accounts with private workspaces and team invites, paid pricing tiers, server-side model training, and personal data about others, none of which can run client-side",
+   "date": "2027-01-02",
+   "title": "FarmSight — خطة مشروع كاملة"
+  },
+  "406": {
+   "status": "skipped",
+   "detail": "The core plan requires server-side accounts/teams/billing, payments (Stripe/Paymob), REST API/webhooks, geocoding network calls, external map libraries, and personal data about drivers and customers —",
+   "date": "2027-01-02",
+   "title": "ClientReach — خطة مشروع كاملة"
+  },
+  "412": {
+   "status": "skipped",
+   "detail": "The plan's core needs a server, user accounts, payments, real drone hardware, and aviation legal compliance (FAA/EASA), so it cannot run as a client-side page.",
+   "date": "2027-01-02",
+   "title": "OrbitPilot — خطة مشروع كاملة"
+  },
+  "414": {
+   "status": "skipped",
+   "detail": "يقوم جوهر المشروع على خادم وصيغة SDK ومستقبل HTTP وقاعدة بيانات زمنية وخدمة مُدارة مدفوعة مع أسعار واشتراكات محددة، ولا يمكن تشغيله كصفحة جانب عميل فقط، كما لا يمكن 약속 الأسعار أو العوائد.",
+   "date": "2027-01-02",
+   "title": "AgentPenny — خطة مشروع كاملة"
+  },
+  "419": {
+   "status": "skipped",
+   "detail": "النواة تحتاج خادمًا، حسابات مستخدمين، دفع عبر ستريب، إنشاء بلاغات DMCA قانونية، وبيانات شخصية عن بائعين آخرين، لذا لا يمكن تشغيلها كصفحة عميل واحدة فقط.",
+   "date": "2027-01-02",
+   "title": "Markhunt — خطة مشروع كاملة"
+  },
+  "421": {
+   "status": "skipped",
+   "detail": "requires server-side AI transcription, role-based accounts, subscriptions/payments, and handles protected health information and Medicaid compliance (medical/legal domain), so it cannot run as a clien",
+   "date": "2027-01-02",
+   "title": "Sahih Care — خطة مشروع كاملة"
+  },
+  "437": {
+   "status": "skipped",
+   "detail": "الخطة تحتاج خادمًا لتخزين المشاهد المفضّلة في السحابة، وروابط مشاركة قابلة لإعادة الإنتاج، وحسابات المستخدمين، ونموذج ربحي مدفوع، وكلها لا يمكن تنفيذها كصفحة عميل فقط.",
+   "date": "2027-01-02",
+   "title": "OrbitTab — خطة مشروع كاملة"
+  },
+  "440": {
+   "status": "skipped",
+   "detail": "النواة يحتاج خوادم وحسابات مستخدمين وتسجيل دخول ودفع اشتراكات وتخزين سحابي للمشاريع، ولا يمكن إنجازه كصفحة ثابتة جانب العميل دون شبكة أو تخزين بيانات شخصية.",
+   "date": "2027-01-02",
+   "title": "HelioWorks — خطة مشروع كاملة"
+  },
+  "441": {
+   "status": "skipped",
+   "detail": "ال핵심 يحتاج خادم وحسابات مستخدمين ودفعات واشتراكات واتصال بشبكات بيانات فضاء خارجية وتخزين بيانات شخصية، وكلها غير مسموح بها في صفحة عميل واحدة دون شبكة أو 외부 مكتبات أو تخزين.",
+   "date": "2027-01-02",
+   "title": "StarAsk — خطة مشروع كاملة"
   }
  },
  "failed": {
