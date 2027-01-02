@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://mdm1.org/tools/</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://mdm1.org/tools/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://mdm1.org/tools/bmi-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/end-of-service-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
   <url><loc>https://mdm1.org/tools/loan-installment-calculator.html</loc><lastmod>2026-10-11</lastmod></url>
@@ -105,4 +105,5 @@
   <url><loc>https://mdm1.org/tools/csv-json-converter.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://mdm1.org/tools/cron-schedule-explainer.html</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://mdm1.org/tools/freelance-rate-calculator.html</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://mdm1.org/tools/bingo-card-generator.html</loc><lastmod>2027-01-02</lastmod></url>
 </urlset>
