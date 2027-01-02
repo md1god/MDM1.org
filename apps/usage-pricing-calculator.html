@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>حاسبة تسعير منتجات الذكاء الاصطناعي والبرمجيات | MDM1</title>
+<meta name="description" content="احسب تكلفة منتجات الذكاء الاصطناعي والبرمجيات حسب الاستهلاك مع خطط وبدلات ورسوم تجاوز وحد أدنى وأرصدة، واطبع عرض سعر مفصل فوراً.">
+<link rel="canonical" href="https://mdm1.org/apps/usage-pricing-calculator.html">
+<meta property="og:title" content="حاسبة تسعير منتجات الذكاء الاصطناعي والبرمجيات">
+<meta property="og:description" content="احسب تكلفة منتجات الذكاء الاصطناعي والبرمجيات حسب الاستهلاك مع خطط وبدلات ورسوم تجاوز وحد أدنى وأرصدة، واطبع عرض سعر مفصل فوراً.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/usage-pricing-calculator.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { direction: rtl; }
+.app-intro { margin: 0 0 16px; line-height: 1.9; font-size: 1rem; }
+.app-row { gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.app-field { display: flex; flex-direction: column; gap: 6px; flex: 1 1 180px; min-width: 160px; }
+.app-field input, .app-field select, .app-field textarea { width: 100%; box-sizing: border-box; }
+.app-table-wrap { overflow-x: auto; }
+.app-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.app-table th, .app-table td { padding: 10px 8px; border-bottom: 1px solid var(--gold-dim); text-align: right; vertical-align: middle; }
+.app-table th { color: var(--gold-bright); font-weight: 600; }
+.app-table input { width: 100%; min-width: 90px; box-sizing: border-box; }
+.app-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.app-muted { color: var(--light); opacity: 0.85; margin: 6px 0; line-height: 1.7; }
+.app-error { color: #ffb4a8; min-height: 1.2em; }
+.app-empty { display: none; padding: 8px 0; }
+.app-total-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.app-breakdown { display: flex; flex-direction: column; gap: 8px; }
+.app-break-line { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px dashed rgba(212,175,55,0.2); }
+.app-break-line:last-child { border-bottom: none; }
+.app-break-line strong { color: var(--gold-bright); }
+.app-quote-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.app-quote-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px 16px; margin-bottom: 12px; }
+.app-quote-meta p { margin: 0; }
+.app-notes-out { margin-top: 12px; white-space: pre-wrap; line-height: 1.7; }
+.app-quote-total-row td { font-weight: 700; color: var(--gold-bright); border-top: 1px solid var(--gold); }
+.app-file-label { display: inline-flex; align-items: center; padding: 10px 14px; border: 1px solid var(--gold-dim); border-radius: 6px; cursor: pointer; color: var(--light); }
+.app-danger { background: transparent; border: 1px solid #a85a5a; color: #ffb4a8; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.app-danger:hover { border-color: #ffb4a8; }
+@media print {
+  body * { visibility: hidden; }
+  .app .print-area, .app .print-area * { visibility: visible; }
+  .app .print-area { position: absolute; left: 0; right: 0; top: 0; background: #fff; color: #111; }
+  .app .no-print { display: none !important; }
+  .app .print-area .app-table th, .app .print-area .app-table td { border-color: #999; color: #111; }
+}
+@media (max-width: 700px) {
+  .app-table { min-width: 480px; }
+  .app-total-line { flex-direction: column; align-items: flex-start; }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "UsageQuote", "url": "https://mdm1.org/apps/usage-pricing-calculator.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يتم حساب تكلفة التجاوز لكل مقياس؟", "acceptedAnswer": {"@type": "Answer", "text": "يتم ضرب الكمية التي تتجاوز الحد المشمول في سعر الوحدة المحدد لذلك المقياس، ثم تُجمع تكاليف جميع المقاييس مع الرسم الأساسي للخطة."}}, {"@type": "Question", "name": "ماذا يحدث عند تفعيل الحد الأدنى للفاتورة أو الأرصدة المسبقة؟", "acceptedAnswer": {"@type": "Answer", "text": "تُخصم الأرصدة المسبقة من الإجمالي بعد جمع الرسوم، وإذا كان الناتج أقل من الحد الأدنى المحدد يتم رفع الإجمالي إلى هذا الحد."}}, {"@type": "Question", "name": "هل يمكن حفظ الإعدادات وإعادة استخدامها لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك تصدير الإعدادات والسيناريو الحالي إلى ملف JSON ثم استيراده لاحقاً لاستكمال العمل من نفس النقطة."}}, {"@type": "Question", "name": "هل يمكن إضافة مقاييس استخدام مخصصة؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، يمكنك إضافة أي عدد من المقاييس بأسماء ووحدات وأسعار مختلفة، كما يمكنك تعديلها أو حذفها في أي وقت."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">UsageQuote</h1>
+  <p class="page-sub">احسب تكلفة منتجات الذكاء الاصطناعي والبرمجيات حسب الاستهلاك مع خطط وبدلات ورسوم تجاوز وحد أدنى وأرصدة، واطبع عرض سعر مفصل فوراً.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p class="app-intro">إجابة سريعة: يمكنك تقدير تكلفة منتجك البرمجي أو خدمة الذكاء الاصطناعي في ثوانٍ عبر تعريف مقاييس الاستهلاك مثل الرموز أو طلبات الواجهة البرمجية أو وحدات الحوسبة، ثم إدخال الكميات لرؤية التفصيل الفوري. تتيح لك هذه الأداة بناء خطة تسعير مرنة تشمل رسماً أساسياً للاشتراك وبدلات مشمولة ضمن الخطة ورسوم تجاوز لكل وحدة إضافية وحداً أدنى للفاتورة وأرصدة مسبقة الدفع. يمكنك أيضاً محاكاة سيناريوهات استخدام مختلفة ومقارنة أثرها على التكلفة النهائية، ثم توليد معاينة عرض سعر أو فاتورة واضحة جاهزة للطباعة أو التصدير بصيغة ملف بيانات لإعادة استخدامها لاحقاً عند الحاجة.</p>
+
+  <div class="card no-print">
+    <h2>إعدادات الخطة</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="planName">اسم الخطة</label>
+        <input id="planName" type="text" value="خطة النمو" />
+      </div>
+      <div class="app-field">
+        <label for="baseFee">الرسم الأساسي الدوري</label>
+        <input id="baseFee" type="number" min="0" step="0.01" value="49" />
+      </div>
+      <div class="app-field">
+        <label for="currency">رمز العملة</label>
+        <input id="currency" type="text" value="USD" maxlength="6" />
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="minCharge">الحد الأدنى للفاتورة</label>
+        <input id="minCharge" type="number" min="0" step="0.01" value="0" />
+      </div>
+      <div class="app-field">
+        <label for="prepaidCredits">أرصدة مسبقة الدفع (تُخصم)</label>
+        <input id="prepaidCredits" type="number" min="0" step="0.01" value="0" />
+      </div>
+      <div class="app-field">
+        <label for="billingCycle">دورة الفوترة</label>
+        <select id="billingCycle">
+          <option value="شهري">شهري</option>
+          <option value="سنوي">سنوي</option>
+          <option value="حسب الاستخدام">حسب الاستخدام</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h2>مقاييس الاستخدام</h2>
+    <p class="app-muted">عرّف المقاييس التي تُحتسب عليها التكلفة، مع الكمية المشمولة داخل الخطة وسعر الوحدة عند التجاوز.</p>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>اسم المقياس</th>
+            <th>اسم الوحدة</th>
+            <th>الكمية المشمولة</th>
+            <th>سعر التجاوز للوحدة</th>
+            <th>إجراء</th>
+          </tr>
+        </thead>
+        <tbody id="metricsBody"></tbody>
+      </table>
+    </div>
+    <div class="divider"></div>
+    <h3>إضافة مقياس جديد</h3>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="metricName">اسم المقياس</label>
+        <input id="metricName" type="text" placeholder="مثال: طلبات واجهة برمجية" />
+      </div>
+      <div class="app-field">
+        <label for="metricUnit">اسم الوحدة</label>
+        <input id="metricUnit" type="text" placeholder="مثال: طلب" />
+      </div>
+      <div class="app-field">
+        <label for="metricIncluded">الكمية المشمولة</label>
+        <input id="metricIncluded" type="number" min="0" step="1" value="0" />
+      </div>
+      <div class="app-field">
+        <label for="metricOverage">سعر التجاوز للوحدة</label>
+        <input id="metricOverage" type="number" min="0" step="0.0001" value="0" />
+      </div>
+    </div>
+    <div class="app-actions">
+      <button id="addMetricBtn" type="button">إضافة المقياس</button>
+      <span id="metricError" class="app-error" aria-live="polite"></span>
+    </div>
+  </div>
+
+  <div class="card no-print">
+    <h2>محاكاة سيناريو الاستهلاك</h2>
+    <p class="app-muted">أدخل الكميات المتوقعة لكل مقياس لمعرفة أثرها على التكلفة فوراً.</p>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>المقياس</th>
+            <th>الكمية المستهلكة</th>
+            <th>الكمية الزائدة</th>
+            <th>تكلفة التجاوز</th>
+          </tr>
+        </thead>
+        <tbody id="scenarioBody"></tbody>
+      </table>
+    </div>
+    <p id="scenarioEmpty" class="app-muted app-empty">لا توجد مقاييس بعد. أضف مقياساً لبدء المحاكاة.</p>
+  </div>
+
+  <div class="card">
+    <h2>تفصيل التكلفة</h2>
+    <div class="out">
+      <div class="app-total-line">
+        <span>الإجمالي المستحق</span>
+        <span id="totalDisplay" class="big">0.00 USD</span>
+      </div>
+      <div class="divider"></div>
+      <div id="breakdownBody" class="app-breakdown"></div>
+    </div>
+  </div>
+
+  <div class="card print-area" id="quoteCard">
+    <div class="app-quote-header">
+      <div>
+        <h2 id="quoteTitle">معاينة عرض السعر</h2>
+        <p id="quotePlanLabel" class="app-muted">الخطة: خطة النمو</p>
+      </div>
+      <span class="badge" id="quoteBadge">مسودة</span>
+    </div>
+    <div class="row app-row no-print">
+      <div class="app-field">
+        <label for="customerName">اسم العميل أو الجهة</label>
+        <input id="customerName" type="text" placeholder="مثال: شركة الأفق" />
+      </div>
+      <div class="app-field">
+        <label for="quoteDate">تاريخ العرض</label>
+        <input id="quoteDate" type="date" />
+      </div>
+    </div>
+    <div class="app-field no-print">
+      <label for="quoteNotes">ملاحظات العرض</label>
+      <textarea id="quoteNotes" rows="3" placeholder="شروط الدفع أو ملاحظات إضافية"></textarea>
+    </div>
+    <div class="divider"></div>
+    <div id="quoteMeta" class="app-quote-meta"></div>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>البند</th>
+            <th>التفاصيل</th>
+            <th>المبلغ</th>
+          </tr>
+        </thead>
+        <tbody id="quoteBody"></tbody>
+        <tfoot>
+          <tr class="app-quote-total-row">
+            <td colspan="2">الإجمالي المستحق</td>
+            <td id="quoteTotalCell">0.00 USD</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div id="quoteNotesOut" class="app-notes-out"></div>
+  </div>
+
+  <div class="card no-print">
+    <h2>إجراءات</h2>
+    <p class="app-muted">يمكنك طباعة عرض السعر أو تصدير الإعدادات إلى ملف بيانات واستيرادها لاحقاً.</p>
+    <div class="app-actions">
+      <button id="printBtn" type="button">طباعة عرض السعر</button>
+      <button id="exportBtn" type="button" class="sec">تصدير الإعدادات (ملف JSON)</button>
+      <label for="importFile" class="app-file-label">استيراد ملف إعدادات</label>
+      <input id="importFile" type="file" accept=".json,application/json" />
+      <button id="resetBtn" type="button" class="sec">استعادة المثال الافتراضي</button>
+    </div>
+    <p id="ioMessage" class="app-muted" aria-live="polite"></p>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يتم حساب تكلفة التجاوز لكل مقياس؟</h3><p>يتم ضرب الكمية التي تتجاوز الحد المشمول في سعر الوحدة المحدد لذلك المقياس، ثم تُجمع تكاليف جميع المقاييس مع الرسم الأساسي للخطة.</p><h3>ماذا يحدث عند تفعيل الحد الأدنى للفاتورة أو الأرصدة المسبقة؟</h3><p>تُخصم الأرصدة المسبقة من الإجمالي بعد جمع الرسوم، وإذا كان الناتج أقل من الحد الأدنى المحدد يتم رفع الإجمالي إلى هذا الحد.</p><h3>هل يمكن حفظ الإعدادات وإعادة استخدامها لاحقاً؟</h3><p>نعم، يمكنك تصدير الإعدادات والسيناريو الحالي إلى ملف JSON ثم استيراده لاحقاً لاستكمال العمل من نفس النقطة.</p><h3>هل يمكن إضافة مقاييس استخدام مخصصة؟</h3><p>نعم، يمكنك إضافة أي عدد من المقاييس بأسماء ووحدات وأسعار مختلفة، كما يمكنك تعديلها أو حذفها في أي وقت.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="agent-pricing-lab.html" style="color:var(--gold-bright);font-weight:700">مصمم تسعير وكلاء الذكاء الاصطناعي: خطط وشرائح وعروض ومقارنة</a><span style="opacity:.75"> — تطبيق في المتصفح لتصميم ومقارنة تسعير وكلاء الذكاء الاصطناعي حسب الاستخدام أو الأرصدة أو النتائج، مع حاسبة…</span></li><li style="margin:.5rem 0"><a href="agent-scenario-simulator.html" style="color:var(--gold-bright);font-weight:700">محاكاة وكلاء الذكاء الاصطناعي واختبار الأدوات والسياسات</a><span style="opacity:.75"> — شغّل مئات المستخدمين الاصطناعيين والخصوميين على سيناريوهات محددة، تابع استدعاءات الأدوات ومسارات المحادثة…</span></li><li style="margin:.5rem 0"><a href="ai-act-risk-classifier.html" style="color:var(--gold-bright);font-weight:700">معالج تصنيف مخاطر قانون الذكاء الاصطناعي الأوروبي</a><span style="opacity:.75"> — معالج مجاني لتصنيف أنظمة الذكاء الاصطناعي وفق قانون الاتحاد الأوروبي: أسئلة متفرعة تحدد المخاطر والمراجع…</span></li><li style="margin:.5rem 0"><a href="ai-citation-lens.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل ظهور العلامة التجارية في إجابات الذكاء الاصطناعي</a><span style="opacity:.75"> — حلّل ذكر علامتك التجارية في إجابات المساعدات الذكية، قارن مع المنافسين، واكشف التضارب بين الزيارات العضوية…</span></li><li style="margin:.5rem 0"><a href="ai-citation-radar.html" style="color:var(--gold-bright);font-weight:700">أداة تحليل الذكاء الاصطناعي لاستخراج العلامات التجارية…</a><span style="opacity:.75"> — أداة تعمل داخل المتصفح لتتبع ذكر العلامات التجارية في ردود ChatGPT وPerplexity وClaude وGemini وGoogle AI…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-02 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  var metrics = [
+    { id: 1, name: 'طلبات الواجهة البرمجية', unit: 'طلب', included: 10000, overage: 0.002 },
+    { id: 2, name: 'رموز النموذج', unit: 'ألف رمز', included: 500, overage: 0.01 },
+    { id: 3, name: 'دقائق الحوسبة', unit: 'دقيقة', included: 200, overage: 0.05 }
+  ];
+  var nextId = 4;
+  var quantities = {};
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function fmt(n) {
+    var num = Number(n);
+    if (!isFinite(num)) { num = 0; }
+    return num.toFixed(2);
+  }
+
+  function fmtQty(n) {
+    var num = Number(n);
+    if (!isFinite(num)) { num = 0; }
+    if (Math.abs(num - Math.round(num)) < 0.000001) { return String(Math.round(num)); }
+    return num.toFixed(2);
+  }
+
+  function getCurrency() {
+    var c = byId('currency').value.trim();
+    if (c === '') { return 'USD'; }
+    return c;
+  }
+
+  function readNumber(id) {
+    var v = parseFloat(byId(id).value);
+    if (!isFinite(v) || v < 0) { return 0; }
+    return v;
+  }
+
+  function clearNode(node) {
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function makeCell(text) {
+    var td = document.createElement('td');
+    td.textContent = text;
+    return td;
+  }
+
+  function makeInput(id, type, value, min, step) {
+    var input = document.createElement('input');
+    input.id = id;
+    input.type = type;
+    input.value = value;
+    if (min !== null) { input.min = min; }
+    if (step !== null) { input.step = step; }
+    return input;
+  }
+
+  function setMessage(text, isError) {
+    var el = byId('ioMessage');
+    el.textContent = text;
+    if (isError) {
+      el.style.color = '#ffb4a8';
+    } else {
+      el.style.color = '';
+    }
+  }
+
+  function setMetricError(text) {
+    byId('metricError').textContent = text;
+  }
+
+  function renderMetrics() {
+    var tbody = byId('metricsBody');
+    clearNode(tbody);
+    for (var i = 0; i < metrics.length; i++) {
+      (function (metric) {
+        var tr = document.createElement('tr');
+
+        var nameInput = makeInput('m_name_' + metric.id, 'text', metric.name, null, null);
+        nameInput.addEventListener('input', function () {
+          metric.name = nameInput.value;
+          renderScenario();
+          calc();
+        });
+        var tdName = document.createElement('td');
+        tdName.appendChild(nameInput);
+        tr.appendChild(tdName);
+
+        var unitInput = makeInput('m_unit_' + metric.id, 'text', metric.unit, null, null);
+        unitInput.addEventListener('input', function () {
+          metric.unit = unitInput.value;
+          renderScenario();
+          calc();
+        });
+        var tdUnit = document.createElement('td');
+        tdUnit.appendChild(unitInput);
+        tr.appendChild(tdUnit);
+
+        var incInput = makeInput('m_inc_' + metric.id, 'number', String(metric.included), '0', '1');
+        incInput.addEventListener('input', function () {
+          var v = parseFloat(incInput.value);
+          metric.included = isFinite(v) && v >= 0 ? v : 0;
+          calc();
+        });
+        var tdInc = document.createElement('td');
+        tdInc.appendChild(incInput);
+        tr.appendChild(tdInc);
+
+        var overInput = makeInput('m_over_' + metric.id, 'number', String(metric.overage), '0', '0.0001');
+        overInput.addEventListener('input', function () {
+          var v = parseFloat(overInput.value);
+          metric.overage = isFinite(v) && v >= 0 ? v : 0;
+          calc();
+        });
+        var tdOver = document.createElement('td');
+        tdOver.appendChild(overInput);
+        tr.appendChild(tdOver);
+
+        var delBtn = document.createElement('button');
+        delBtn.id = 'm_del_' + metric.id;
+        delBtn.type = 'button';
+        delBtn.className = 'app-danger';
+        delBtn.textContent = 'حذف';
+        delBtn.addEventListener('click', function () {
+          removeMetric(metric.id);
+        });
+        var tdDel = document.createElement('td');
+        tdDel.appendChild(delBtn);
+        tr.appendChild(tdDel);
+
+        tbody.appendChild(tr);
+      })(metrics[i]);
+    }
+  }
+
+  function renderScenario() {
+    var tbody = byId('scenarioBody');
+    clearNode(tbody);
+    var empty = byId('scenarioEmpty');
+    if (metrics.length === 0) {
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+    for (var i = 0; i < metrics.length; i++) {
+      (function (metric) {
+        if (typeof quantities[metric.id] !== 'number') {
+          quantities[metric.id] = 0;
+        }
+        var tr = document.createElement('tr');
+
+        var nameTd = document.createElement('td');
+        nameTd.id = 's_name_' + metric.id;
+        nameTd.textContent = metric.name || 'مقياس بدون اسم';
+        tr.appendChild(nameTd);
+
+        var qtyInput = makeInput('s_qty_' + metric.id, 'number', String(quantities[metric.id]), '0', '1');
+        qtyInput.addEventListener('input', function () {
+          var v = parseFloat(qtyInput.value);
+          quantities[metric.id] = isFinite(v) && v >= 0 ? v : 0;
+          calc();
+        });
+        var qtyTd = document.createElement('td');
+        qtyTd.appendChild(qtyInput);
+        tr.appendChild(qtyTd);
+
+        var overTd = document.createElement('td');
+        overTd.id = 's_over_' + metric.id;
+        overTd.textContent = '0';
+        tr.appendChild(overTd);
+
+        var costTd = document.createElement('td');
+        costTd.id = 's_cost_' + metric.id;
+        costTd.textContent = '0.00';
+        tr.appendChild(costTd);
+
+        tbody.appendChild(tr);
+      })(metrics[i]);
+    }
+  }
+
+  function calc() {
+    var baseFee = readNumber('baseFee');
+    var minCharge = readNumber('minCharge');
+    var credits = readNumber('prepaidCredits');
+    var currency = getCurrency();
+    var planName = byId('planName').value.trim() || 'خطة بدون اسم';
+    var cycle = byId('billingCycle').value;
+
+    var lines = [];
+    var usageTotal = 0;
+
+    for (var i = 0; i < metrics.length; i++) {
+      var metric = metrics[i];
+      var qty = typeof quantities[metric.id] === 'number' ? quantities[metric.id] : 0;
+      if (!isFinite(qty) || qty < 0) { qty = 0; }
+      var included = isFinite(metric.included) && metric.included >= 0 ? metric.included : 0;
+      var overPrice = isFinite(metric.overage) && metric.overage >= 0 ? metric.overage : 0;
+      var overQty = qty > included ? (qty - included) : 0;
+      var overCost = overQty * overPrice;
+      usageTotal += overCost;
+
+      var overCell = byId('s_over_' + metric.id);
+      var costCell = byId('s_cost_' + metric.id);
+      var nameCell = byId('s_name_' + metric.id);
+      if (overCell) { overCell.textContent = fmtQty(overQty) + ' ' + (metric.unit || 'وحدة'); }
+      if (costCell) { costCell.textContent = fmt(overCost) + ' ' + currency; }
+      if (nameCell) { nameCell.textContent = metric.name || 'مقياس بدون اسم'; }
+
+      lines.push({
+        label: metric.name || 'مقياس بدون اسم',
+        detail: 'استهلاك ' + fmtQty(qty) + ' ' + (metric.unit || 'وحدة') + '، مشمول ' + fmtQty(included) + '، زائد ' + fmtQty(overQty),
+        amount: overCost
+      });
+    }
+
+    var subtotal = baseFee + usageTotal;
+    var afterCredits = subtotal - credits;
+    if (afterCredits < 0) { afterCredits = 0; }
+    var minApplied = false;
+    var total = afterCredits;
+    if (total < minCharge) {
+      total = minCharge;
+      minApplied = true;
+    }
+
+    byId('totalDisplay').textContent = fmt(total) + ' ' + currency;
+
+    var breakdown = byId('breakdownBody');
+    clearNode(breakdown);
+
+    var rows = [];
+    rows.push({ label: 'الرسم الأساسي (' + cycle + ')', value: fmt(baseFee) + ' ' + currency });
+    rows.push({ label: 'مجموع رسوم التجاوز', value: fmt(usageTotal) + ' ' + currency });
+    rows.push({ label: 'الإجمالي قبل الخصومات', value: fmt(subtotal) + ' ' + currency });
+    rows.push({ label: 'الأرصدة المخصومة', value: '- ' + fmt(Math.min(credits, subtotal)) + ' ' + currency });
+    if (minApplied) {
+      rows.push({ label: 'تعديل بسبب الحد الأدنى للفاتورة', value: fmt(total) + ' ' + currency });
+    }
+    rows.push({ label: 'الإجمالي النهائي', value: fmt(total) + ' ' + currency, strong: true });
+
+    for (var j = 0; j < rows.length; j++) {
+      var row = document.createElement('div');
+      row.className = 'app-break-line';
+      var left = document.createElement('span');
+      left.textContent = rows[j].label;
+      var right = document.createElement('span');
+      if (rows[j].strong) {
+        var strong = document.createElement('strong');
+        strong.textContent = rows[j].value;
+        right.appendChild(strong);
+      } else {
+        right.textContent = rows[j].value;
+      }
+      row.appendChild(left);
+      row.appendChild(right);
+      breakdown.appendChild(row);
+    }
+
+    renderQuote(planName, cycle, currency, baseFee, lines, credits, subtotal, minCharge, total, minApplied);
+  }
+
+  function renderQuote(planName, cycle, currency, baseFee, lines, credits, subtotal, minCharge, total, minApplied) {
+    byId('quotePlanLabel').textContent = 'الخطة: ' + planName + ' (' + cycle + ')';
+    byId('quoteBadge').textContent = 'معاينة';
+
+    var meta = byId('quoteMeta');
+    clearNode(meta);
+
+    var customer = byId('customerName').value.trim();
+    var dateVal = byId('quoteDate').value;
+    var metaItems = [];
+    metaItems.push({ k: 'الخطة', v: planName });
+    metaItems.push({ k: 'دورة الفوترة', v: cycle });
+    metaItems.push({ k: 'العميل', v: customer || 'غير محدد' });
+    metaItems.push({ k: 'التاريخ', v: dateVal || 'غير محدد' });
+    metaItems.push({ k: 'الحد الأدنى للفاتورة', v: fmt(minCharge) + ' ' + currency });
+
+    for (var m = 0; m < metaItems.length; m++) {
+      var p = document.createElement('p');
+      var k = document.createElement('strong');
+      k.textContent = metaItems[m].k + ': ';
+      p.appendChild(k);
+      var v = document.createElement('span');
+      v.textContent = metaItems[m].v;
+      p.appendChild(v);
+      meta.appendChild(p);
+    }
+
+    var quoteBody = byId('quoteBody');
+    clearNode(quoteBody);
+
+    function addQuoteRow(label, detail, amount) {
+      var tr = document.createElement('tr');
+      tr.appendChild(makeCell(label));
+      tr.appendChild(makeCell(detail));
+      tr.appendChild(makeCell(amount));
+      quoteBody.appendChild(tr);
+    }
+
+    addQuoteRow('الرسم الأساسي', 'رسوم الخطة (' + cycle + ')', fmt(baseFee) + ' ' + currency);
+
+    for (var i = 0; i < lines.length; i++) {
+      addQuoteRow(lines[i].label, lines[i].detail, fmt(lines[i].amount) + ' ' + currency);
+    }
+
+    addQuoteRow('الإجمالي قبل الخصومات', 'مجموع الرسوم الأساسية ورسوم التجاوز', fmt(subtotal) + ' ' + currency);
+    addQuoteRow('الأرصدة المسبقة المخصومة', 'تُخصم من الإجمالي حتى لا يقل عن الصفر', '- ' + fmt(Math.min(credits, subtotal)) + ' ' + currency);
+    if (minApplied) {
+      addQuoteRow('تعديل الحد الأدنى', 'تم رفع الإجمالي للوصول إلى الحد الأدنى للفاتورة', fmt(total) + ' ' + currency);
+    }
+
+    byId('quoteTotalCell').textContent = fmt(total) + ' ' + currency;
+
+    var notes = byId('quoteNotes').value.trim();
+    var notesOut = byId('quoteNotesOut');
+    clearNode(notesOut);
+    if (notes) {
+      var notesTitle = document.createElement('strong');
+      notesTitle.textContent = 'ملاحظات:';
+      notesOut.appendChild(notesTitle);
+      var notesText = document.createElement('p');
+      notesText.textContent = notes;
+      notesOut.appendChild(notesText);
+    }
+  }
+
+  function addMetric() {
+    var name = byId('metricName').value.trim();
+    var unit = byId('metricUnit').value.trim();
+    var included = parseFloat(byId('metricIncluded').value);
+    var overage = parseFloat(byId('metricOverage').value);
+
+    if (!name) {
+      setMetricError('أدخل اسم المقياس أولاً.');
+      return;
+    }
+    if (!unit) { unit = 'وحدة'; }
+    if (!isFinite(included) || included < 0) { included = 0; }
+    if (!isFinite(overage) || overage < 0) { overage = 0; }
+
+    metrics.push({
+      id: nextId,
+      name: name,
+      unit: unit,
+      included: included,
+      overage: overage
+    });
+    quantities[nextId] = 0;
+    nextId += 1;
+
+    byId('metricName').value = '';
+    byId('metricUnit').value = '';
+    byId('metricIncluded').value = '0';
+    byId('metricOverage').value = '0';
+    setMetricError('');
+    renderMetrics();
+    renderScenario();
+    calc();
+  }
+
+  function removeMetric(id) {
+    var next = [];
+    for (var i = 0; i < metrics.length; i++) {
+      if (metrics[i].id !== id) {
+        next.push(metrics[i]);
+      }
+    }
+    metrics = next;
+    delete quantities[id];
+    renderMetrics();
+    renderScenario();
+    calc();
+  }
+
+  function collectData() {
+    var cleanMetrics = [];
+    for (var i = 0; i < metrics.length; i++) {
+      var m = metrics[i];
+      cleanMetrics.push({
+        id: m.id,
+        name: m.name,
+        unit: m.unit,
+        included: m.included,
+        overage: m.overage
+      });
+    }
+    var cleanQty = {};
+    for (var k in quantities) {
+      if (Object.prototype.hasOwnProperty.call(quantities, k)) {
+        cleanQty[k] = quantities[k];
+      }
+    }
+    return {
+      version: 1,
+      plan: {
+        name: byId('planName').value,
+        baseFee: readNumber('baseFee'),
+        currency: byId('currency').value,
+        minCharge: readNumber('minCharge'),
+        prepaidCredits: readNumber('prepaidCredits'),
+        billingCycle: byId('billingCycle').value
+      },
+      metrics: cleanMetrics,
+      quantities: cleanQty,
+      quote: {
+        customerName: byId('customerName').value,
+        quoteDate: byId('quoteDate').value,
+        notes: byId('quoteNotes').value
+      }
+    };
+  }
+
+  function applyData(data) {
+    if (!data || typeof data !== 'object') {
+      setMessage('تعذر قراءة الملف. تأكد من أنه ملف إعدادات صالح.', true);
+      return;
+    }
+    if (data.plan && typeof data.plan === 'object') {
+      if (typeof data.plan.name === 'string') { byId('planName').value = data.plan.name; }
+      if (isFinite(Number(data.plan.baseFee))) { byId('baseFee').value = String(Number(data.plan.baseFee)); }
+      if (typeof data.plan.currency === 'string') { byId('currency').value = data.plan.currency; }
+      if (isFinite(Number(data.plan.minCharge))) { byId('minCharge').value = String(Number(data.plan.minCharge)); }
+      if (isFinite(Number(data.plan.prepaidCredits))) { byId('prepaidCredits').value = String(Number(data.plan.prepaidCredits)); }
+      if (typeof data.plan.billingCycle === 'string') { byId('billingCycle').value = data.plan.billingCycle; }
+    }
+
+    if (Array.isArray(data.metrics)) {
+      var loaded = [];
+      var maxId = 0;
+      for (var i = 0; i < data.metrics.length; i++) {
+        var m = data.metrics[i];
+        if (!m || typeof m !== 'object') { continue; }
+        var id = parseInt(m.id, 10);
+        if (!isFinite(id) || id <= 0) { id = maxId + 1; }
+        if (id > maxId) { maxId = id; }
+        loaded.push({
+          id: id,
+          name: typeof m.name === 'string' ? m.name : 'مقياس',
+          unit: typeof m.unit === 'string' ? m.unit : 'وحدة',
+          included: isFinite(Number(m.included)) && Number(m.included) >= 0 ? Number(m.included) : 0,
+          overage: isFinite(Number(m.overage)) && Number(m.overage) >= 0 ? Number(m.overage) : 0
+        });
+      }
+      metrics = loaded;
+      nextId = maxId + 1;
+      if (nextId < 1) { nextId = 1; }
+    }
+
+    quantities = {};
+    if (data.quantities && typeof data.quantities === 'object') {
+      for (var key in data.quantities) {
+        if (Object.prototype.hasOwnProperty.call(data.quantities, key)) {
+          var qv = Number(data.quantities[key]);
+          var qid = parseInt(key, 10);
+          if (isFinite(qid) && isFinite(qv) && qv >= 0) {
+            quantities[qid] = qv;
+          }
+        }
+      }
+    }
+
+    if (data.quote && typeof data.quote === 'object') {
+      if (typeof data.quote.customerName === 'string') { byId('customerName').value = data.quote.customerName; }
+      if (typeof data.quote.quoteDate === 'string') { byId('quoteDate').value = data.quote.quoteDate; }
+      if (typeof data.quote.notes === 'string') { byId('quoteNotes').value = data.quote.notes; }
+    }
+
+    renderMetrics();
+    renderScenario();
+    calc();
+    setMessage('تم استيراد الإعدادات بنجاح.', false);
+  }
+
+  function exportConfig() {
+    var data = collectData();
+    var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'pricing-config.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setMessage('تم تصدير ملف الإعدادات.', false);
+  }
+
+  function importConfig(file) {
+    if (!file) {
+      setMessage('اختر ملفاً أولاً.', true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        var data = JSON.parse(e.target.result);
+        applyData(data);
+      } catch (err) {
+        setMessage('تعذر قراءة الملف. تأكد من صحة محتوى JSON.', true);
+      }
+    };
+    reader.onerror = function () {
+      setMessage('حدث خطأ أثناء قراءة الملف.', true);
+    };
+    reader.readAsText(file);
+  }
+
+  function resetDefaults() {
+    metrics = [
+      { id: 1, name: 'طلبات الواجهة البرمجية', unit: 'طلب', included: 10000, overage: 0.002 },
+      { id: 2, name: 'رموز النموذج', unit: 'ألف رمز', included: 500, overage: 0.01 },
+      { id: 3, name: 'دقائق الحوسبة', unit: 'دقيقة', included: 200, overage: 0.05 }
+    ];
+    nextId = 4;
+    quantities = { 1: 12000, 2: 800, 3: 350 };
+    byId('planName').value = 'خطة النمو';
+    byId('baseFee').value = '49';
+    byId('currency').value = 'USD';
+    byId('minCharge').value = '0';
+    byId('prepaidCredits').value = '0';
+    byId('billingCycle').value = 'شهري';
+    byId('customerName').value = '';
+    byId('quoteDate').value = '';
+    byId('quoteNotes').value = '';
+    byId('metricName').value = '';
+    byId('metricUnit').value = '';
+    byId('metricIncluded').value = '0';
+    byId('metricOverage').value = '0';
+    setMetricError('');
+    setMessage('تمت استعادة المثال الافتراضي.', false);
+    renderMetrics();
+    renderScenario();
+    calc();
+  }
+
+  function bind() {
+    var watchIds = ['planName', 'baseFee', 'currency', 'minCharge', 'prepaidCredits', 'billingCycle', 'customerName', 'quoteDate', 'quoteNotes'];
+    for (var i = 0; i < watchIds.length; i++) {
+      (function (id) {
+        var el = byId(id);
+        var evt = (el.tagName.toLowerCase() === 'select') ? 'change' : 'input';
+        el.addEventListener(evt, function () {
+          calc();
+        });
+      })(watchIds[i]);
+    }
+
+    byId('addMetricBtn').addEventListener('click', function () {
+      addMetric();
+    });
+
+    byId('printBtn').addEventListener('click', function () {
+      window.print();
+    });
+
+    byId('exportBtn').addEventListener('click', function () {
+      exportConfig();
+    });
+
+    byId('importFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (file) {
+        importConfig(file);
+      }
+    });
+
+    byId('resetBtn').addEventListener('click', function () {
+      resetDefaults();
+    });
+  }
+
+  bind();
+  resetDefaults();
+})();
+</script>
+</body>
+</html>
