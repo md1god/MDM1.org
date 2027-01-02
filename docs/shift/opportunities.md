@@ -1,3 +1,38 @@
+## 1. 2027-01-02 — Restore Expired Website and Google Presence
+- الرابط: https://www.freelancer.com/projects/website-development/restore-expired-website-google-presence
+- الميزانية: `$15-25 USD / hour` (متوسط العروض `$18 USD/hour`)؛ منشور 2027-01-02 (Freelancer، "Posted 1 minute ago"، ينتهي خلال 6 أيام)؛ `51 proposals`.
+- طريقة التقديم: زر `Place your bid` في صفحة المشروع على Freelancer مع تحديد مبلغ/مدة وخطة الاستعادة والتحديث والفهرسة.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني (`Sign Up`/`Log In`)؛ الصفحة تقول `It's free to sign up and bid on jobs`؛ لا يظهر تحقق هوية/اختبار/موافقة منصة مطلوب من المتقدم (`Client Verification` في بيانات العميل فقط).
+- مسودة العرض (English): «Hi! I can first check what is recoverable (domain status, hosting, backups), restore the site while preserving existing content and URLs where possible, then update text/photos/contact details, refresh the layout, add agreed pages or features, and set up Search Console/sitemap for Google discovery. My services start at $49 (https://mdm1.org/services/). Could you share the domain, platform, and whether you still have registrar/hosting or backup access? I’ll send a clear scope and bid.»
+
+## 2. 2027-01-02 — Migration PrestaShop 1.7 vers 8 ou 9 — prix fixe 300 € tout compris
+- الرابط: https://www.codeur.com/projects/495207-migration-prestashop-1-7-vers-8-ou-9-prix-fixe-300-tout-compris
+- الميزانية: `300 € tout compris` (`Budget indicatif: Moins de 500 €`)؛ منشور 2027-01-02 (Codeur، `02 janvier 2027 à 09h19`)؛ `Ouvert`؛ `37 offres`؛ مدة تقديرية `6 jours`.
+- طريقة التقديم: زر `Faire une offre` في صفحة المشروع على Codeur مع تأكيد السعر الثابت، وخطة النسخ الاحتياطي/التراجع، والـ staging، واختيار الإصدار (8.x أو 9.x) مع المبرر، وقائمة الوحدات المتوافقة.
+- الحساب/التحقق: يتطلب حساب Prestataire مجاني (`Inscription gratuite`/`Connexion`) لتقديم العرض؛ ملف العميل والتواصل المباشر محجوزان للمشتركين (`Le profil du client est reservé aux prestataires abonnés`)، ولا يظهر تحقق هوية/اختبار/موافقة منصة لتقديم العرض.
+- مسودة العرض (Français): «Bonjour, je peux sécuriser une sauvegarde complète fichiers + base avec plan de retour en arrière, préparer une copie de staging, puis migrer depuis PrestaShop 1.7.8.7 vers une version 8.x stable (à confirmer selon l’hébergement Alwaysdata et les modules), en conservant produits, commandes, clients, réductions et URL, avec tests complets avant bascule. Je confirme le prix fixe de 300 € sans frais caché hors licence éventuelle signalée avant accord écrit. Mes services commencent à 49 $ US (https://mdm1.org/services/). Je vous envoie le délai et les points à valider dès réception des accès.»
+
+## 3. 2027-01-02 — 【Shopify】欧州向けレザージャケットの越境ECストア 点検・設定＋月額運営サポート
+- الرابط: https://coconala.com/requests/5459488
+- الميزانية: `予算 見積り希望` (لا مبلغ محدد؛ يطلب سعرًا ثابتًا للخطوات 1–5 ورسومًا شهرية منفصلة)؛ منشور 2027-01-02؛ `締切日 2027年1月9日`؛ `応募人数 39`.
+- طريقة التقديم: زر `応募する` في صفحة الطلب على Coconala (أو `募集者へ質問する`) مع عرض سعر ثابت للإعداد الأولي، ورسوم/نطاق الدعم الشهري، وشروط التكلفة الإضافية، وبيان واضح لما يمكن تنفيذه وما لا يمكن، والرد على سؤال خبرة Shopify وサイト実績 بصدق.
+- الحساب/التحقق: يتطلب حساب Coconala مجاني (`会員登録`/`ログイン`) للتقديم أو طرح سؤال؛ لا يظهر تحقق هوية/اختبار/موافقة منصة مطلوب من المتقدم في صفحة الطلب (حقل `本人確認` خاص ببيانات الجهة المعلِنة).
+- مسودة العرض (日本語): «はじめまして。既存Shopify管理画面の点検と設定漏れの修正、欧州向け決済・配送（DHL／日本郵便）・IOSS/関税まわりの設定、テスト決済での購入確認、および公開後の月額サポートを、分かりやすくご説明しながら対応できます。初期作業（1〜5）と月額運営を別途の固定金額でお見積もりし、追加費用が生じる条件も明記します。私のWebサービスは49ドル〜（https://mdm1.org/services/）です。現在のストアURLとご希望の対応範囲をお知らせいただければ、対応可能／不可の範囲を正直に添えて具体的なお見積もりをお送りします。»
+
+## 4. 2027-01-01 — Secure Shopify Store Warning Fix
+- الرابط: https://www.freelancer.com/projects/google-website-optimizer/secure-shopify-store-warning-fix
+- الميزانية: `₹12500-37500 INR` (`Paid on delivery`؛ متوسط العروض `₹18,128 INR`)؛ منشور 2027-01-01 (Freelancer، "Posted 1 day ago"، ينتهي خلال 5 أيام)؛ `148 proposals`.
+- طريقة التقديم: زر `Place your bid` في صفحة المشروع على Freelancer مع خطوات تحديد مصدر التحذير والتنظيف وإعادة الفحص وطلب مراجعة Google عند الحاجة.
+- الحساب/التحقق: يتطلب حساب Freelancer مجاني (`Sign Up`/`Log In`)؛ الصفحة تقول `It's free to sign up and bid on jobs`؛ لا يظهر تحقق هوية/اختبار/موافقة منصة مطلوب من المتقدم (`Client Verification` في بيانات العميل فقط).
+- مسودة العرض (English): «Hi! I can trace the exact source of the browser/Google warning by checking connected domains, SSL/redirects, Shopify settings, theme files, apps and third-party scripts, remove only what is implicated, re-test the storefront and checkout, and help request a Google review if the domain is flagged, with a clear summary of what was found and fixed. My services start at $49 (https://mdm1.org/services/). Could you share the exact warning text and one affected store URL so I can bid accurately?»
+
+## 5. 2026-12-29 — Dringend Hilfe gesucht: Rettung einer verpfuschten WordPress-Homepage
+- الرابط: https://freebeen.com/?obj=251057
+- الميزانية: `1.200 €` (`Festpreis`)؛ منشور 2026-12-29 (freebeen، `29.12.2026`، `60326 Frankfurt am Main, Deutschland`).
+- طريقة التقديم: التسجيل مجانًا عبر `Kostenlos registrieren` ثم الرد على الطلب عبر المنصة (`Bitte melden Sie sich nur, wenn Sie zeitnah starten können...`) مع تحديد موعد البدء السريع وخطة التنظيف وإصلاح التخطيط والأمان.
+- الحساب/التحقق: يتطلب حساب freebeen مجاني (`Registrieren`/`Einloggen`) للتواصل؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Deutsch): «Guten Tag, ich kann die technische Ursachenanalyse übernehmen: unnötige und bremsende Plugins entfernen, die Datenbank bereinigen, das responsive Layout auf Smartphone und Desktop korrigieren, defekte Links prüfen und eine solide Grundabsicherung umsetzen – bei Erhalt der vorhandenen Texte und Grundstruktur. Meine Leistungen beginnen bei 49 $ (https://mdm1.org/services/). Da Sie zeitnah starten möchten, sende ich nach einem kurzen Befund einen klaren Plan und bestätige den Festpreis von 1.200 €.»
+
 ## 1. 2027-01-01 — Nova landing page para aplicativo de representantes comerciais
 - الرابط: https://www.99freelas.com.br/project/nova-landing-page-para-aplicativo-de-representantes-comerciais-808219
 - الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "ontem às 20:19")؛ `Propostas: 124`.
