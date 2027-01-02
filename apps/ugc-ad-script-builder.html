@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد سيناريوهات الإعلانات القصيرة للمنتجات | MDM1</title>
+<meta name="description" content="حوّل وصف منتجك إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح.">
+<link rel="canonical" href="https://mdm1.org/apps/ugc-ad-script-builder.html">
+<meta property="og:title" content="مولّد سيناريوهات الإعلانات القصيرة للمنتجات">
+<meta property="og:description" content="حوّل وصف منتجك إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/ugc-ad-script-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app { display: block; }
+.app .app-row { gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.app .app-field { flex: 1 1 220px; min-width: 0; }
+.app .app-field-small { flex: 0 1 180px; }
+.app .app-actions { align-items: center; margin-top: 12px; }
+.app .app-file-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.app .app-status { min-height: 1.2em; margin-top: 10px; color: var(--gold-bright); }
+.app .app-preview-controls { align-items: flex-end; margin-bottom: 12px; }
+.app .app-btn-inline { gap: 8px; align-items: center; flex-wrap: wrap; }
+.app .app-timing { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-inline-start: auto; }
+.app .app-preview-wrap { display: flex; justify-content: center; align-items: center; background: rgba(0,0,0,0.25); border: 1px solid var(--gold-dim); border-radius: 10px; padding: 16px; min-height: 320px; }
+.app .app-canvas { width: min(100%, 360px); height: auto; border-radius: 8px; border: 1px solid var(--gold-dim); background: #111; display: block; }
+.app .app-hint { margin-top: 10px; opacity: 0.85; font-size: 0.95em; }
+.app .app-table-wrap { overflow-x: auto; }
+.app .app-table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.app .app-table th, .app .app-table td { border: 1px solid var(--gold-dim); padding: 10px; text-align: right; vertical-align: top; }
+.app .app-table th { background: rgba(212,168,83,0.12); color: var(--gold-bright); }
+.app .app-empty { text-align: center; opacity: 0.8; padding: 18px; }
+.app .app-between { justify-content: space-between; align-items: center; }
+.app textarea { width: 100%; resize: vertical; }
+.app input, .app select, .app textarea { width: 100%; box-sizing: border-box; }
+.app .out { white-space: pre-wrap; }
+@media (max-width: 700px) {
+  .app .app-timing { margin-inline-start: 0; width: 100%; }
+  .app .app-preview-wrap { padding: 10px; }
+  .app .app-canvas { width: min(100%, 320px); }
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "AdStoryboard", "url": "https://mdm1.org/apps/ugc-ad-script-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "هل يمكن استخدام الأداة دون اتصال؟", "acceptedAnswer": {"@type": "Answer", "text": "نعم، تعمل الأداة بالكامل داخل المتصفح ويمكنك توليد السيناريو والمعاينة وتصدير الملفات دون اتصال."}}, {"@type": "Question", "name": "ما المقاسات المتاحة للمعاينة؟", "acceptedAnswer": {"@type": "Answer", "text": "تتوفر معاينة بمقاسات 9:16 و1:1 و4:5 مع إمكانية التبديل بينها قبل التشغيل أو التصدير."}}, {"@type": "Question", "name": "هل يمكن حفظ المشروع والعودة إليه لاحقاً؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تصدير ملف مشروع بصيغة JSON ثم استيراده لاحقاً لمتابعة التعديل على نفس البيانات."}}, {"@type": "Question", "name": "ما الذي يتضمنه جدول التصوير؟", "acceptedAnswer": {"@type": "Answer", "text": "يتضمن الجدول المشاهد مرتبة مع التوقيت المقترح ونوع اللقطة والنص الظاهر والترجمة المصاحبة لكل مشهد."}}, {"@type": "Question", "name": "كيف يتم حفظ مقطع المعاينة؟", "acceptedAnswer": {"@type": "Answer", "text": "عند الضغط على زر تصدير المقطع يتم تسجيل المعاينة من لوحة الرسم وحفظها كملف فيديو قصير على جهازك."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">AdStoryboard</h1>
+  <p class="page-sub">حوّل وصف منتجك إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">
+  <p id="introText">إجابة سريعة: أدخل وصف منتجك هنا لتحصل فوراً على سيناريو إعلان قصير بأسلوب يومي جاهز للتصوير، مع افتتاحية جذابة وزاوية إعلانية واضحة وقائمة لقطات ونصوص مصاحبة لمنصات الفيديو القصير. تساعدك هذه الأداة على تحويل فكرة المنتج إلى خطة تنفيذية عملية تتضمن مشاهد مرتبة، ونصاً على الشاشة، وترجمة مصاحبة، وتوقيتاً لكل مقطع داخل معاينة متحركة يمكن تجربتها بمقاسات مختلفة. بعد الانتهاء يمكنك تصدير جدول التصوير وملف مشروع بصيغة قابلة للاستيراد لاحقاً، كما يمكنك حفظ مقطع معاينة قصير مباشرة من المتصفح للعمل دون اتصال أو إنشاء حساب.</p>
+
+  <div class="card">
+    <h2 id="formTitle">وصف المنتج</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="productName">اسم المنتج</label>
+        <input id="productName" type="text" placeholder="مثال: زجاجة ذكية">
+      </div>
+      <div class="app-field">
+        <label for="productCategory">الفئة</label>
+        <input id="productCategory" type="text" placeholder="مثال: أدوات منزلية">
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="productAudience">الجمهور المستهدف</label>
+        <input id="productAudience" type="text" placeholder="مثال: موظفون مشغولون">
+      </div>
+      <div class="app-field">
+        <label for="productPrice">السعر</label>
+        <input id="productPrice" type="text" placeholder="مثال: 79 ر.س">
+      </div>
+    </div>
+    <div class="app-field">
+      <label for="productBenefits">أبرز المزايا (ميزة في كل سطر)</label>
+      <textarea id="productBenefits" rows="4" placeholder="تحافظ على البرودة لساعات&#10;خفيفة وسهلة الحمل&#10;تصميم يناسب حقيبة العمل"></textarea>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="productCta">الدعوة للإجراء</label>
+        <input id="productCta" type="text" placeholder="مثال: اطلبها الآن من الرابط في الوصف">
+      </div>
+      <div class="app-field">
+        <label for="platformSelect">المنصة</label>
+        <select id="platformSelect">
+          <option value="tiktok">تيك توك</option>
+          <option value="reels">ريلز</option>
+          <option value="meta">ميتا</option>
+        </select>
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <label for="openingSelect">أسلوب الافتتاحية</label>
+        <select id="openingSelect">
+          <option value="question">سؤال يوقف التمرير</option>
+          <option value="problem">مشكلة يومية ثم حل</option>
+          <option value="moment">لحظة واقعية من الحياة</option>
+          <option value="promise">وعد واضح من أول ثانية</option>
+        </select>
+      </div>
+      <div class="app-field">
+        <label for="angleSelect">الزاوية الإعلانية</label>
+        <select id="angleSelect">
+          <option value="time">توفير الوقت والجهد</option>
+          <option value="value">قيمة تستحق السعر</option>
+          <option value="personal">تجربة شخصية صادقة</option>
+          <option value="beforeafter">نتيجة قبل وبعد</option>
+        </select>
+      </div>
+    </div>
+    <div class="row app-row app-actions">
+      <button id="generateBtn" type="button">ولّد السيناريو</button>
+      <button id="resetBtn" type="button" class="sec">مسح الحقول</button>
+      <button id="exportJsonBtn" type="button" class="sec">تصدير المشروع (JSON)</button>
+      <button id="importJsonBtn" type="button" class="sec">استيراد مشروع</button>
+      <input id="importFile" type="file" accept=".json" class="app-file-input">
+    </div>
+    <p id="statusMsg" class="app-status" aria-live="polite"></p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <h2 id="previewTitle">المعاينة المتحركة</h2>
+    <div class="row app-row app-preview-controls">
+      <div class="app-field app-field-small">
+        <label for="aspectSelect">مقاس المعاينة</label>
+        <select id="aspectSelect">
+          <option value="9:16">9:16</option>
+          <option value="1:1">1:1</option>
+          <option value="4:5">4:5</option>
+        </select>
+      </div>
+      <div class="row app-row app-btn-inline">
+        <button id="playBtn" type="button">تشغيل المعاينة</button>
+        <button id="stopBtn" type="button" class="sec">إيقاف</button>
+        <button id="exportClipBtn" type="button" class="sec">تصدير مقطع قصير</button>
+      </div>
+      <div class="app-timing">
+        <span class="badge" id="timeBadge">00:00 / 00:12</span>
+        <span class="badge" id="sceneBadge">المشهد 1 من 4</span>
+      </div>
+    </div>
+    <div class="app-preview-wrap">
+      <canvas id="previewCanvas" width="540" height="960" class="app-canvas"></canvas>
+    </div>
+    <p id="previewHint" class="app-hint">تعرض المعاينة العنوان والترجمة المصاحبة لكل مشهد حسب التوقيت.</p>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="card">
+    <h2 id="scenarioTitle">السيناريو والنصوص</h2>
+    <div class="row app-row">
+      <div class="app-field">
+        <span class="badge" id="hookBadge">الافتتاحية</span>
+        <div id="hookOut" class="out">سيظهر خط الافتتاح هنا بعد توليد السيناريو.</div>
+      </div>
+    </div>
+    <div class="row app-row">
+      <div class="app-field">
+        <span class="badge" id="angleBadge">الزاوية الإعلانية</span>
+        <div id="angleOut" class="out">سيظهر ملخص الزاوية هنا.</div>
+      </div>
+    </div>
+    <div class="app-field">
+      <span class="badge" id="captionBadge">النص المصاحب للمنصة</span>
+      <div id="captionOut" class="out">سيظهر النص المقترح للنشر هنا.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row app-row app-between">
+      <h2 id="shotsTitle">جدول التصوير</h2>
+      <button id="exportScheduleBtn" type="button" class="sec">تصدير جدول التصوير</button>
+    </div>
+    <div class="app-table-wrap">
+      <table class="app-table">
+        <caption id="tableCaption">خطة لقطات مقترحة جاهزة للتنفيذ</caption>
+        <thead>
+          <tr>
+            <th>المشهد</th>
+            <th>التوقيت</th>
+            <th>نوع اللقطة</th>
+            <th>النص على الشاشة</th>
+            <th>الترجمة/التعليق الصوتي</th>
+            <th>ملاحظة تصوير</th>
+          </tr>
+        </thead>
+        <tbody id="shotsBody">
+          <tr><td colspan="6" class="app-empty">لا يوجد جدول بعد. املأ بيانات المنتج ثم اضغط "ولّد السيناريو".</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>هل يمكن استخدام الأداة دون اتصال؟</h3><p>نعم، تعمل الأداة بالكامل داخل المتصفح ويمكنك توليد السيناريو والمعاينة وتصدير الملفات دون اتصال.</p><h3>ما المقاسات المتاحة للمعاينة؟</h3><p>تتوفر معاينة بمقاسات 9:16 و1:1 و4:5 مع إمكانية التبديل بينها قبل التشغيل أو التصدير.</p><h3>هل يمكن حفظ المشروع والعودة إليه لاحقاً؟</h3><p>يمكنك تصدير ملف مشروع بصيغة JSON ثم استيراده لاحقاً لمتابعة التعديل على نفس البيانات.</p><h3>ما الذي يتضمنه جدول التصوير؟</h3><p>يتضمن الجدول المشاهد مرتبة مع التوقيت المقترح ونوع اللقطة والنص الظاهر والترجمة المصاحبة لكل مشهد.</p><h3>كيف يتم حفظ مقطع المعاينة؟</h3><p>عند الضغط على زر تصدير المقطع يتم تسجيل المعاينة من لوحة الرسم وحفظها كملف فيديو قصير على جهازك.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="ad-waste-audit.html" style="color:var(--gold-bright);font-weight:700">تحليل تقارير الإعلانات واكتشاف الهدر وتوفير الميزانية</a><span style="opacity:.75"> — أداة داخل المتصفح تستورد ملفات CSV لتقارير المنصات الإعلانية، تحلل الإنفاق وتحدد الكلمات والحملات غير…</span></li><li style="margin:.5rem 0"><a href="claim-appeal-letter-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد خطاب الاعتراض على رفض مطالبة التأمين والموافقة المسبقة</a><span style="opacity:.75"> — ولّد خطاب اعتراض رسمي على رفض مطالبة التأمين أو طلب الموافقة المسبقة داخل المتصفح، بفقرات طبية وقانونية…</span></li><li style="margin:.5rem 0"><a href="compose-file-builder.html" style="color:var(--gold-bright);font-weight:700">مولّد ملفات Docker‑Compose السريع للقوالب الشائعة</a><span style="opacity:.75"> — أداة تفاعلية تُظهر كتالوج قوالب الحاويات، تسمح بالبحث والاختيار وتخصيص المنافذ والمجلدات والمتغيرات، وتولّد…</span></li><li style="margin:.5rem 0"><a href="consulting-offer-forge.html" style="color:var(--gold-bright);font-weight:700">مولّد العروض التجارية واستراتيجية التسويق</a><span style="opacity:.75"> — تطبيق يحوّل خدمة المستشار وخبرته وجمهوره وميزانيته إلى عرض تجاري كامل مع تسعير ووعود وجدول زمني واستراتيجية…</span></li><li style="margin:.5rem 0"><a href="daily-focus-timer.html" style="color:var(--gold-bright);font-weight:700">مؤقت تركيز يومي بسيط لجلسات العمل القصيرة</a><span style="opacity:.75"> — أداة بسيطة لتشغيل جلسات تركيز قصيرة داخل المتصفح بدون حساب وبدون إرسال بيانات.</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-02 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+
+  var state = {
+    playing: false,
+    t: 0,
+    duration: 12,
+    scenes: [],
+    aspect: '9:16',
+    timer: null,
+    recorder: null,
+    chunks: [],
+    lastVideoUrl: '',
+    generated: false
+  };
+
+  var openingMap = {
+    question: {
+      label: 'سؤال يوقف التمرير',
+      build: function (d) { return 'هل ما زلت تواجه ' + d.pain + ' كل يوم؟'; }
+    },
+    problem: {
+      label: 'مشكلة يومية ثم حل',
+      build: function (d) { return 'يوم آخر مع ' + d.pain + '؟ هناك حل أبسط.'; }
+    },
+    moment: {
+      label: 'لحظة واقعية من الحياة',
+      build: function (d) { return 'لحظة مألوفة: ' + d.audience + ' يحاول إنهاء يومه وسط ' + d.pain + '.'; }
+    },
+    promise: {
+      label: 'وعد واضح من أول ثانية',
+      build: function (d) { return 'في ثوانٍ ستعرف كيف يجعل ' + d.name + ' يومك أسهل.'; }
+    }
+  };
+
+  var angleMap = {
+    time: {
+      label: 'توفير الوقت والجهد',
+      line: function (d) { return d.name + ' يساعد ' + d.audience + ' على إنجاز المهمة بسرعة وبدون تعقيد.'; }
+    },
+    value: {
+      label: 'قيمة تستحق السعر',
+      line: function (d) { return 'بسعر ' + d.price + ' يحصل ' + d.audience + ' على قيمة واضحة من ' + d.name + '.'; }
+    },
+    personal: {
+      label: 'تجربة شخصية صادقة',
+      line: function (d) { return 'تجربة يومية بسيطة تظهر كيف غيّر ' + d.name + ' روتين ' + d.audience + '.'; }
+    },
+    beforeafter: {
+      label: 'نتيجة قبل وبعد',
+      line: function (d) { return 'قبل ' + d.name + ' كان ' + d.pain + ' يزعجك، وبعده يصبح الأمر أوضح وأسهل.'; }
+    }
+  };
+
+  function safeText(value, fallback) {
+    var v = String(value || '').replace(/\s+/g, ' ').trim();
+    return v ? v : fallback;
+  }
+
+  function getBenefits(raw) {
+    var lines = String(raw || '').split('\n');
+    var out = [];
+    for (var i = 0; i < lines.length; i++) {
+      var t = lines[i].replace(/\s+/g, ' ').trim();
+      if (t) { out.push(t); }
+    }
+    return out;
+  }
+
+  function collectData() {
+    var name = safeText($('productName').value, 'منتجك');
+    var category = safeText($('productCategory').value, 'منتج يومي');
+    var audience = safeText($('productAudience').value, 'العميل المناسب');
+    var price = safeText($('productPrice').value, 'سعر مناسب');
+    var cta = safeText($('productCta').value, 'جرّبه الآن');
+    var benefits = getBenefits($('productBenefits').value);
+    if (benefits.length === 0) {
+      benefits = ['سهل الاستخدام في الحياة اليومية', 'يمنح نتيجة واضحة بسرعة', 'مناسب للاستخدام المتكرر'];
+    }
+    var pain = 'إهدار الوقت';
+    if (category.indexOf('جمال') > -1 || category.indexOf('عناية') > -1) { pain = 'خطوات روتين مرهقة'; }
+    if (category.indexOf('منزل') > -1) { pain = 'فوضى صغيرة تتكرر'; }
+    if (category.indexOf('طعام') > -1 || category.indexOf('مشروب') > -1) { pain = 'اختيار غير عملي'; }
+    if (category.indexOf('تقنية') > -1 || category.indexOf('إلكتر') > -1) { pain = 'تعقيد بلا داعٍ'; }
+    return {
+      name: name,
+      category: category,
+      audience: audience,
+      price: price,
+      cta: cta,
+      benefits: benefits,
+      pain: pain,
+      opening: $('openingSelect').value,
+      angle: $('angleSelect').value,
+      platform: $('platformSelect').value
+    };
+  }
+
+  function buildScenes(d) {
+    var opening = openingMap[d.opening].build(d);
+    var angleLine = angleMap[d.angle].line(d);
+    var b1 = d.benefits[0];
+    var b2 = d.benefits.length > 1 ? d.benefits[1] : 'مصمم ليناسب روتينك اليومي';
+    var b3 = d.benefits.length > 2 ? d.benefits[2] : 'تفاصيل صغيرة تصنع فرقاً ملحوظاً';
+    return [
+      {
+        name: 'المشهد 1',
+        start: 0,
+        end: 3,
+        shot: 'لقطة قريبة',
+        onScreen: opening,
+        voice: 'ابدأ بخطاف بصري سريع يوضح المشكلة خلال ثانية.',
+        note: 'وجّه الكاميرا نحو الوجه أو اليد مع حركة طبيعية.'
+      },
+      {
+        name: 'المشهد 2',
+        start: 3,
+        end: 6,
+        shot: 'لقطة متوسطة',
+        onScreen: b1,
+        voice: 'اعرض المنتج في لحظة استخدام حقيقية ضمن روتين ' + d.audience + '.',
+        note: 'أظهر السياق اليومي بدون تجهيزات معقدة.'
+      },
+      {
+        name: 'المشهد 3',
+        start: 6,
+        end: 9,
+        shot: 'لقطة تفصيلية',
+        onScreen: b2 + ' | ' + b3,
+        voice: angleLine,
+        note: 'قرّب على التفصيل الذي يثبت الفائدة بشكل واضح.'
+      },
+      {
+        name: 'المشهد 4',
+        start: 9,
+        end: 12,
+        shot: 'لقطة ختامية',
+        onScreen: d.cta,
+        voice: d.name + ' متاح بسعر ' + d.price + '. ' + d.cta,
+        note: 'اختم بمشهد ثابت وواضح مع مساحة للنص.'
+      }
+    ];
+  }
+
+  function platformCaption(d) {
+    var tags = '#' + d.name.replace(/\s+/g, '') + ' #' + d.category.replace(/\s+/g, '');
+    var base = d.name + ' مناسب لـ ' + d.audience + '. ' + d.benefits[0] + '. السعر: ' + d.price + '. ' + d.cta;
+    if (d.platform === 'tiktok') {
+      return base + '\n\nنص قصير للمنشور:\nجرّب هذا الحل اليومي وشارك النتيجة.\n' + tags;
+    }
+    if (d.platform === 'reels') {
+      return base + '\n\nنص قصير للمنشور:\nلقطة بسيطة تشرح الفكرة بسرعة.\n' + tags;
+    }
+    return base + '\n\nنص قصير للمنشور:\nاعرض الفائدة بوضوح ثم أضف دعوة مباشرة للإجراء.\n' + tags;
+  }
+
+  function renderScenario() {
+    var d = collectData();
+    var scenes = buildScenes(d);
+    state.scenes = scenes;
+    state.duration = 12;
+    state.generated = true;
+    $('hookOut').textContent = openingMap[d.opening].build(d);
+    $('angleOut').textContent = angleMap[d.angle].line(d);
+    $('captionOut').textContent = platformCaption(d);
+    renderTable(scenes);
+    state.t = 0;
+    updateBadges();
+    drawFrame();
+    setStatus('تم إنشاء السيناريو بنجاح. يمكنك تشغيل المعاينة أو تصدير الملفات.');
+  }
+
+  function renderTable(scenes) {
+    var body = $('shotsBody');
+    while (body.firstChild) { body.removeChild(body.firstChild); }
+    for (var i = 0; i < scenes.length; i++) {
+      var s = scenes[i];
+      var tr = document.createElement('tr');
+      var cells = [s.name, formatTime(s.start) + ' - ' + formatTime(s.end), s.shot, s.onScreen, s.voice, s.note];
+      for (var j = 0; j < cells.length; j++) {
+        var td = document.createElement('td');
+        td.textContent = cells[j];
+        tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+  }
+
+  function formatTime(sec) {
+    var s = Math.max(0, Math.floor(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    var mm = String(m);
+    var rr = String(r);
+    if (mm.length < 2) { mm = '0' + mm; }
+    if (rr.length < 2) { rr = '0' + rr; }
+    return mm + ':' + rr;
+  }
+
+  function setStatus(msg) {
+    $('statusMsg').textContent = msg;
+  }
+
+  function getAspectSize() {
+    var v = $('aspectSelect').value;
+    if (v === '1:1') { return { w: 1080, h: 1080, label: '1:1' }; }
+    if (v === '4:5') { return { w: 1080, h: 1350, label: '4:5' }; }
+    return { w: 1080, h: 1920, label: '9:16' };
+  }
+
+  function applyAspect() {
+    var size = getAspectSize();
+    var canvas = $('previewCanvas');
+    canvas.width = size.w;
+    canvas.height = size.h;
+    if (size.label === '1:1') { canvas.style.width = 'min(100%, 420px)'; }
+    if (size.label === '4:5') { canvas.style.width = 'min(100%, 380px)'; }
+    if (size.label === '9:16') { canvas.style.width = 'min(100%, 360px)'; }
+    drawFrame();
+  }
+
+  function currentSceneIndex() {
+    var scenes = state.scenes;
+    if (!scenes.length) { return 0; }
+    for (var i = 0; i < scenes.length; i++) {
+      if (state.t >= scenes[i].start && state.t < scenes[i].end) { return i; }
+    }
+    return scenes.length - 1;
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    var words = String(text || '').split(' ');
+    var line = '';
+    var lines = [];
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? (line + ' ' + words[i]) : words[i];
+      var w = ctx.measureText(test).width;
+      if (w > maxWidth && line) {
+        lines.push(line);
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line) { lines.push(line); }
+    if (lines.length > maxLines) {
+      lines = lines.slice(0, maxLines);
+      var last = lines[maxLines - 1];
+      lines[maxLines - 1] = last;
+    }
+    for (var j = 0; j < lines.length; j++) {
+      ctx.fillText(lines[j], x, y + (j * lineHeight));
+    }
+    return lines.length;
+  }
+
+  function drawFrame() {
+    var canvas = $('previewCanvas');
+    var ctx = canvas.getContext('2d');
+    var w = canvas.width;
+    var h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1b1b1b');
+    g.addColorStop(1, '#0f0f0f');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.fillStyle = '#2a2216';
+    ctx.fillRect(0, 0, w, h * 0.18);
+
+    ctx.fillStyle = '#d4a853';
+    ctx.fillRect(0, h * 0.18 - 6, w, 6);
+
+    var d = collectData();
+    var scenes = state.scenes.length ? state.scenes : buildScenes(d);
+    var idx = currentSceneIndex();
+    var scene = scenes[idx];
+    var pad = Math.round(w * 0.08);
+
+    ctx.fillStyle = '#f5e7c8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.font = 'bold ' + Math.round(w * 0.06) + 'px sans-serif';
+    wrapText(ctx, d.name, w / 2, Math.round(h * 0.05), w - pad * 2, Math.round(w * 0.075), 2);
+
+    ctx.fillStyle = '#d4a853';
+    ctx.font = 'normal ' + Math.round(w * 0.035) + 'px sans-serif';
+    ctx.fillText(d.category + ' • ' + d.audience, w / 2, Math.round(h * 0.135));
+
+    ctx.fillStyle = '#f2f2f2';
+    ctx.font = 'bold ' + Math.round(w * 0.055) + 'px sans-serif';
+    var titleY = Math.round(h * 0.32);
+    wrapText(ctx, scene.onScreen, w / 2, titleY, w - pad * 2, Math.round(w * 0.075), 4);
+
+    var subBoxH = Math.round(h * 0.2);
+    var subY = h - subBoxH - Math.round(h * 0.1);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(pad * 0.5, subY, w - pad, subBoxH);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'normal ' + Math.round(w * 0.038) + 'px sans-serif';
+    wrapText(ctx, scene.voice, w / 2, subY + Math.round(subBoxH * 0.18), w - pad * 1.6, Math.round(w * 0.055), 3);
+
+    ctx.fillStyle = '#d4a853';
+    ctx.font = 'bold ' + Math.round(w * 0.034) + 'px sans-serif';
+    ctx.fillText(scene.name + ' / ' + formatTime(state.t), w / 2, h - Math.round(h * 0.06));
+
+    var progress = Math.min(1, state.t / state.duration);
+    var barX = pad;
+    var barY = h - Math.round(h * 0.035);
+    var barW = w - pad * 2;
+    var barH = Math.max(8, Math.round(h * 0.008));
+    ctx.fillStyle = '#3a3a3a';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#d4a853';
+    ctx.fillRect(barX, barY, Math.round(barW * progress), barH);
+
+    ctx.strokeStyle = '#d4a853';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+  }
+
+  function updateBadges() {
+    $('timeBadge').textContent = formatTime(state.t) + ' / ' + formatTime(state.duration);
+    var idx = currentSceneIndex();
+    var total = state.scenes.length ? state.scenes.length : 4;
+    $('sceneBadge').textContent = 'المشهد ' + (idx + 1) + ' من ' + total;
+  }
+
+  function stopPlayback(resetTime) {
+    state.playing = false;
+    if (state.timer) {
+      clearInterval(state.timer);
+      state.timer = null;
+    }
+    if (resetTime) { state.t = 0; }
+    updateBadges();
+    drawFrame();
+  }
+
+  function startPlayback() {
+    if (!state.scenes.length) {
+      renderScenario();
+    }
+    if (state.playing) { return; }
+    state.playing = true;
+    if (state.t >= state.duration) { state.t = 0; }
+    var last = Date.now();
+    state.timer = setInterval(function () {
+      var now = Date.now();
+      var delta = (now - last) / 1000;
+      last = now;
+      state.t += delta;
+      if (state.t >= state.duration) {
+        state.t = state.duration;
+        updateBadges();
+        drawFrame();
+        stopPlayback(false);
+        return;
+      }
+      updateBadges();
+      drawFrame();
+    }, 100);
+    setStatus('المعاينة تعمل الآن.');
+  }
+
+  function resetForm() {
+    $('productName').value = '';
+    $('productCategory').value = '';
+    $('productAudience').value = '';
+    $('productBenefits').value = '';
+    $('productPrice').value = '';
+    $('productCta').value = '';
+    $('platformSelect').value = 'tiktok';
+    $('openingSelect').value = 'question';
+    $('angleSelect').value = 'time';
+    $('hookOut').textContent = 'سيظهر خط الافتتاح هنا بعد توليد السيناريو.';
+    $('angleOut').textContent = 'سيظهر ملخص الزاوية هنا.';
+    $('captionOut').textContent = 'سيظهر النص المقترح للنشر هنا.';
+    state.scenes = [];
+    state.generated = false;
+    stopPlayback(true);
+    var body = $('shotsBody');
+    while (body.firstChild) { body.removeChild(body.firstChild); }
+    var tr = document.createElement('tr');
+    var td = document.createElement('td');
+    td.colSpan = 6;
+    td.className = 'app-empty';
+    td.textContent = 'لا يوجد جدول بعد. املأ بيانات المنتج ثم اضغط "ولّد السيناريو".';
+    tr.appendChild(td);
+    body.appendChild(tr);
+    drawFrame();
+    setStatus('تم مسح الحقول.');
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  function exportSchedule() {
+    if (!state.scenes.length) {
+      setStatus('أنشئ السيناريو أولاً ثم صدّر جدول التصوير.');
+      return;
+    }
+    var d = collectData();
+    var lines = [];
+    lines.push('جدول التصوير');
+    lines.push('المنتج: ' + d.name);
+    lines.push('الفئة: ' + d.category);
+    lines.push('الجمهور: ' + d.audience);
+    lines.push('السعر: ' + d.price);
+    lines.push('الدعوة للإجراء: ' + d.cta);
+    lines.push('');
+    lines.push(['المشهد', 'التوقيت', 'نوع اللقطة', 'النص على الشاشة', 'الترجمة/التعليق الصوتي', 'ملاحظة تصوير'].join(','));
+    for (var i = 0; i < state.scenes.length; i++) {
+      var s = state.scenes[i];
+      var row = [
+        s.name,
+        formatTime(s.start) + '-' + formatTime(s.end),
+        s.shot,
+        s.onScreen,
+        s.voice,
+        s.note
+      ];
+      for (var j = 0; j < row.length; j++) {
+        row[j] = '"' + String(row[j]).replace(/"/g, '""') + '"';
+      }
+      lines.push(row.join(','));
+    }
+    var blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    downloadBlob(blob, 'shooting-schedule.csv');
+    setStatus('تم تصدير جدول التصوير.');
+  }
+
+  function exportJson() {
+    var d = collectData();
+    var payload = {
+      version: 1,
+      product: d,
+      scenes: state.scenes,
+      hook: $('hookOut').textContent,
+      angle: $('angleOut').textContent,
+      caption: $('captionOut').textContent
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, 'ad-scenario-project.json');
+    setStatus('تم تصدير ملف المشروع.');
+  }
+
+  function importJsonFile(file) {
+    if (!file) { return; }
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      var text = '';
+      if (e && e.target && typeof e.target.result === 'string') { text = e.target.result; }
+      try {
+        var data = JSON.parse(text);
+        var p = data.product || {};
+        $('productName').value = p.name || '';
+        $('productCategory').value = p.category || '';
+        $('productAudience').value = p.audience || '';
+        $('productPrice').value = p.price || '';
+        $('productCta').value = p.cta || '';
+        $('productBenefits').value = Array.isArray(p.benefits) ? p.benefits.join('\n') : '';
+        if (p.platform) { $('platformSelect').value = p.platform; }
+        if (p.opening) { $('openingSelect').value = p.opening; }
+        if (p.angle) { $('angleSelect').value = p.angle; }
+        if (Array.isArray(data.scenes) && data.scenes.length > 0) {
+          state.scenes = data.scenes;
+          state.generated = true;
+          $('hookOut').textContent = data.hook || $('hookOut').textContent;
+          $('angleOut').textContent = data.angle || $('angleOut').textContent;
+          $('captionOut').textContent = data.caption || $('captionOut').textContent;
+          renderTable(state.scenes);
+          state.t = 0;
+          updateBadges();
+          drawFrame();
+          setStatus('تم استيراد المشروع بنجاح.');
+        } else {
+          renderScenario();
+          setStatus('تم استيراد البيانات وإنشاء السيناريو.');
+        }
+      } catch (err) {
+        setStatus('تعذر قراءة الملف. تأكد أنه ملف مشروع صالح.');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function exportClip() {
+    if (!state.scenes.length) {
+      renderScenario();
+    }
+    var canvas = $('previewCanvas');
+    if (typeof canvas.captureStream !== 'function') {
+      setStatus('تصدير المقطع غير متاح في هذا المتصفح.');
+      return;
+    }
+    var stream = canvas.captureStream(30);
+    var recorder = null;
+    var options = {};
+    if (typeof MediaRecorder !== 'undefined') {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('video/webm;codecs=vp9')) {
+        options.mimeType = 'video/webm;codecs=vp9';
+      } else if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported('video/webm')) {
+        options.mimeType = 'video/webm';
+      }
+    }
+    try {
+      recorder = options.mimeType ? new MediaRecorder(stream, options) : new MediaRecorder(stream);
+    } catch (err) {
+      setStatus('تعذر بدء تسجيل المقطع على هذا المتصفح.');
+      return;
+    }
+    var chunks = [];
+    recorder.ondataavailable = function (e) {
+      if (e && e.data && e.data.size > 0) { chunks.push(e.data); }
+    };
+    recorder.onstop = function () {
+      if (!chunks.length) {
+        setStatus('لم يتم إنشاء مقطع. حاول مرة أخرى.');
+        return;
+      }
+      var blob = new Blob(chunks, { type: 'video/webm' });
+      downloadBlob(blob, 'ad-preview.webm');
+      setStatus('تم تصدير المقطع القصير.');
+    };
+    stopPlayback(true);
+    state.t = 0;
+    updateBadges();
+    drawFrame();
+    recorder.start();
+    setStatus('جارٍ تسجيل المعاينة...');
+    startPlayback();
+    setTimeout(function () {
+      stopPlayback(false);
+      try {
+        if (recorder.state !== 'inactive') { recorder.stop(); }
+      } catch (err) {
+        setStatus('تعذر إنهاء تسجيل المقطع بشكل صحيح.');
+      }
+    }, 12500);
+  }
+
+  $('generateBtn').addEventListener('click', function () { renderScenario(); });
+  $('resetBtn').addEventListener('click', function () { resetForm(); });
+  $('playBtn').addEventListener('click', function () { startPlayback(); });
+  $('stopBtn').addEventListener('click', function () { stopPlayback(false); setStatus('تم إيقاف المعاينة.'); });
+  $('aspectSelect').addEventListener('change', function () { applyAspect(); });
+  $('exportScheduleBtn').addEventListener('click', function () { exportSchedule(); });
+  $('exportJsonBtn').addEventListener('click', function () { exportJson(); });
+  $('exportClipBtn').addEventListener('click', function () { exportClip(); });
+  $('importJsonBtn').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function (e) {
+    var file = null;
+    if (e && e.target && e.target.files && e.target.files.length > 0) { file = e.target.files[0]; }
+    importJsonFile(file);
+    $('importFile').value = '';
+  });
+
+  $('productName').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('productCategory').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('productAudience').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('productBenefits').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('productPrice').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('productCta').addEventListener('input', function () { if (state.generated) { renderScenario(); } });
+  $('platformSelect').addEventListener('change', function () { if (state.generated) { renderScenario(); } });
+  $('openingSelect').addEventListener('change', function () { if (state.generated) { renderScenario(); } });
+  $('angleSelect').addEventListener('change', function () { if (state.generated) { renderScenario(); } });
+
+  applyAspect();
+  drawFrame();
+  updateBadges();
+})();
+</script>
+</body>
+</html>
