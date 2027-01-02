@@ -1,4 +1,32 @@
-## 1. 2027-01-01 — Création d’un espace client (mdp unique) – Site Jamstack / Cloudflare
+## 1. 2027-01-01 — Nova landing page para aplicativo de representantes comerciais
+- الرابط: https://www.99freelas.com.br/project/nova-landing-page-para-aplicativo-de-representantes-comerciais-808219
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "ontem às 20:19")؛ `Propostas: 124`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas (أو `Faça uma pergunta`).
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso redesenhar sua landing page do beseller para desktop e mobile, com visual mais elegante e consistente, revisão/reescrita dos textos e integração das telas e vídeos do app que você fornecer. Entrego a página pronta para publicar na sua hospedagem, com código-fonte. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Se você compartilhar a página atual e os materiais, envio proposta com o que mudaria, escopo, prazo e valor fechado.»
+
+## 2. 2027-01-01 — Automação web 24/7 para Smiles/GOL e integração com sistema
+- الرابط: https://www.99freelas.com.br/project/automacao-web-24-7-para-smiles-gol-e-integracao-com-sistema-808188
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "ontem às 16:55")؛ `Propostas: 42`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas مع اقتراح معماري، prazo/valor، تكلفة VPS، وضمان/صيانة.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب. انتبه: الأتمتة يجب أن تلتزم بشروط المنصة والتحقق الإلزامي.
+- مسودة العرض (Português): «Olá! Posso desenvolver uma automação web 24/7 em VPS para buscar cadastros pendentes no seu sistema (Lovable/Supabase), executar o fluxo permitido de criação de conta, registrar erros e atualizar o status automaticamente, com fila, prevenção de duplicidade, logs e reinício automático. Trabalho apenas com processos autorizados e sem burlar verificações de segurança. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Na proposta envio arquitetura recomendada (Playwright/Python/API quando viável), prazo, valor fechado e custo mensal estimado da infraestrutura.»
+
+## 3. 2027-01-01 — Hospedagem de software de gerenciamento para salão
+- الرابط: https://www.99freelas.com.br/project/hospedagem-de-software-de-gerenciamento-para-salao-808175
+- الميزانية: `Orçamento: Aberto`؛ `Valor Mínimo: R$ 50,00`؛ منشور 2027-01-01 (99Freelas، "ontem às 14:56")؛ `Propostas: 137`.
+- طريقة التقديم: زر `Enviar proposta` في صفحة المشروع على 99Freelas.
+- الحساب/التحقق: يتطلب حساب 99Freelas مجاني (`Cadastre-se`/`Login`) لإرسال العرض؛ لا يظهر تحقق هوية/اختبار/موافقة منصة في صفحة الطلب.
+- مسودة العرض (Português): «Olá! Posso tirar seu software de gerenciamento do Claude e publicá-lo em uma hospedagem adequada, para você e suas funcionárias acessarem pelo navegador com login/admin. Faço a configuração do ambiente, deploy, domínio/HTTPS e um passo a passo simples de uso. Meus serviços começam em US$ 49 (https://mdm1.org/services/). Se você me enviar como o sistema funciona hoje (arquivos/código/exportação), passo um orçamento fechado e prazo.»
+
+## 4. 2026-12-27 — Entwickler für Wordpress (PHP, HTML, CSS/SCSS und JavaScript)
+- الرابط: https://www.freelancermap.de/projekt/entwickler-fuer-wordpress-php-html-css-scss-und-javascript
+- الميزانية: غير معروضة (freelancermap؛ مشروع Freiberuflich، 100% Remote، منشور 2026-12-27).
+- طريقة التقديم: زر `Bewerben` في صفحة المشروع على freelancermap (قد يتطلب تسجيل/تسجيل دخول لإرسال الطلب/بيانات التواصل حسب المنصة).
+- الحساب/التحقق: يلزم حساب freelancermap للتقديم/التواصل؛ لم يظهر تحقق هوية/اختبار صريح في صفحة الطلب العامة.
+- مسودة العرض (Deutsch): «Guten Tag, ich kann Ihre individuelle WordPress-Codebasis (Custom Theme) zuverlässig betreuen und weiterentwickeln: neue Funktionen/Module, Landingpages, Bugfixing, Performance-, Update-/Backup- und Hosting-Themen inkl. klarer Rückmeldungen und konkreter Lösungsvorschläge. Meine Leistungen beginnen bei 49 $ (https://mdm1.org/services/). Wenn Sie mir Stack, Zugriff/Repo und Prioritäten nennen, sende ich einen klaren Umfang mit Zeitplan.»
+
+## 5. 2027-01-01 — Création d’un espace client (mdp unique) – Site Jamstack / Cloudflare
 - الرابط: https://www.codeur.com/projects/495188-creation-d-un-espace-client-mdp-unique-site-jamstack-cloudflare
 - الميزانية: `300 €` / `Moins de 500 €` (إرشادي)؛ منشور 2027-01-01؛ `Ouvert`؛ `76 offres`.
 - طريقة التقديم: زر/نموذج `Faire une offre` في صفحة المشروع على Codeur.com مع تأكيد الخبرة بـ Git وCloudflare Pages والمواقع الثابتة، وتوفر لإجراء مكالمة قصيرة، وملاءمة ميزانية 300 €.
