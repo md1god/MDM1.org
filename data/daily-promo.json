@@ -1,5 +1,5 @@
 {
- "updated": "2027-01-01T15:41:30+00:00",
+ "updated": "2027-01-02T14:18:42+00:00",
  "items": [
   {
    "date": "2026-11-28",
@@ -2388,6 +2388,103 @@
    },
    "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
    "outreach": "مرحبًا، إذا كنتم تقدمون محتوى أو تدريبًا في الكيمياء، يمكنني إعداد نسخة مخصصة من أداة محاكاة التفاعلات الكيميائية باسم نشاطكم مع التركيب والتدريب والدعم.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 1,
+   "url": "https://mdm1.org/tools/cron-schedule-explainer.html",
+   "title": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة",
+   "description": "أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.",
+   "image": "https://mdm1.org/images/og-card.jpg",
+   "posts": {
+    "x": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة — أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال https://mdm1.org/tools/cron-schedule-explainer.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت. جرّبه مجاناً على mdm1.org.\n\nhttps://mdm1.org/tools/cron-schedule-explainer.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.\n\nhttps://mdm1.org/tools/cron-schedule-explainer.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.\n\nhttps://mdm1.org/tools/cron-schedule-explainer.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت. #mdm1\n\nhttps://mdm1.org/tools/cron-schedule-explainer.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت. جرّبه مجاناً على mdm1.org.\n\nhttps://mdm1.org/tools/cron-schedule-explainer.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.",
+    "tiktok": {
+     "caption": "مفسر تعبيرات Cron مع معاينة المواعيد القادمة — أدخل تعبير Cron للحصول على شرح مبسّط ومعاينة مواعيد التشغيل التالية بسهولة ودون الحاجة لأي خادم أو اتصال إنترنت.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#mdm1",
+      "#أدوات"
+     ],
+     "link": "https://mdm1.org/tools/cron-schedule-explainer.html"
+    }
+   },
+   "offer": "إعداد مخصص لـ«مفسر تعبيرات Cron مع معاينة المواعيد القادمة» باسم نشاطك وشعارك مع التركيب والتدريب والدعم.",
+   "outreach": "مرحباً، لدينا أداة «مفسر تعبيرات Cron مع معاينة المواعيد القادمة» تعمل مباشرة في المتصفح. يمكنني إعدادها لنشاطك وتدريبك عليها. هل يناسبك عرض سريع؟",
+   "source": "template",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 2,
+   "url": "https://mdm1.org/apps/ugc-ad-script-builder.html",
+   "title": "مولّد سيناريوهات الإعلانات القصيرة للمنتجات",
+   "description": "حوّل وصف منتجك إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح.",
+   "image": "https://mdm1.org/images/og-card.jpg",
+   "posts": {
+    "x": "حوّل وصف منتجك إلى سيناريو إعلان قصير: لقطات، نصوص، معاينة متحركة، وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح. AdStoryboard https://mdm1.org/apps/ugc-ad-script-builder.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "على mdm1.org صفحة AdStoryboard لأصحاب المنتجات: تكتب وصف المنتج، فتجد سيناريو إعلان قصيراً مع اللقطات والنصوص، ومعاينة متحركة، وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح. وتضم الصفحة أقسام: وصف المنتج، المعاينة المتحركة، السيناريو والنصوص، جدول التصوير، وأسئلة شائعة.\n\nhttps://mdm1.org/apps/ugc-ad-script-builder.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "عندك وصف منتج وتريد تحويله إلى إعلان قصير؟ في AdStoryboard على mdm1.org اكتب الوصف، واطّلع على السيناريو مع اللقطات والنصوص، وشاهد المعاينة المتحركة، وصدّر جدول التصوير ومقطعاً جاهزاً مباشرة من المتصفح.\n\nhttps://mdm1.org/apps/ugc-ad-script-builder.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "AdStoryboard على mdm1.org: وصف منتجك ← سيناريو إعلان قصير بلقطات ونصوص، معاينة متحركة، وتصدير جدول التصوير ومقطع جاهز من المتصفح.\n\nhttps://mdm1.org/apps/ugc-ad-script-builder.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "وصف منتجك يصير سيناريو إعلان قصير ✨ لقطات ونصوص، معاينة متحركة، وتصدير جدول التصوير ومقطع جاهز من المتصفح. AdStoryboard على mdm1.org\n\nhttps://mdm1.org/apps/ugc-ad-script-builder.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "أداة ويب بصفحة واحدة على mdm1.org باسم AdStoryboard: تُدخل وصف منتجك فتُنتج سيناريو إعلان قصير مع لقطات ونصوص، معاينة متحركة، وتصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح. الصفحة تعرض أيضاً وصف المنتج والسيناريو والنصوص وجدول التصوير وأسئلة شائعة.\n\nhttps://mdm1.org/apps/ugc-ad-script-builder.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "نشرت مؤخراً صفحة AdStoryboard على موقعي mdm1.org. الفكرة بسيطة: تكتب وصف منتجك، وتحصل على سيناريو إعلان قصير يضم لقطات ونصوص، مع معاينة متحركة، وإمكانية تصدير جدول التصوير ومقطع جاهز مباشرة من المتصفح. إن جرّبتها، يسعدني رأيك في وضوح الأقسام: وصف المنتج، المعاينة المتحركة، السيناريو والنصوص، جدول التصوير، وأسئلة شائعة.",
+    "tiktok": {
+     "caption": "حوّل وصف منتجك إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة، وصدّر جدول التصوير ومقطعاً جاهزاً من المتصفح. AdStoryboard\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#AdStoryboard",
+      "#إعلانات"
+     ],
+     "link": "https://mdm1.org/apps/ugc-ad-script-builder.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحباً، لدي صفحة AdStoryboard على mdm1.org تحوّل وصف المنتج إلى سيناريو إعلان قصير مع لقطات ونصوص ومعاينة متحركة، وتصدير جدول التصوير ومقطع جاهز من المتصفح. إن أردت، أرسل لي وصف أحد منتجاتك لنجرّب تحويله إلى سيناريو وجدول تصوير.",
+   "source": "ai",
+   "telegram": {
+    "owner": "skipped",
+    "channel": "not-configured"
+   }
+  },
+  {
+   "date": "2027-01-02",
+   "slot": 3,
+   "url": "https://mdm1.org/apps/daylight-rhythm-tuner.html",
+   "title": "أداة موقع الشمس وحرارة لون ضوء النهار بالعرض والوقت",
+   "description": "احسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي مع رسوم بيANYة وتصدير جداول.",
+   "image": "https://mdm1.org/images/apps/apps-daylight-rhythm-tuner-card.png",
+   "posts": {
+    "x": "احسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول. SunTuner https://mdm1.org/apps/daylight-rhythm-tuner.html https://mdm1.org/ https://md1usd.com",
+    "linkedin": "أداة SunTuner تحسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول. تجدون في الصفحة أيضاً أسئلة شائعة وتطبيقات أخرى قد تفيدك.\n\nhttps://mdm1.org/apps/daylight-rhythm-tuner.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "facebook": "هل تريد معرفة ارتفاع الشمس وحرارة لون ضوء النهار والسطوع في وقتك؟ أداة SunTuner تحسبها لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.\n\nhttps://mdm1.org/apps/daylight-rhythm-tuner.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "telegram": "SunTuner: احسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.\n\nhttps://mdm1.org/apps/daylight-rhythm-tuner.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "instagram": "ارتفاع الشمس، حرارة لون ضوء النهار (CCT)، والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.\n\nhttps://mdm1.org/apps/daylight-rhythm-tuner.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "github": "SunTuner: أداة لحساب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.\n\nhttps://mdm1.org/apps/daylight-rhythm-tuner.html\nhttps://mdm1.org/\nhttps://md1usd.com",
+    "reddit": "أشارك هنا على حسابي الشخصي u/mdm111000000 أداة SunTuner، التي تحسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.",
+    "tiktok": {
+     "caption": "مع SunTuner تحسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول.\nhttps://mdm1.org/\nhttps://md1usd.com",
+     "hashtags": [
+      "#SunTuner",
+      "#ضوء_النهار",
+      "#خط_العرض"
+     ],
+     "link": "https://mdm1.org/apps/daylight-rhythm-tuner.html"
+    }
+   },
+   "offer": "عرض خدمة: إعداد مخصص للمنتج باسم نشاط العميل + تركيب + تدريب + دعم، بدون ادعاء اشتراك SaaS",
+   "outreach": "مرحباً، أداة SunTuner تحسب ارتفاع الشمس وحرارة لون ضوء النهار (CCT) والسطوع (lx) لحظة بلحظة حسب خط العرض والوقت المحلي، مع رسوم بيانية وتصدير جداول. هل ترغب في الاطلاع عليها؟",
    "source": "ai",
    "telegram": {
     "owner": "skipped",
