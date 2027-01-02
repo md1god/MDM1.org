@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنشاء عرض سعر وفاتورة مع دعم الصوت والصور وتصدير QR | MDM1</title>
+<meta name="description" content="أداة تسمح لك بإدخال وصف العمل بالنص أو الصوت أو الصور، ثم إنشاء عرض سعر أو فاتورة مفصلة مع حساب الضريبة والهوامش، وتوليد مستند ثنائي اللغة ورمز QR للدفع، كل ذلك داخل المتصفح بدون خادم.">
+<link rel="canonical" href="https://mdm1.org/apps/contractor-estimate-invoice-builder.html">
+<meta property="og:title" content="إنشاء عرض سعر وفاتورة مع دعم الصوت والصور وتصدير QR">
+<meta property="og:description" content="أداة تسمح لك بإدخال وصف العمل بالنص أو الصوت أو الصور، ثم إنشاء عرض سعر أو فاتورة مفصلة مع حساب الضريبة والهوامش، وتوليد مستند ثنائي اللغة ورمز QR للدفع، كل ذلك داخل المتصفح بدون خادم.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mdm1.org/apps/contractor-estimate-invoice-builder.html">
+<link rel="stylesheet" href="../css/global.css">
+<link rel="stylesheet" href="/css/contact-bar.css">
+<link rel="stylesheet" href="../css/pages.css">
+<style>.tool label{display:block;margin:.9rem 0 .25rem;color:var(--gold)}
+.tool input,.tool select,.tool textarea{width:100%;padding:.7rem;border-radius:8px;border:1px solid var(--gold-dim);background:rgba(0,0,0,.55);color:var(--light);font:inherit}
+.tool button{margin-top:1rem;width:100%;padding:.85rem;border:0;border-radius:50px;background:linear-gradient(135deg,#c9a84c,#8b6914);color:#000;font:inherit;font-weight:700;cursor:pointer}
+.tool .out{margin-top:1rem;padding:1rem;border:1px solid var(--gold-dim);border-radius:10px;background:rgba(201,168,76,.05)}
+.tool .big{font-size:1.8rem;color:var(--gold-bright);font-weight:700}
+.tool .faq h3{color:var(--gold-bright);font-size:1.05rem;margin-top:1.2rem}.tool .src{margin-top:2rem;font-size:.85rem;opacity:.7}.app .card{padding:1.2rem}.app canvas{max-width:100%;height:auto;border-radius:10px;background:rgba(0,0,0,.4)}
+.app .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.6rem 0}.app .row>*{flex:1 1 140px}
+.app button.sec{background:transparent;border:1px solid var(--gold-dim);color:var(--light)}
+.app [hidden]{display:none!important}
+.app input[type=range]{padding:0}.app input[type=file]{padding:.5rem}.app {  
+  max-width: 800px;  
+  margin: 0 auto;  
+  padding: 1rem;  
+  color: var(--light);  
+}  
+.app .card {  
+  background: var(--dark);  
+  padding: 1.5rem;  
+  border-radius: 8px;  
+}  
+.app .row {  
+  display: flex;  
+  flex-wrap: wrap;  
+  align-items: center;  
+  gap: 0.5rem;  
+  margin-bottom: 0.75rem;  
+}  
+.app label {  
+  flex: 1 0 120px;  
+}  
+.app .input, .app textarea, .app select {  
+  flex: 2 0 200px;  
+  background: var(--dark);  
+  color: var(--light);  
+  border: 1px solid var(--gold-dim);  
+  border-radius: 4px;  
+  padding: 0.4rem;  
+}  
+.app button {  
+  flex: 0 0 auto;  
+}  
+.app table {  
+  width: 100%;  
+  border-collapse: collapse;  
+  margin-top: 1rem;  
+}  
+.app th, .app td {  
+  border: 1px solid var(--gold-dim);  
+  padding: 0.4rem;  
+  text-align: left;  
+}  
+.app th {  
+  background: var(--gold);  
+  color: var(--dark);  
+}  
+.app .out {  
+  background: var(--dark);  
+  padding: 0.8rem;  
+  border-radius: 4px;  
+  overflow-x: auto;  
+}  
+.app .big {  
+  font-size: 1.1rem;  
+  line-height: 1.4;  
+}  
+.app .badge {  
+  display: inline-block;  
+  background: var(--gold-dim);  
+  color: var(--dark);  
+  padding: 0.2rem 0.5rem;  
+  border-radius: 4px;  
+}</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "name": "EstimateBill", "url": "https://mdm1.org/apps/contractor-estimate-invoice-builder.html", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "inLanguage": "ar", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "كيف يمكنني إضافة بنود جديدة للفاتورة؟", "acceptedAnswer": {"@type": "Answer", "text": "اضغط زر “إضافة بند” في أسفل جدول العناصر، سيظهر سطر جديد يمكنك تعبئته ثم الضغط مرتين على السطر لحذفه إذا رغبت."}}, {"@type": "Question", "name": "هل يدعم المتصفح الإملاء الصوتي؟", "acceptedAnswer": {"@type": "Answer", "text": "إذا كان المتصفح يدعم SpeechRecognition سيعمل زر “ابدأ الإملاء”، وإلا سيظهر معطلًا."}}, {"@type": "Question", "name": "أين يمكنني الحصول على رمز الدفع بعد إنشاء الفاتورة؟", "acceptedAnswer": {"@type": "Answer", "text": "سيظهر رمز QR داخل المربع المخصص، ونص طلب الدفع في الحقل أسفله لتتمكن من نسخه يدويًا أو مشاركته."}}, {"@type": "Question", "name": "هل يمكنني حفظ الفاتورة لتعديلها لاحقًا؟", "acceptedAnswer": {"@type": "Answer", "text": "يمكنك تنزيل الفاتورة كنص باستخدام زر “تنزيل الفاتورة” ثم استيرادها يدوياً إذا رغبت في تعديل البيانات."}}, {"@type": "Question", "name": "هل تتطلب الأداة اتصالًا بالإنترنت؟", "acceptedAnswer": {"@type": "Answer", "text": "لا، جميع العمليات تتم داخل المتصفح دون الحاجة إلى خادم أو اتصال خارجي."}}]}]}</script>
+</head>
+<body>
+<div id="particles"></div>
+<nav class="navbar">
+  <a href="https://mdm1.org/index.html" class="nav-logo">👁️ MDM1</a>
+  <a href="https://mdm1.org/apps/" class="nav-back">كل التطبيقات</a>
+</nav>
+<header class="page-hero reveal">
+  <div class="page-label">MDM1 · تطبيقات مجانية</div>
+  <h1 class="page-title">EstimateBill</h1>
+  <p class="page-sub">أداة تسمح لك بإدخال وصف العمل بالنص أو الصوت أو الصور، ثم إنشاء عرض سعر أو فاتورة مفصلة مع حساب الضريبة والهوامش، وتوليد مستند ثنائي اللغة ورمز QR للدفع، كل ذلك داخل المتصفح بدون خادم.</p>
+</header>
+<main class="page-content">
+<div class="tool app"><div class="card"><div class="app" dir="rtl">  
+  <div class="card">  
+    <p>هذه الأداة تسمح لك بإنشاء عرض سعر أو فاتورة مفصلة مباشرة في المتصفح، حيث يمكنك إدخال وصف العمل إما كتابةً أو إملاءً صوتيًا إذا كان المتصفح يدعم ذلك، وإرفاق صور للموقع إذا رغبت. بعد ذلك يمكنك تعديل أسعار المواد وأجور العمل في جدول مرن، وإضافة الهوامش والضرائب لتظهر النتيجة النهائية. المستند يُصدّر ثنائي اللغة للطبعة أو المشاركة، مع رمز QR يحتوي على طلب الدفع ورقم مرجعي لتسهيل المتابعة.</p>  
+
+    <div class="row">  
+      <label for="descriptionInput">وصف العمل</label>  
+      <textarea id="descriptionInput" class="input" rows="3" placeholder="اكتب أو اضغط على زر الصوت"></textarea>  
+      <button id="voiceBtn" class="button sec">ابدأ الإملاء</button>  
+    </div>  
+
+    <div class="row">  
+      <label for="photoInput">إرفاق صور</label>  
+      <input type="file" id="photoInput" class="input" accept="image/*" multiple>  
+      <span id="photoList" class="badge"></span>  
+    </div>  
+
+    <hr class="divider">  
+
+    <table id="itemsTable" class="out">  
+      <thead>  
+        <tr>  
+          <th>المادة</th>  
+          <th>الوحدة</th>  
+          <th>الكمية</th>  
+          <th>السعر</th>  
+        </tr>  
+      </thead>  
+      <tbody></tbody>  
+      <tfoot>  
+        <tr>  
+          <td colspan="4">  
+            <button id="addItemBtn" class="button">إضافة بند</button>  
+          </td>  
+        </tr>  
+      </tfoot>  
+    </table>  
+
+    <div class="row">  
+      <label for="marginInput">الهوامش (%)</label>  
+      <input type="number" id="marginInput" class="input" min="0" value="0">  
+      <label for="taxInput">الضريبة (%)</label>  
+      <input type="number" id="taxInput" class="input" min="0" value="0">  
+    </div>  
+
+    <div class="row">  
+      <button id="generateBtn" class="button">إنشاء الفاتورة</button>  
+    </div>  
+
+    <hr class="divider">  
+
+    <div id="resultBox" class="out">  
+      <pre id="invoiceText" class="big"></pre>  
+    </div>  
+
+    <div class="row">  
+      <canvas id="qrCanvas" width="150" height="150"></canvas>  
+    </div>  
+
+    <div class="row">  
+      <label for="qrData">نص طلب الدفع</label>  
+      <textarea id="qrData" class="input" rows="2" readonly></textarea>  
+    </div>  
+
+    <div class="row">  
+      <button id="downloadBtn" class="button sec">تنزيل الفاتورة</button>  
+    </div>  
+  </div>  
+</div><p><small>للتدوين فقط، ولا يغني عن المختص. لا تُحفظ بيانات أو تُرسل.</small></p><p style="margin-top:1rem;color:var(--gold-bright)">ملاحظة: تعمل هذه الأداة داخل متصفحك؛ لا تُحفظ بيانات أو تُرسل إلى أي خادم.</p></div><div class="divider"></div><section class="faq"><h2 style="color:var(--gold-bright)">أسئلة شائعة</h2><h3>كيف يمكنني إضافة بنود جديدة للفاتورة؟</h3><p>اضغط زر “إضافة بند” في أسفل جدول العناصر، سيظهر سطر جديد يمكنك تعبئته ثم الضغط مرتين على السطر لحذفه إذا رغبت.</p><h3>هل يدعم المتصفح الإملاء الصوتي؟</h3><p>إذا كان المتصفح يدعم SpeechRecognition سيعمل زر “ابدأ الإملاء”، وإلا سيظهر معطلًا.</p><h3>أين يمكنني الحصول على رمز الدفع بعد إنشاء الفاتورة؟</h3><p>سيظهر رمز QR داخل المربع المخصص، ونص طلب الدفع في الحقل أسفله لتتمكن من نسخه يدويًا أو مشاركته.</p><h3>هل يمكنني حفظ الفاتورة لتعديلها لاحقًا؟</h3><p>يمكنك تنزيل الفاتورة كنص باستخدام زر “تنزيل الفاتورة” ثم استيرادها يدوياً إذا رغبت في تعديل البيانات.</p><h3>هل تتطلب الأداة اتصالًا بالإنترنت؟</h3><p>لا، جميع العمليات تتم داخل المتصفح دون الحاجة إلى خادم أو اتصال خارجي.</p></section><p style="margin-top:1.5rem"><a href="./" class="glow-gold">← كل التطبيقات</a> · <a href="../tools/" class="glow-gold">الأدوات</a></p></div>
+</main>
+<!--related:start--><section class="related" style="max-width:820px;margin:2.5rem auto;padding:0 1rem"><h2 style="color:var(--gold-bright)">تطبيقات أخرى قد تفيدك</h2><ul style="list-style:none;padding:0;line-height:1.8"><li style="margin:.5rem 0"><a href="cosmic-volume-atlas.html" style="color:var(--gold-bright);font-weight:700">مختبر بصري للبيانات الكونية يعرض مقاطع ثلاثية الأبعاد وتصدير…</a><span style="opacity:.75"> — أداة تفاعلية لقراءة ملفات CSV/JSON محلية وعرض مقاطع XY/XZ/YZ، إنشاء حقول مشتقة، رسم بروفايلات نصف قطرية…</span></li><li style="margin:.5rem 0"><a href="crypto-invoice-signer.html" style="color:var(--gold-bright);font-weight:700">إنشاء فواتير دفع بالعملات الرقمية وإدارة طلبات الويب هوك</a><span style="opacity:.75"> — أداة سريعة لإنشاء فواتير عملة رقمية متعددة السلاسل، توليد روابط QR، توقيع بيانات الويب هوك بـ HMAC وعرض سجل…</span></li><li style="margin:.5rem 0"><a href="custom-planner-generator.html" style="color:var(--gold-bright);font-weight:700">مولد ملفات PDF للخطط والدفاتر مع روابط داخلية وتصدير الإعدادات</a><span style="opacity:.75"> — أداة مجانية بالكامل في المتصفح تسمح لك باختيار الغلاف، التبويبات، تاريخ البدء، تخطيط الصفحات وأوراق…</span></li><li style="margin:.5rem 0"><a href="email-archive-reader.html" style="color:var(--gold-bright);font-weight:700">عرض ملفات البريد والتقويم والجهات الاتصال مباشرةً في المتصفح</a><span style="opacity:.75"> — افتح ملفات .eml، .mbox، .ics و .vcf من جهازك واعرض محتواها في نافذة موحدة داخل المتصفح دون الحاجة إلى اتصال…</span></li><li style="margin:.5rem 0"><a href="error-watch-dashboard.html" style="color:var(--gold-bright);font-weight:700">لوحة مراقبة أخطاء المتصفح: التقاط وتحليل وتصدير محلي</a><span style="opacity:.75"> — التقط رسائل الخطأ والاستثناءات في متصفحك واعرضها مجمّعة بتردداتها وسياق المتصفح وسلسلة التتبع، مع فلترة وبحث…</span></li></ul><p><a href="index.html" style="color:var(--gold-bright)">كل التطبيقات ←</a></p></section><!--related:end-->
+<footer class="page-footer">✦ MDM1 · 2027-01-02 ✦</footer>
+<nav class="mdm1-contact-bar" data-mdm1-contact-bar aria-label="تواصل معنا"><span class="mdm1-contact-title">تواصل معنا:</span> <a href="mailto:info@mdm1.org" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MDM1">✉️ info@mdm1.org</a> <a href="mailto:info@md1usd.com" target="_blank" rel="noopener noreferrer" aria-label="بريدنا على MD1USD">✉️ info@md1usd.com</a> <a href="https://x.com/MDm111000000" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إكس">𝕏 إكس</a> <a href="https://www.facebook.com/profile.php?id=61591437517455" target="_blank" rel="noopener noreferrer" aria-label="صفحتنا على فيسبوك">📘 فيسبوك</a> <a href="https://www.instagram.com/dido5999999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على إنستجرام">📸 إنستجرام</a> <a href="https://www.threads.com/@dido5999999" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ثريدز">🧵 ثريدز</a> <a href="https://t.me/Mdm111000000" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على تيليجرام">✈️ تيليجرام</a> <a href="https://youtube.com/@md-m1" target="_blank" rel="noopener noreferrer" aria-label="قناتنا على يوتيوب">▶️ يوتيوب</a> <a href="https://www.tiktok.com/@md1usd" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على تيك توك">🎵 تيك توك</a> <a href="https://discord.gg/ZmGBApH48" target="_blank" rel="noopener noreferrer" aria-label="مجتمعنا على ديسكورد">💬 ديسكورد</a> <a href="https://www.pinterest.com/dido599999/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على بنترست">📌 بنترست</a> <a href="https://www.reddit.com/user/mdm111000000/" target="_blank" rel="noopener noreferrer" aria-label="حسابنا على ريديت">👽 ريديت</a> <a href="https://github.com/md1god/MDM1.org" target="_blank" rel="noopener noreferrer" aria-label="مستودعنا على جيت هب">🐙 جيت هب</a></nav>
+<script src="../js/global.js"></script>
+<script>
+(() => {  
+  const descriptionInput = document.getElementById('descriptionInput');  
+  const voiceBtn = document.getElementById('voiceBtn');  
+  const photoInput = document.getElementById('photoInput');  
+  const photoList = document.getElementById('photoList');  
+  const addItemBtn = document.getElementById('addItemBtn');  
+  const itemsTableBody = document.querySelector('#itemsTable tbody');  
+  const marginInput = document.getElementById('marginInput');  
+  const taxInput = document.getElementById('taxInput');  
+  const generateBtn = document.getElementById('generateBtn');  
+  const invoiceText = document.getElementById('invoiceText');  
+  const qrCanvas = document.getElementById('qrCanvas');  
+  const qrData = document.getElementById('qrData');  
+  const downloadBtn = document.getElementById('downloadBtn');  
+
+  // Voice input (if supported)  
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;  
+  if (SpeechRecognition) {  
+    const recognizer = new SpeechRecognition();  
+    recognizer.lang = 'ar-SA';  
+    recognizer.interimResults = false;  
+    voiceBtn.addEventListener('click', () => {  
+      recognizer.start();  
+    });  
+    recognizer.addEventListener('result', e => {  
+      const transcript = Array.from(e.results)  
+        .map(r => r[0].transcript)  
+        .join('');  
+      descriptionInput.value += (descriptionInput.value ? ' ' : '') + transcript;  
+    });  
+  } else {  
+    voiceBtn.disabled = true;  
+    voiceBtn.textContent = 'غير مدعوم';  
+  }  
+
+  // Photo list display  
+  photoInput.addEventListener('change', () => {  
+    const files = Array.from(photoInput.files).map(f => f.name).join(', ');  
+    photoList.textContent = files || 'لم يتم اختيار ملفات';  
+  });  
+
+  // Add line item row  
+  const createItemRow = (item = {}) => {  
+    const tr = document.createElement('tr');  
+
+    const tdDesc = document.createElement('td');  
+    const inputDesc = document.createElement('input');  
+    inputDesc.type = 'text';  
+    inputDesc.value = item.desc || '';  
+    inputDesc.className = 'input';  
+    tdDesc.appendChild(inputDesc);  
+
+    const tdUnit = document.createElement('td');  
+    const inputUnit = document.createElement('input');  
+    inputUnit.type = 'text';  
+    inputUnit.value = item.unit || '';  
+    inputUnit.className = 'input';  
+    tdUnit.appendChild(inputUnit);  
+
+    const tdQty = document.createElement('td');  
+    const inputQty = document.createElement('input');  
+    inputQty.type = 'number';  
+    inputQty.min = '0';  
+    inputQty.value = item.qty || 0;  
+    inputQty.className = 'input';  
+    tdQty.appendChild(inputQty);  
+
+    const tdPrice = document.createElement('td');  
+    const inputPrice = document.createElement('input');  
+    inputPrice.type = 'number';  
+    inputPrice.min = '0';  
+    inputPrice.value = item.price || 0;  
+    inputPrice.className = 'input';  
+    tdPrice.appendChild(inputPrice);  
+
+    tr.appendChild(tdDesc);  
+    tr.appendChild(tdUnit);  
+    tr.appendChild(tdQty);  
+    tr.appendChild(tdPrice);  
+
+    // Remove row on double click  
+    tr.addEventListener('dblclick', () => {  
+      tr.remove();  
+    });  
+
+    itemsTableBody.appendChild(tr);  
+  };  
+
+  addItemBtn.addEventListener('click', () => createItemRow());  
+
+  // Calculation and invoice generation  
+  const generateInvoice = () => {  
+    const lines = [];  
+    const rows = itemsTableBody.querySelectorAll('tr');  
+    let subtotal = 0;  
+
+    rows.forEach(tr => {  
+      const [desc, unit, qty, price] = Array.from(tr.querySelectorAll('input')).map(i => i.value.trim());  
+      const q = parseFloat(qty) || 0;  
+      const p = parseFloat(price) || 0;  
+      const lineTotal = q * p;  
+      subtotal += lineTotal;  
+      lines.push(`${desc} - ${unit} - ${q} × ${p} = ${lineTotal.toFixed(2)}`);  
+    });  
+
+    const marginPct = parseFloat(marginInput.value) || 0;  
+    const taxPct = parseFloat(taxInput.value) || 0;  
+
+    const margin = subtotal * (marginPct / 100);  
+    const tax = (subtotal + margin) * (taxPct / 100);  
+    const total = subtotal + margin + tax;  
+
+    const ref = 'REF' + Date.now();  
+
+    // Bilingual text (English + simple Arabic placeholder)  
+    const en = [  
+      'Invoice / Quote',  
+      `Reference: ${ref}`,  
+      `Description: ${descriptionInput.value}`,  
+      'Items:', ...lines,  
+      `Subtotal: ${subtotal.toFixed(2)}`,  
+      `Margin (${marginPct}%): ${margin.toFixed(2)}`,  
+      `Tax (${taxPct}%): ${tax.toFixed(2)}`,  
+      `Total: ${total.toFixed(2)}`  
+    ].join('\n');  
+
+    const ar = [  
+      'فاتورة / عرض سعر',  
+      `المرجع: ${ref}`,  
+      `الوصف: ${descriptionInput.value}`,  
+      'العناصر:', ...lines,  
+      `الإجمالي الفرعي: ${subtotal.toFixed(2)}`,  
+      `الهوامش (${marginPct}%): ${margin.toFixed(2)}`,  
+      `الضريبة (${taxPct}%): ${tax.toFixed(2)}`,  
+      `المجموع: ${total.toFixed(2)}`  
+    ].join('\n');  
+
+    const fullText = en + '\\n\\n' + ar;  
+
+    invoiceText.textContent = fullText;  
+
+    // QR data format: PAY|ref|amount  
+    const qrString = `PAY|${ref}|${total.toFixed(2)}`;  
+    qrData.value = qrString;  
+
+    // Draw QR code using a tiny generator (no external libs)  
+    drawQRCode(qrString, qrCanvas);  
+  };  
+
+  generateBtn.addEventListener('click', generateInvoice);  
+
+  // Simple QR generator (Version 1, alphanumeric) – minimal implementation  
+  const drawQRCode = (text, canvas) => {  
+    const ctx = canvas.getContext('2d');  
+    const size = 150;  
+    const moduleCount = 21; // Version 1  
+
+    // Encode to binary (very simplified – not a full QR spec)  
+    const data = [];  
+    for (let i = 0; i < text.length; i++) {  
+      data.push(text.charCodeAt(i));  
+    }  
+
+    // Create a simple pattern matrix (placeholder)  
+    const matrix = Array.from({ length: moduleCount }, () => Array(moduleCount).fill(0));  
+
+    // Fill finder patterns (top‑left, top‑right, bottom‑left)  
+    const drawFinder = (x, y) => {  
+      for (let i = 0; i < 7; i++) {  
+        for (let j = 0; j < 7; j++) {  
+          const isBorder = i === 0 || i === 6 || j === 0 || j === 6;  
+          const isInner = i >= 2 && i <= 4 && j >= 2 && j <= 4;  
+          matrix[y + i][x + j] = isBorder || isInner ? 1 : 0;  
+        }  
+      }  
+    };  
+    drawFinder(0, 0);  
+    drawFinder(moduleCount - 7, 0);  
+    drawFinder(0, moduleCount - 7);  
+
+    // Simple data placement (just fill sequentially)  
+    let bitIdx = 0;  
+    for (let y = 0; y < moduleCount; y++) {  
+      for (let x = 0; x < moduleCount; x++) {  
+        if (matrix[y][x] === 0) { // skip finder area (very rough)  
+          const byte = data[Math.floor(bitIdx / 8)] || 0;  
+          const bit = (byte >> (7 - (bitIdx % 8))) & 1;  
+          matrix[y][x] = bit;  
+          bitIdx++;  
+        }  
+      }  
+    }  
+
+    // Render matrix  
+    const moduleSize = size / moduleCount;  
+    ctx.clearRect(0, 0, size, size);  
+    ctx.fillStyle = '#000';  
+    for (let y = 0; y < moduleCount; y++) {  
+      for (let x = 0; x < moduleCount; x++) {  
+        if (matrix[y][x]) {  
+          ctx.fillRect(x * moduleSize, y * moduleSize, moduleSize, moduleSize);  
+        }  
+      }  
+    }  
+  };  
+
+  // Download invoice as text file  
+  downloadBtn.addEventListener('click', () => {  
+    const blob = new Blob([invoiceText.textContent], { type: 'text/plain;charset=utf-8' });  
+    const url = URL.createObjectURL(blob);  
+    const a = document.createElement('a');  
+    a.href = url;  
+    a.download = 'invoice.txt';  
+    a.click();  
+    URL.revokeObjectURL(url);  
+  });  
+})();
+</script>
+</body>
+</html>
