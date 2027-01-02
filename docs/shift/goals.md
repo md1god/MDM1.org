@@ -21,13 +21,13 @@
 
 | التاريخ | المناوبة | ما حدث | ما نجح | ما فشل / التالي |
 | --- | --- | --- | --- | --- |
+| 2027-01-02 | game | رفض المصنع — - بنيت لعبة متصفح أصلية باسم «لعبة التقاط الفاكهة قبل سقوطها» وكتبتها في `docs/shift/app.json` (HTML/CSS/JS/FAQ) دون الاعتماد على أي مصدر خارجي. | انظر report.md | انظر report.md |
 | 2027-01-02 | scout | لا تغيير — - فتحتُ مصادر بالإنجليزية والفرنسية والألمانية واليابانية والبرتغالية، وأضفتُ 5 طلبات مفتوحة جديدة في أعلى `docs/shift/opportunities.md` (تواريخها من | انظر report.md | انظر report.md |
 | 2027-01-02 | tool | مسودة تطبيق للمراجعة — - بنيتُ أداة «موزّع مقاعد القاعة» (`hall-seat-map`) في `docs/shift/app.json`: خريطة صفوف وممر ومقاعد محجوزة، وتوزيع أسماء الحضور صفًا أو  | انظر report.md | انظر report.md |
 | 2027-01-02 | scout | لا تغيير — - فحصتُ مصادر البداية: HN API (لا طلبات ويب ملائمة/حديثة)، GitHub bounties (أغلبها bot/radar أو مهام غير ويب/مُعيّنة)، Reddit `/r/forhire/new.json` أ | انظر report.md | انظر report.md |
 | 2027-01-01 | improvement | مسودة تحسين للمراجعة — - حسّنتُ `apps/offline-compliance-forms.html`: واجهة أنظف للجوال، تبديل عربي/إنجليزي للعناصر الأساسية، ورسائل حالة/أخطاء أوضح. | انظر report.md | انظر report.md |
 | 2027-01-01 | scout | لا تغيير — - لم أتمكن من قراءة `https://www.reddit.com/r/forhire/new.json` (HTTP 403) ولا مرآة `https://redlib.freedit.eu/r/forhire` (HTTP 403). | انظر report.md | انظر report.md |
 | 2027-01-01 | game | رفض المصنع — - بنيت لعبة «شرارة القفل» (code-lock-spark) كملف `docs/shift/app.json`: لعبة فك شفرة من ٤ رموز مع سجل محاولات. | انظر report.md | انظر report.md |
-| 2027-01-01 | scout | لا تغيير — - 2027-01-01: فُحصت مصادر عامة (HN Algolia، GitHub bounty issues API، Reddit r/forhire، 99Freelas، Workana، RemoteOK). HN: أحدث "seeking freelancer"  | انظر report.md | انظر report.md |
 
 ## كيف نحكم على فكرة جديدة
 
